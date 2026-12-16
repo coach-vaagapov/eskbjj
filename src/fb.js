@@ -1,13 +1,13 @@
 // Слой работы с Firebase: вход по почте и паролю + база Firestore.
 import {initializeApp} from 'firebase/app';
 import {getAuth,setPersistence,browserLocalPersistence,browserSessionPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,sendEmailVerification} from 'firebase/auth';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,doc,collection,onSnapshot,query,where,writeBatch,getDoc,getDocsFromServer,updateDoc} from 'firebase/firestore';
+import {initializeFirestore,memoryLocalCache,doc,collection,onSnapshot,query,where,writeBatch,getDoc,getDocsFromServer,updateDoc} from 'firebase/firestore';
 
 export function makeBackend(cfg){
   const app=initializeApp(cfg),auth=getAuth(app);
-  let db;
-  try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}
-  catch(e){db=initializeFirestore(app,{localCache:memoryLocalCache()})}
+  // данные держим только в памяти открытой страницы: копия базы в браузере (IndexedDB)
+  // может испортиться, и тогда сайт показывает старые или пустые данные
+  const db=initializeFirestore(app,{localCache:memoryLocalCache()});
   const ref=p=>doc(db,...p.split('/'));
   const q=(col,wh)=>{const c=collection(db,col);return wh&&wh.length?query(c,...wh.map(w=>where(w[0],w[1],w[2]))):c};
   const pub=u=>u?{uid:u.uid,email:(u.email||'').toLowerCase(),verified:!!u.emailVerified}:null;
