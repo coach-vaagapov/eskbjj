@@ -112,6 +112,17 @@ service cloud.firestore {
       allow delete: if isCoach();
     }
 
+    // Состояние чата: кто печатает (cT/sT), до какого сообщения дошло (cDel/sDel) и прочитано (cRead/sRead).
+    // Тренер меняет только свои поля (c...), ученик — только свои (s...) и только в своём чате.
+    match /chat/{pid} {
+      allow read: if isCoach() || (approved() && myPid() == pid);
+      allow create: if (isCoach() && request.resource.data.keys().hasOnly(['cT', 'cDel', 'cRead']))
+        || (approved() && !isCoach() && myPid() == pid && request.resource.data.keys().hasOnly(['sT', 'sDel', 'sRead']));
+      allow update: if (isCoach() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cT', 'cDel', 'cRead']))
+        || (approved() && !isCoach() && myPid() == pid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sT', 'sDel', 'sRead']));
+      allow delete: if isCoach();
+    }
+
     // Вызовы на схватку: соперник принимает, тренер подтверждает
     match /challenges/{id} {
       allow read: if approved();

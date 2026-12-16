@@ -26,6 +26,6 @@ export function makeBackend(cfg){
     getCol:async(col,wh)=>{const s=await getDocsFromServer(q(col,wh));const o={};s.docs.forEach(d=>{o[d.id]=d.data()});return o},
     get:async p=>{const s=await getDoc(ref(p));return s.exists()?s.data():null},
     update:(p,d)=>updateDoc(ref(p),d),
-    batch:async ops=>{for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(o=>{if(o[0]==='del')b.delete(ref(o[1]));else if(o[0]==='upd')b.update(ref(o[1]),o[2]);else b.set(ref(o[1]),o[2])});await b.commit()}}
+    batch:async ops=>{for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(o=>{if(o[0]==='del')b.delete(ref(o[1]));else if(o[0]==='upd')b.update(ref(o[1]),o[2]);else if(o[0]==='merge')b.set(ref(o[1]),o[2],{merge:true});else b.set(ref(o[1]),o[2])});await b.commit()}}
   };
 }

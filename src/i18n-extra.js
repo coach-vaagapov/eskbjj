@@ -291,3 +291,7 @@ tr:{verified:'Onaylı hesap',how_pts:'Puanlar nasıl hesaplanır',age:'Yaş',yea
 for(const l in DX5)Object.assign(D[l],DX5[l]);
 const DX6={ru:{auto_note:'Изменения сохраняются сами.',saving:'Сохраняю…'},en:{auto_note:'Changes are saved automatically.',saving:'Saving…'},tr:{auto_note:'Değişiklikler otomatik kaydedilir.',saving:'Kaydediliyor…'}};
 for(const l in DX6)Object.assign(D[l],DX6[l]);
+const DX7={ru:{typing:'печатает…',coach_typing:'Тренер печатает…',tk_wait:'Отправляется',tk_sent:'Отправлено',tk_del:'Доставлено',tk_read:'Прочитано'},
+en:{typing:'typing…',coach_typing:'Coach is typing…',tk_wait:'Sending',tk_sent:'Sent',tk_del:'Delivered',tk_read:'Read'},
+tr:{typing:'yazıyor…',coach_typing:'Antrenör yazıyor…',tk_wait:'Gönderiliyor',tk_sent:'Gönderildi',tk_del:'İletildi',tk_read:'Okundu'}};
+for(const l in DX7)Object.assign(D[l],DX7[l]);
