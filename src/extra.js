@@ -12,7 +12,7 @@ const pj=(s,d)=>{try{return s?JSON.parse(s):d}catch(e){return d}};
 const TABS_C=['st','fight','coach','inbox'];
 const TABS_I=['me','chat','inbox'];
 const curTabs=()=>ROLE==='coach'?TABS_C:(isInd(meS())?TABS_I:TABS_S);
-let IAU={},indOpen=false,pickProg='',regProg='grp',joinProg='',JF={},duelQ=false;
+let IAU={},indOpen=false,pickProg='',regProg='grp',joinProg='',JF={},duelQ=false,wdOpen='';
 
 /* ---------- подписки на данные ---------- */
 let rq=0;function soon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;onData()})}
@@ -216,7 +216,7 @@ const AX={
 };
 let PENDING_PROFILE=null;
 function enterAs(u){
-  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
+  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
   if(!u){AUTHV='login';render();return}
   if(COACH_EMAIL&&u.email===COACH_EMAIL){if(!u.verified){AUTHV='verify';render();return}ROLE='coach';AUTHV='';page='st';startCoach();render();return}
   ROLE='student';AUTHV='loading';page='rank';render();
@@ -313,17 +313,19 @@ function pollSummary(){const d=today(),now=new Date(),P=Object.values(DOCS.plan|
   const open=now.getHours()>=POLL_H,row=(lbl,L,cls)=>`<div class="li itm"><div class="row"><b class="sp">${lbl}</b><span class="pill ${cls}">${L.length}</span></div>${L.length?`<div class="mu">${L.map(esc).join(', ')}</div>`:''}</div>`;
   const blk=(g,ttl)=>g?`<div class="mu" style="margin:10px 0 0"><b>${ttl}</b></div>${row('Gi',g.gi,'g')}${row('No-Gi',g.nogi,'g')}${row(t('poll_not'),g.no,'r')}${row(t('poll_none'),g.none,'n')}`:'';
   return `<div class="card"><h2>${t('poll_ct',fmt(d))}</h2>${open?'':`<p class="mu" style="margin:0">${t('poll_wait')}</p>`}${blk(grp,t('poll_grp',GRP_T))}${blk(ind,t('poll_ind',IND_T))}</div>`}
+const wdList=()=>chList().filter(c=>c.st==='withdrawn'&&c.by);
 const chList=()=>Object.entries(DOCS.chal||{}).map(([id,c])=>Object.assign({id},c));
 const openCh=(a,b)=>chList().some(c=>['sent','accepted','approved'].includes(c.st)&&((c.from===a&&c.to===b)||(c.from===b&&c.to===a)));
 function vDuel(){
-  const L=chList(),inc=L.filter(c=>c.to===MYPID&&c.st==='sent'),mine=L.filter(c=>c.from===MYPID&&['sent','accepted'].includes(c.st)),appr=L.filter(c=>c.st==='approved'&&(c.from===MYPID||c.to===MYPID));
+  const L=chList(),inc=L.filter(c=>c.to===MYPID&&c.st==='sent'),mine=L.filter(c=>c.from===MYPID&&c.st==='sent'),agr=L.filter(c=>['accepted','approved'].includes(c.st)&&(c.from===MYPID||c.to===MYPID));
   const me=meS()||{},others=fighters().filter(f=>f.id!==MYPID).sort((a,b)=>Math.abs((+a.w||0)-(+me.w||0))-Math.abs((+b.w||0)-(+me.w||0))||cmpN(a,b));
   const who=id=>esc(pname(id));
   return `<h1>${t('tab_duel')}</h1>
 ${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)}</b><div class="mu">${fmt(c.d||today())}</div></div><button class="p" data-act="c_resp" data-id="${c.id}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${c.id}" data-v="declined">${t('decline')}</button></div>`).join('')}</div>`:''}
 ${qCard(duelQ,'duelq',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}
 <div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp"><b>${who(c.to)}</b><div class="mu">${t('st_'+c.st)}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
-${appr.length?`<div class="card"><h2>${t('appr_fights')}</h2>${appr.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)} — ${who(c.to)}</b><div class="mu">${t('st_approved')}</div></div></div>`).join('')}</div>`:''}
+${agr.length?`<div class="card"><h2>${t('ag_t')}</h2>${agr.map(c=>`<div class="li itm"><div class="row"><div class="sp"><b>${who(c.from)} — ${who(c.to)}</b><div class="mu">${t(c.st==='approved'?'ag_ok':'ag_acc')}</div></div>${wdOpen===c.id?'':`<button class="g" data-act="wd_open" data-id="${c.id}">${t('wd_b')}</button>`}</div>
+${wdOpen===c.id?`<div class="wdf"><p class="pill r" style="white-space:normal;display:block;margin:8px 0">${t('wd_warn',WD_PEN,WD_BON)}</p><textarea id="wd_r" rows="2" maxlength="300" placeholder="${esc(t('wd_ph'))}"></textarea><div class="f"><button class="bad" data-act="c_wd" data-id="${c.id}">${t('wd_go')}</button><button class="g" data-act="wd_open" data-id="">${t('wd_back')}</button></div></div>`:''}</div>`).join('')}</div>`:''}
 <div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div><div class="mu vtl" style="margin-top:6px">${vt({coach:1})} ${t('vt_note')}</div>
 ${others.map(f=>`<div class="li">${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div></div>${openCh(MYPID,f.id)?`<span class="mu">${t('has_open')}</span>`:`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`}</div>`).join('')}</div>`}
 function sEvents(){
@@ -333,6 +335,7 @@ function sEvents(){
     else if(c.from===MYPID&&c.st==='accepted')ev.push({txt:t('ev_c_out_accepted',pname(c.to)),at});
     else if(c.from===MYPID&&c.st==='declined')ev.push({txt:t('ev_c_out_declined',pname(c.to)),at});
     else if(c.to===MYPID&&c.st==='cancelled')ev.push({txt:t('ev_c_cancelled',pname(c.from)),at});
+    else if(c.st==='withdrawn'&&(c.from===MYPID||c.to===MYPID)){const op=c.from===MYPID?c.to:c.from;ev.push({txt:c.by===MYPID?t('ev_wd_me',pname(op),WD_PEN):(c.why?t('ev_wd_op',pname(c.by),c.why,WD_BON):t('ev_wd_op0',pname(c.by),WD_BON)),at})}
     else if((c.from===MYPID||c.to===MYPID)&&(c.st==='approved'||c.st==='rejected'||c.st==='done'))ev.push({txt:t(c.st==='rejected'?'ev_rejected':'ev_approved',pname(c.from===MYPID?c.to:c.from)),at})});
   if(s)s.att.forEach(a=>{if(a.by==='student'&&(a.st==='ok'||a.st==='rejected'))ev.push({txt:t(a.st==='ok'?'ev_att_ok':'ev_att_rejected',fmt(a.d)),at:a.ct||a.at||0})});
   const rq=DOCS.req;if(rq&&(rq.st==='ok'||rq.st==='rejected'))ev.push({txt:t(rq.st==='ok'?'ev_req_ok':'ev_req_rej'),at:rq.at||0});
@@ -357,8 +360,10 @@ function coachInbox(){
   const joins=Object.entries(DOCS.users||{}).filter(([,u])=>u&&u.st==='join').map(([id,u])=>Object.assign({},u,{uid:id})).sort((a,b)=>(a.at||0)-(b.at||0));
   /* вызовы между учениками, которые ещё ждут ответа соперника: тренер видит их сразу */
   const waitc=chList().filter(c=>c.st==='sent'&&c.to!==COACH&&c.from!==COACH).sort((a,b)=>(b.at||0)-(a.at||0)),seenW=+lsGet(seenWKey())||0,newW=waitc.filter(c=>(c.at||0)>seenW).length;
+  const wds=wdList().filter(c=>(c.at||0)>Date.now()-30*864e5).sort((a,b)=>(b.at||0)-(a.at||0)),seenD=+lsGet(seenDKey())||0,newD=wds.filter(c=>(c.at||0)>seenD).length;
   const pays=Object.entries(DOCS.payreq||{}).filter(([,r])=>r&&r.st==='sent').map(([pid,r])=>Object.assign({},r,{pid})).sort((a,b)=>(a.at||0)-(b.at||0));
-  return{marks,links,ch,un,reqs,joins,waitc,newW,pays,n:marks.length+links.length+ch.length+un+reqs.length+joins.length+newW+pays.length}}
+  return{marks,links,ch,un,reqs,joins,waitc,newW,pays,wds,newD,n:marks.length+links.length+ch.length+un+reqs.length+joins.length+newW+pays.length+newD}}
+const seenDKey=()=>'eskseend_'+(ME?ME.uid:'');
 const seenWKey=()=>'eskseenw_'+(ME?ME.uid:'');
 const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.from))+'</b>','<b>'+esc(pname(c.to))+'</b>')}<div class="mu">${t('wait_st',esc(pname(c.to)))} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(c.d||today())}</div></div><div class="f"><button class="g" data-act="ch_set" data-id="${esc(c.id)}" data-v="rejected">${t('ch_cancel_c')}</button></div></div>`;
 function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.poll||e.due||e.at>seen).length}return 0}
@@ -366,11 +371,11 @@ function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=readAt(MYPID)
 function vInbox(){
   if(chatPid)return vChat(chatPid);
   const I=coachInbox(),nm=id=>esc(pname(id)),notes=DOCS.attNote||{},TH=chatThreads();
-  if(I.newW)setTimeout(()=>{if(page==='inbox'&&!chatPid&&!document.hidden){lsSet(seenWKey(),String(Date.now()));render()}},1500);
+  if(I.newW||I.newD)setTimeout(()=>{if(page==='inbox'&&!chatPid&&!document.hidden){lsSet(seenWKey(),String(Date.now()));lsSet(seenDKey(),String(Date.now()));render()}},1500);
   const PS=pollSummary();
   return `<h1>${t('inbox_t')}</h1>
 ${PS}
-${I.n||I.waitc.length||PS?'':`<div class="card"><p class="mu" style="margin:0">${t('inbox_empty')}</p></div>`}
+${I.n||I.waitc.length||I.wds.length||PS?'':`<div class="card"><p class="mu" style="margin:0">${t('inbox_empty')}</p></div>`}
 ${TH.length?`<div class="card"><h2>${t('in_chats')}</h2>${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${isTyping(x.pid)?`<span class="typl">${t('typing')}</span>`:esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`:''}
 ${I.marks.length?`<div class="card"><h2>${t('in_marks')}</h2>${I.marks.map(a=>{const n=notes[a.id];return `<div class="li itm"><div><b>${nm(a.pid)}</b> · ${fmt(a.d)}<div class="mu">${t(a.s?'mark_was':'mark_wasnt')}${a.t?' · '+(a.t==='gi'?'Gi':'No-Gi'):''}${n&&n.r?' · '+esc(n.r):''}</div></div><div class="f"><button class="p" data-act="apr" data-id="${a.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${a.id}" data-v="rejected">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
 ${I.joins.length?`<div class="card"><h2>${t('in_joins')}</h2>${I.joins.map(u=>`<div class="li itm"><div><b>${esc(((u.first||'')+' '+(u.last||'')).trim())}</b><div class="mu">${esc(t('join_line',u.w,u.age,beltN(u.belt),t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc((u.un?'@'+u.un+' · ':'')+(u.email||''))}</div></div>
@@ -379,6 +384,7 @@ ${I.reqs.length?`<div class="card"><h2>${t('in_reqs')}</h2>${I.reqs.map(r=>`<div
 ${I.links.length?`<div class="card"><h2>${t('in_links')}</h2>${I.links.map(u=>`<div class="li itm"><div>${esc(t('link_line',(u.first||'')+' '+(u.last||''),u.un||'',u.email||'',pname(u.pid))+t('link_prog',t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="f"><button class="p" data-act="lnk_ok" data-id="${u.uid}">${t('confirm')}</button><button class="g" data-act="lnk_no" data-id="${u.uid}">${t('reject')}</button></div></div>`).join('')}</div>`:''}
 ${I.pays.length?`<div class="card"><h2>${t('in_pays')}</h2>${I.pays.map(r=>{const s=S.st.find(x=>x.id===r.pid);const what=!s?'':isInd(s)?t('pay_what_i',money(PKG_PRICE)):t('pay_what_m',GN(s.g),money(PR[s.g]||0));
   return `<div class="li itm"><div>${esc(t('pay_line',pname(r.pid),what))}<div class="mu">${r.at?new Date(r.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}${s&&!isInd(s)&&paidD(s)?' · '+t('until',fmt(addMonth(paidD(s)))):''}</div></div><div class="f"><button class="p" data-act="pay_ok" data-id="${esc(r.pid)}">${t('confirm')}</button><button class="g" data-act="pay_no" data-id="${esc(r.pid)}">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
+${I.wds.length?`<div class="card"><h2>${t('in_wd')}</h2>${I.wds.map(c=>{const op=c.from===c.by?c.to:c.from;return `<div class="li itm"><div>${t('wd_line','<b>'+esc(pname(c.by))+'</b>','<b>'+esc(pname(op))+'</b>')}<div class="mu">${esc(c.why?t('wd_why',c.why):t('wd_nowhy'))}</div><div class="mu">${t('wd_pts',WD_PEN,WD_BON)} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div></div>`}).join('')}</div>`:''}
 ${I.waitc.length?`<div class="card"><h2>${t('in_wait')}</h2>${I.waitc.map(waitRow).join('')}</div>`:''}
 ${I.ch.length?`<div class="card"><h2>${t('in_ch')}</h2>${I.ch.map(c=>c.to===COACH&&c.st==='sent'?`<div class="li itm"><div>${esc(t('ch_coach',pname(c.from)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('accept')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="declined">${t('decline')}</button></div></div>`:`<div class="li itm"><div>${esc(t('ch_acc',pname(c.from),pname(c.to)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('confirm')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('reject')}</button></div></div>`).join('')}</div>`:''}
 ${'Notification' in window&&Notification.permission!=='granted'?`<div class="card"><div class="mu">${t('notif_note')}</div><div class="f"><button class="g" data-act="notif">${t('notif_on')}</button></div></div>`:''}`}
@@ -493,6 +499,7 @@ export function boot(make){
 /* результат схватки по вызову закрывает вызов */
 const _how=A.how;A.how=b=>{const r=_how(b);markDone();return r};
 const _bdraw=A.bdraw;A.bdraw=b=>{const r=_bdraw(b);markDone();return r};
+const _bns=A.bns;A.bns=b=>{const r=_bns(b);markDone();return r};
 function markDone(){const rr=curRes(FG().sb[bout]);if(!rr)return;const ids=bout.split('|');
   chList().forEach(c=>{if(c.st==='approved'&&((c.from===ids[0]&&c.to===ids[1])||(c.from===ids[1]&&c.to===ids[0])))BK.update('challenges/'+c.id,{st:'done',at:Date.now(),rid:rr.id}).catch(()=>{})})}
 
@@ -618,6 +625,9 @@ Object.assign(A,{
     BK.batch([['set','users/'+id,Object.assign({},u,{st:'ok',pid,at:Date.now()})]]).then(()=>toast(t('join_done',s.name)),bad);return 0},
   join_no:b=>{const id=b.dataset.id,u=(DOCS.users||{})[id];if(!u)return 0;BK.batch([['set','users/'+id,Object.assign({},u,{st:'rejected',at:Date.now()})]]).catch(bad);return 0},
   duelq:()=>{duelQ=!duelQ},
+  wd_open:b=>{wdOpen=b.dataset.id||''},
+  c_wd:b=>{const id=b.dataset.id,c=(DOCS.chal||{})[id],r=val('wd_r').slice(0,300);if(!c||!['accepted','approved'].includes(c.st))return 0;
+    BK.update('challenges/'+id,{st:'withdrawn',by:MYPID,why:r,at:Date.now()}).then(()=>{wdOpen='';toast(t('wd_done',WD_PEN));render()},bad);return 0},
   pay_claim:()=>{if(ROLE!=='student'||!MYPID)return 0;BK.batch([['set','payreq/'+MYPID,{pid:MYPID,st:'sent',at:Date.now(),d:today()}]]).then(()=>toast(t('pd_sent')),bad);return 0},
   pay_cancel:()=>{if(ROLE!=='student'||!MYPID)return 0;BK.batch([['set','payreq/'+MYPID,{pid:MYPID,st:'cancelled',at:Date.now(),d:today()}]]).catch(bad);return 0},
   pay_ok:b=>{const pid=b.dataset.id,r=(DOCS.payreq||{})[pid],s=S.st.find(x=>x.id===pid);if(!r||!s)return 0;

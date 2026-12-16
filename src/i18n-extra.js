@@ -346,3 +346,36 @@ tr:{pd_t:'Üyelik ödemesi',pd_soon:(n,d)=>'Üyeliğin '+n+' gün sonra bitiyor 
  pd_sent:'Antrenör ödeme bildirimini aldı.',pd_ev_ok:'Antrenör ödemeni onayladı.',pd_ok_c:n=>'Ödeme kaydedildi: '+n+'.',
  in_pays:'Onay bekleyen ödemeler',pay_line:(n,w)=>n+' ödediğini bildirdi: '+w,pay_what_m:(g,p)=>'üyelik '+g+', '+p,pay_what_i:p=>'10 derslik paket, '+p}};
 for(const l in DX12)Object.assign(D[l],DX12[l]);
+const DX13={
+ru:{ag_t:'Мои схватки',ag_acc:'договорились, ждёт подтверждения тренера',ag_ok:'подтверждена тренером',wd_b:'Отказаться',
+ wd_warn:(p,b)=>'Если откажешься, потеряешь '+p+' очка в рейтинге схваток, а сопернику дадут +'+b+' за готовность бороться. Напиши причину:',
+ wd_ph:'Причина отказа',wd_go:'Отказаться от схватки',wd_back:'Назад',wd_need:'Напиши причину отказа.',wd_done:p=>'Схватка отменена: −'+p+' очка в рейтинге.',
+ ev_wd_me:(n,p)=>'Ты отказался от схватки с '+n+': −'+p+' очка в рейтинге.',ev_wd_op:(n,r,b)=>n+' отказался от схватки с тобой. Причина: '+r+'. Тебе +'+b+' очко за готовность бороться.',
+ in_wd:'Отказы от схваток',wd_line:(a,b)=>a+' отказался от схватки с '+b,wd_why:r=>'Причина: '+r,wd_pts:(p,b)=>'ему −'+p+', сопернику +'+b,
+ wd_row:(n,p)=>'отказов '+n+' (−'+p+')',br_row:b=>'за готовность +'+b,wd_l:n=>'отказ от схватки с '+n,br_l:n=>n+' отказался от схватки',wd_p:'Отказ',br_p:'За готовность'},
+en:{ag_t:'My fights',ag_acc:'agreed, waiting for the coach',ag_ok:'confirmed by the coach',wd_b:'Withdraw',
+ wd_warn:(p,b)=>'If you withdraw, you lose '+p+' points in the fight ranking and your opponent gets +'+b+' for being ready to fight. Write the reason:',
+ wd_ph:'Reason',wd_go:'Withdraw from the fight',wd_back:'Back',wd_need:'Write the reason.',wd_done:p=>'Fight cancelled: −'+p+' points.',
+ ev_wd_me:(n,p)=>'You withdrew from the fight with '+n+': −'+p+' points.',ev_wd_op:(n,r,b)=>n+' withdrew from the fight with you. Reason: '+r+'. You get +'+b+' for being ready to fight.',
+ in_wd:'Withdrawals from fights',wd_line:(a,b)=>a+' withdrew from the fight with '+b,wd_why:r=>'Reason: '+r,wd_pts:(p,b)=>'−'+p+' for him, +'+b+' for the opponent',
+ wd_row:(n,p)=>'withdrawals '+n+' (−'+p+')',br_row:b=>'readiness +'+b,wd_l:n=>'withdrew from the fight with '+n,br_l:n=>n+' withdrew from the fight',wd_p:'Withdrawal',br_p:'Readiness'},
+tr:{ag_t:'Maçlarım',ag_acc:'anlaşıldı, antrenör onayı bekleniyor',ag_ok:'antrenör onayladı',wd_b:'Vazgeç',
+ wd_warn:(p,b)=>'Vazgeçersen maç sıralamasında '+p+' puan kaybedersin, rakibine dövüşmeye hazır olduğu için +'+b+' verilir. Nedenini yaz:',
+ wd_ph:'Vazgeçme nedeni',wd_go:'Maçtan vazgeç',wd_back:'Geri',wd_need:'Nedenini yaz.',wd_done:p=>'Maç iptal edildi: −'+p+' puan.',
+ ev_wd_me:(n,p)=>n+' ile maçtan vazgeçtin: −'+p+' puan.',ev_wd_op:(n,r,b)=>n+' seninle maçtan vazgeçti. Neden: '+r+'. Hazır olduğun için +'+b+' puan.',
+ in_wd:'Maçtan vazgeçenler',wd_line:(a,b)=>a+', '+b+' ile maçtan vazgeçti',wd_why:r=>'Neden: '+r,wd_pts:(p,b)=>'ona −'+p+', rakibe +'+b,
+ wd_row:(n,p)=>'vazgeçme '+n+' (−'+p+')',br_row:b=>'hazırlık +'+b,wd_l:n=>n+' ile maçtan vazgeçti',br_l:n=>n+' maçtan vazgeçti',wd_p:'Vazgeçme',br_p:'Hazırlık'}};
+for(const l in DX13)Object.assign(D[l],DX13[l]);
+D.ru.rules=D.ru.rules.concat(['Отказ от уже принятой схватки: −3 очка. Сопернику +1 за готовность бороться.']);D.en.rules=D.en.rules.concat(['Withdrawing from an accepted fight: −3 points. The opponent gets +1 for being ready.']);D.tr.rules=D.tr.rules.concat(['Kabul edilmiş maçtan vazgeçmek: −3 puan. Rakibe hazır olduğu için +1.']);
+const DX14={
+ru:{wd_warn:(p,b)=>'Если откажешься, потеряешь '+p+' очка в рейтинге схваток, а сопернику дадут +'+b+' за готовность бороться. Можешь написать причину (необязательно):',wd_ph:'Причина (необязательно)',
+ ev_wd_op0:(n,b)=>n+' отказался от схватки с тобой. Тебе +'+b+' очко за готовность бороться.',wd_nowhy:'Причину не указал.',
+ ns_t:'Неявка',ns_b:n=>'Не пришёл: '+n,ns_line:(w,p,l,q)=>'Неявка: '+l+' не пришёл и не отменил схватку. '+w+' +'+p+' (победа), '+l+' −'+q+'.',ns_undo:'Нажми ту же кнопку ещё раз, чтобы отменить.',ml_ns:'неявка соперника'},
+en:{wd_warn:(p,b)=>'If you withdraw, you lose '+p+' points in the fight ranking and your opponent gets +'+b+' for being ready to fight. You can write the reason (optional):',wd_ph:'Reason (optional)',
+ ev_wd_op0:(n,b)=>n+' withdrew from the fight with you. You get +'+b+' for being ready to fight.',wd_nowhy:'No reason given.',
+ ns_t:'No-show',ns_b:n=>'Did not come: '+n,ns_line:(w,p,l,q)=>'No-show: '+l+' did not come and did not cancel. '+w+' +'+p+' (win), '+l+' −'+q+'.',ns_undo:'Tap the same button again to undo.',ml_ns:'opponent no-show'},
+tr:{wd_warn:(p,b)=>'Vazgeçersen maç sıralamasında '+p+' puan kaybedersin, rakibine dövüşmeye hazır olduğu için +'+b+' verilir. İstersen nedenini yaz:',wd_ph:'Neden (isteğe bağlı)',
+ ev_wd_op0:(n,b)=>n+' seninle maçtan vazgeçti. Hazır olduğun için +'+b+' puan.',wd_nowhy:'Neden belirtilmedi.',
+ ns_t:'Gelmedi',ns_b:n=>'Gelmedi: '+n,ns_line:(w,p,l,q)=>'Gelmedi: '+l+' gelmedi ve maçı iptal etmedi. '+w+' +'+p+' (galibiyet), '+l+' −'+q+'.',ns_undo:'Geri almak için aynı düğmeye tekrar dokun.',ml_ns:'rakip gelmedi'}};
+for(const l in DX14)Object.assign(D[l],DX14[l]);
+D.ru.rules=D.ru.rules.concat(['Не пришёл на договорённую схватку и не отменил её: −4 очка. Сопернику засчитывается победа и +2.']);D.en.rules=D.en.rules.concat(['Did not come to an agreed fight and did not cancel: −4 points. The opponent gets a win and +2.']);D.tr.rules=D.tr.rules.concat(['Anlaşılan maça gelmedi ve iptal etmedi: −4 puan. Rakibe galibiyet ve +2.']);
