@@ -295,3 +295,15 @@ const DX7={ru:{typing:'печатает…',coach_typing:'Тренер печа�
 en:{typing:'typing…',coach_typing:'Coach is typing…',tk_wait:'Sending',tk_sent:'Sent',tk_del:'Delivered',tk_read:'Read'},
 tr:{typing:'yazıyor…',coach_typing:'Antrenör yazıyor…',tk_wait:'Gönderiliyor',tk_sent:'Gönderildi',tk_del:'İletildi',tk_read:'Okundu'}};
 for(const l in DX7)Object.assign(D[l],DX7[l]);
+const DX8={
+ru:{rec_l:'победы-поражения-ничьи',rec_s:r=>'Серия '+r,draw:'Ничья',draw_each:p=>'каждому +'+p,draw_line:p=>'Ничья: каждому +'+p+' очка в рейтинг.',draw_undo:'Нажми «Ничья» ещё раз, чтобы отменить.',by_sub:n=>'болевым '+n,
+ vt_note:'есть в своём аккаунте, ему можно бросить вызов',no_app:'нет в приложении',
+ chat_del:'Удалить чат',chat_del2:'Точно удалить всю переписку? Нажмите ещё раз',chat_deleted:n=>'Чат удалён. Сообщений: '+n+'.'},
+en:{rec_l:'wins-losses-draws',rec_s:r=>'Record '+r,draw:'Draw',draw_each:p=>'+'+p+' each',draw_line:p=>'Draw: +'+p+' points to each.',draw_undo:'Tap “Draw” again to undo.',by_sub:n=>'by submission '+n,
+ vt_note:'is in their account, you can challenge them',no_app:'not in the app',
+ chat_del:'Delete chat',chat_del2:'Delete the whole conversation? Tap again',chat_deleted:n=>'Chat deleted. Messages: '+n+'.'},
+tr:{rec_l:'galibiyet-mağlubiyet-beraberlik',rec_s:r=>'Seri '+r,draw:'Beraberlik',draw_each:p=>'her birine +'+p,draw_line:p=>'Beraberlik: her birine +'+p+' puan.',draw_undo:'İptal için “Beraberlik”e tekrar dokun.',by_sub:n=>'teslim ile '+n,
+ vt_note:'kendi hesabında, ona meydan okuyabilirsin',no_app:'uygulamada değil',
+ chat_del:'Sohbeti sil',chat_del2:'Tüm yazışma silinsin mi? Tekrar dokunun',chat_deleted:n=>'Sohbet silindi. Mesaj: '+n+'.'}};
+for(const l in DX8)Object.assign(D[l],DX8[l]);
+D.ru.rules=D.ru.rules.concat(['Ничья: каждому 2 очка.']);D.en.rules=D.en.rules.concat(['Draw: 2 points to each.']);D.tr.rules=D.tr.rules.concat(['Beraberlik: her birine 2 puan.']);

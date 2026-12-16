@@ -264,7 +264,7 @@ function payCardS(s){
 function vMe(){
   const s=meS();if(!s)return `<p class="mu">${t('loading')}</p>`;
   if(!cm)cm=today().slice(0,7);
-  return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div></div></div></div>
+  return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${isInd(s)?'':recBig(s)}</div></div></div>
 ${todayCard(s)}
 ${isInd(s)?pkgCardS(s):payCardS(s)}
 ${calRO(s)}
@@ -293,8 +293,8 @@ ${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div clas
 ${qCard(duelQ,'duelq',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}
 <div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp"><b>${who(c.to)}</b><div class="mu">${t('st_'+c.st)}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
 ${appr.length?`<div class="card"><h2>${t('appr_fights')}</h2>${appr.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)} — ${who(c.to)}</b><div class="mu">${t('st_approved')}</div></div></div>`).join('')}</div>`:''}
-<div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div>
-${others.map(f=>`<div class="li">${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu">${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div></div>${openCh(MYPID,f.id)?`<span class="mu">${t('has_open')}</span>`:`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`}</div>`).join('')}</div>`}
+<div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div><div class="mu vtl" style="margin-top:6px">${vt({coach:1})} ${t('vt_note')}</div>
+${others.map(f=>`<div class="li">${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div></div>${openCh(MYPID,f.id)?`<span class="mu">${t('has_open')}</span>`:(f.uid||f.coach)?`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`:`<span class="mu na">${t('no_app')}</span>`}</div>`).join('')}</div>`}
 function sEvents(){
   const ev=[],s=meS();
   chList().forEach(c=>{const at=c.at||0;
@@ -388,7 +388,7 @@ Object.assign(A,AX,{
     BK.batch(ops).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   s_acc:()=>{const f=val('ac_f'),l=val('ac_l'),u=val('ac_u').replace(/^@/,'');if(!f||!l||!u){toast(t('e_fill'));return 0}
     BK.update('users/'+ME.uid,{first:f,last:l,un:u}).then(()=>toast(t('saved')),e=>{console.error(e);toast(t('sync_err'))});return 0},
-  c_new:b=>{if(openCh(MYPID,b.dataset.id))return 0;BK.batch([['set','challenges/'+uid()+uid(),{from:MYPID,to:b.dataset.id,st:'sent',d:today(),at:Date.now()}]]).then(()=>toast(t('call_sent')),e=>{console.error(e);toast(t('sync_err'))});return 0},
+  c_new:b=>{if(openCh(MYPID,b.dataset.id))return 0;const op=fgt(b.dataset.id);if(!op||!(op.uid||op.coach))return 0;BK.batch([['set','challenges/'+uid()+uid(),{from:MYPID,to:b.dataset.id,st:'sent',d:today(),at:Date.now()}]]).then(()=>toast(t('call_sent')),e=>{console.error(e);toast(t('sync_err'))});return 0},
   c_resp:b=>{BK.update('challenges/'+b.dataset.id,{st:b.dataset.v,at:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   c_cancel:b=>{BK.update('challenges/'+b.dataset.id,{st:'cancelled',at:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   ch_set:b=>{BK.update('challenges/'+b.dataset.id,{st:b.dataset.v,at:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
@@ -447,6 +447,7 @@ export function boot(make){
 }
 /* результат схватки по вызову закрывает вызов */
 const _how=A.how;A.how=b=>{const r=_how(b);markDone();return r};
+const _bdraw=A.bdraw;A.bdraw=b=>{const r=_bdraw(b);markDone();return r};
 function markDone(){const rr=curRes(FG().sb[bout]);if(!rr)return;const ids=bout.split('|');
   chList().forEach(c=>{if(c.st==='approved'&&((c.from===ids[0]&&c.to===ids[1])||(c.from===ids[1]&&c.to===ids[0])))BK.update('challenges/'+c.id,{st:'done',at:Date.now(),rid:rr.id}).catch(()=>{})})}
 
@@ -468,7 +469,7 @@ const readKey=pid=>'eskread_'+(ME?ME.uid:'')+'_'+pid;
 const chatDoc=pid=>(ROLE==='coach'?(DOCS.chat||{})[pid]:DOCS.chatme)||{};
 const ME_K=()=>ROLE==='coach'?'c':'s',OT_K=()=>ROLE==='coach'?'s':'c';
 const readAt=pid=>Math.max(+lsGet(readKey(pid))||0,+chatDoc(pid)[ME_K()+'Read']||0);
-const PEND=new Set(),SENT_M={};let TYP={},typT=0,lastTypW=0;
+const PEND=new Set(),SENT_M={};let TYP={},typT=0,lastTypW=0,chatDelAsk='';
 function chatW(pid,o){if(!pid||!BK)return;BK.batch([['merge','chat/'+pid,o]]).catch(e=>console.error(e))}
 /* приложение получило сообщения — отмечаем «доставлено» */
 function chatMarks(){if(!READY||!BK)return;const me=ME_K(),ot=OT_K(),mx={};
@@ -491,7 +492,7 @@ function markChatRead(){const pid=ROLE==='coach'?chatPid:MYPID;if(!pid||document
   const k='r'+pid;if(mx>(+chatDoc(pid)[me+'Read']||0)&&mx>(SENT_M[k]||0)){SENT_M[k]=mx;const o={[me+'Read']:mx};if(mx>(+chatDoc(pid)[me+'Del']||0))o[me+'Del']=mx;chatW(pid,o)}}
 function vChat(pid){
   const coach=ROLE==='coach',M=Object.entries(DOCS.msgs||{}).filter(([,m])=>m.pid===pid).sort((a,b)=>a[1].at-b[1].at),mine=m=>coach?m.from==='c':m.from==='s',ty=isTyping(pid);
-  return `${coach?`<div class="row"><button class="g" data-act="chat_back">${t('back')}</button><div class="sp" style="margin-left:6px"><b>${esc(t('chat_with',pname(pid)))}</b>${ty?`<div class="typl">${t('typing')}</div>`:''}</div></div>`:`<h1>${t('chat_coach_t')}</h1><p class="mu" style="margin:0 0 6px">${ty?`<span class="typl">${t('coach_typing')}</span>`:t('chat_note')}</p>`}
+  return `${coach?`<div class="row"><button class="g" data-act="chat_back">${t('back')}</button><div class="sp" style="margin-left:6px"><b>${esc(t('chat_with',pname(pid)))}</b>${ty?`<div class="typl">${t('typing')}</div>`:''}</div></div>${M.length?`<p style="text-align:right;margin:6px 0 0"><button class="dl" data-act="chat_del">${chatDelAsk===pid?t('chat_del2'):t('chat_del')}</button></p>`:''}`:`<h1>${t('chat_coach_t')}</h1><p class="mu" style="margin:0 0 6px">${ty?`<span class="typl">${t('coach_typing')}</span>`:t('chat_note')}</p>`}
 <div class="card chat" id="chatbox" data-n="${M.length}">${M.length?M.map(([id,m])=>`<div class="msg ${mine(m)?'me':''}"><div class="bb">${esc(m.tx)}</div><div class="tm">${m.at?new Date(m.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}${mine(m)?tickOf(id,m):''}</div></div>`).join(''):(ty?'':`<p class="mu" style="margin:0">${t(coach?'chat_empty_c':'chat_empty')}</p>`)}${ty?`<div class="msg typ" aria-label="${esc(t('typing'))}"><div class="bb"><span class="dots"><i></i><i></i><i></i></span></div></div>`:''}</div>
 <div class="chatin"><textarea id="msg" rows="2" maxlength="2000" placeholder="${esc(t('msg_ph'))}"></textarea><button class="p" data-act="send">${t('send')}</button></div>`}
 /* настройки ученика */
@@ -539,11 +540,15 @@ Object.assign(A,{
   hlp:b=>{const k='eskhlp_'+b.dataset.v;lsSet(k,lsGet(k)==='0'?'1':'0')},
   set_open:()=>{if(SETV)return 0;SETV=true;mem.set=scrollY;go('push')},
   set_back:()=>{SETV=false;go('pop')},
-  pg:b=>{if(SETV){SETV=false;if(b.dataset.v===page){go('pop');return}}
+  pg:b=>{chatDelAsk='';if(SETV){SETV=false;if(b.dataset.v===page){go('pop');return}}
     if(ROLE==='coach'&&b.dataset.v==='inbox'&&page==='inbox'&&chatPid){chatPid='';go('pop');return}
     if(b.dataset.v!=='inbox')chatPid='';return _pg(b)},
   chat_open:b=>{mem[page]=scrollY;chatPid=b.dataset.id;page='inbox';go('push')},
-  chat_back:()=>{chatPid='';go('pop')},
+  chat_back:()=>{chatPid='';chatDelAsk='';go('pop')},
+  chat_del:()=>{if(ROLE!=='coach'||!chatPid)return 0;const pid=chatPid;if(chatDelAsk!==pid){chatDelAsk=pid;return}
+    chatDelAsk='';(async()=>{try{const M=await BK.getCol('msgs',[['pid','==',pid]]);
+      const ops=Object.keys(M).map(id=>['del','msgs/'+id]);ops.push(['del','chat/'+pid]);await BK.batch(ops);
+      lsSet(readKey(pid),'0');toast(t('chat_deleted',Object.keys(M).length));if(chatPid===pid){chatPid='';go('pop');render()}}catch(e){bad(e)}})();return 0},
   send:()=>{const el=$('#msg');if(!el)return 0;const tx=el.value.trim().slice(0,2000);if(!tx)return 0;
     const pid=ROLE==='coach'?chatPid:MYPID;if(!pid)return 0;const id=Date.now().toString(36)+uid();el.value='';PEND.add(id);lastTypW=0;
     BK.batch([['set','msgs/'+id,{pid,from:ME_K(),tx,at:Date.now()}],['merge','chat/'+pid,{[ME_K()+'T']:0}]]).then(()=>{PEND.delete(id);render()},e=>{PEND.delete(id);const c=$('#msg');if(c&&!c.value)c.value=tx;bad(e);render()});
