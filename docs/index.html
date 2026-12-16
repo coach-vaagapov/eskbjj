@@ -163,10 +163,32 @@ ol.src a{color:var(--tx)}
 .cal button.rj{color:var(--mu);text-decoration:line-through}
 .cal.ro button{cursor:default}
 .si .rk{flex:none}
+.gear{background:none;border:1px solid #3a3a3a;color:#ddd;border-radius:6px;width:34px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.gear.on{background:#fff;color:#000;border-color:#fff}
+#gear:empty{display:none}
+.tabs.t5 .tab{font-size:12.5px}
+.rm{margin-top:12px;gap:8px;font-size:14px;cursor:pointer}
+ol.gd{margin:4px 0 0;padding-left:20px;line-height:1.5}
+ol.gd li{margin:0 0 6px}
+.langbig{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.langbig button{padding:14px;font-size:17px}
+.chat{max-height:58vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:84%;align-self:flex-start}
+.msg.me{align-self:flex-end;text-align:right}
+.msg .bb{display:inline-block;background:var(--ac2);border:1px solid var(--bd);border-radius:12px 12px 12px 4px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.msg.me .bb{background:var(--ac);color:var(--onac);border-color:var(--ac);border-radius:12px 12px 4px 12px}
+.msg .tm{font-size:11px;color:var(--mu);margin-top:2px}
+.chatin{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+.chatin textarea{flex:1;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;resize:none;min-height:46px}
+.sm2{padding:6px 10px!important;font-size:13px}
+.auth input[type=checkbox]{width:20px;height:20px;flex:none}
+.card>.li:first-child{border-top:0}
+.t1,.t2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:440px){.t2{display:none}.t1{font-size:17px}.hl{gap:8px}.logo{width:38px;height:38px}}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><div class="hl"><img class="logo" id="logo" alt=""><div class="sp"><div class="t1" id="t1"></div><div class="t2" id="t2"></div></div><div id="inst"></div><div class="lang" id="lang" role="group" aria-label="Language"></div></div><nav class="tabs" id="tabs"></nav></div></header>
+<header class="top"><div class="in"><div class="hl"><img class="logo" id="logo" alt=""><div class="sp"><div class="t1" id="t1"></div><div class="t2" id="t2"></div></div><div id="inst"></div><div id="gear"></div><div class="lang" id="lang" role="group" aria-label="Language"></div></div><nav class="tabs" id="tabs"></nav></div></header>
 <div class="wrap"><div id="view"></div><p class="mu" id="st" style="text-align:center;margin-top:20px"></p></div>
 <div id="sheet"></div>
 <script src="config.js"></script>

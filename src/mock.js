@@ -19,12 +19,13 @@ export function makeBackend(){
     signUp:async(e,p)=>{e=e.toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e))throw err('auth/invalid-email');if(st.users[e])throw err('auth/email-already-in-use');if(p.length<6)throw err('auth/weak-password');st.users[e]={uid:'u_'+Math.random().toString(36).slice(2,8),email:e,pass:p,verified:false};st.cur=e;persist();authFire();return pub(st.users[e])},
     signIn:async(e,p)=>{e=e.toLowerCase();const u=st.users[e];if(!u||u.pass!==p)throw err('auth/invalid-credential');st.cur=e;persist();authFire();return pub(u)},
     signOut:async()=>{st.cur=null;persist();authFire()},
+    remember:async on=>{window.__mock.rm=on},
     reset:async e=>{},
     verify:async()=>{},
     subDoc:(p,cb)=>{const f=()=>cb(clone(st.docs[p]||null));L.add(f);setTimeout(f,0);return()=>L.delete(f)},
     subCol:(col,wh,cb)=>{const f=()=>{const o={};Object.keys(st.docs).forEach(p=>{if(colOf(p)!==col)return;const d=st.docs[p];if((wh||[]).every(w=>match(d[w[0]],w[1],w[2])))o[p.split('/').pop()]=clone(d)});cb(o)};L.add(f);setTimeout(f,0);return()=>L.delete(f)},
     get:async p=>clone(st.docs[p]||null),
     update:async(p,d)=>{if(!st.docs[p])throw err('not-found');Object.assign(st.docs[p],clone(d));persist();fire()},
-    batch:async ops=>{ops.forEach(o=>{if(o[0]==='del')delete st.docs[o[1]];else st.docs[o[1]]=clone(o[2])});persist();fire()}
+    batch:async ops=>{ops.forEach(o=>{if(o[0]==='del')delete st.docs[o[1]];else if(o[0]==='upd'){if(!st.docs[o[1]])throw err('not-found');Object.assign(st.docs[o[1]],clone(o[2]))}else st.docs[o[1]]=clone(o[2])});persist();fire()}
   };
 }

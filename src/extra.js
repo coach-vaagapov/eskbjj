@@ -3,7 +3,8 @@
    ===================================================================== */
 const CFG=window.ESK||{};
 const COACH_EMAIL=String(CFG.coachEmail||'').trim().toLowerCase();
-const TABS_S=['rank','me','duel','inbox'];
+const TABS_S=['rank','me','duel','chat','inbox'];
+let FIRSTLANG=(()=>{try{return !localStorage.getItem('bjjlang')}catch(e){return false}})(),SETV=false,chatPid='',SENDING=false;
 let BK=null,ME=null,ROLE='',AUTHV='loading',UDOC=null,MYPID='',READY=false,UNS=[],DOCS={},RDY={},ATTR=null,attKey='',SUBS=0,authMsg='',authBusy=false,pickSel='',impAsk=false,lastInbox=-1,DEFER=null;
 const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,kk)=>(o[kk]=v[kk],o),{}):v);
 const clean=x=>x===undefined?null:JSON.parse(JSON.stringify(x,(k,v)=>k.charAt(0)==='_'?undefined:v));
@@ -33,15 +34,17 @@ function startCoach(){
   ['people','private','photos','results','stats','users','challenges'].forEach(c=>subC(c==='challenges'?'chal':c,c));
   subC('pend','att',[['st','==','pending']]);
   subD('fights','fights/state');subD('gym','coach/gym');subD('roster','roster/main');
+  subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);
   ensureAtt();
 }
 function startStudentData(){
   ['people','photos','results','stats'].forEach(c=>subC(c,c));subC('chal','challenges');
   subD('fights','fights/state');subD('priv','private/'+MYPID);
   subC('myatt','att',[['pid','==',MYPID]]);subC('mynote','attNote',[['pid','==',MYPID]]);
+  subC('msgs','msgs',[['pid','==',MYPID]]);
 }
-const COACH_NEED=['people','private','photos','results','stats','users','chal','pend','fights','gym','roster','att','attNote'];
-const STU_NEED=['people','photos','results','stats','chal','fights','priv','myatt','mynote'];
+const COACH_NEED=['people','private','photos','results','stats','users','chal','pend','fights','gym','roster','att','attNote','msgs'];
+const STU_NEED=['people','photos','results','stats','chal','fights','priv','myatt','mynote','msgs'];
 function onData(){
   if(ROLE==='coach'){if(!READY&&allReady(COACH_NEED))READY=true;if(READY){buildCoach();if(!buildCoach.fixed){buildCoach.fixed=1;fixUsernames()}}}
   else if(ROLE==='student'&&MYPID){if(!READY&&allReady(STU_NEED))READY=true;if(READY)buildStudent()}
@@ -131,17 +134,18 @@ function vAuth(){
   if(AUTHV==='loading')return `<p class="mu" style="text-align:center;margin-top:40px">${t('loading')}</p>`;
   if(AUTHV==='nocfg')return wrap(`<h1>${t('nocfg_t')}</h1><p class="mu">${t('nocfg_note')}</p>`);
   if(AUTHV==='login')return wrap(`<h1>${t('login_t')}</h1>
-<label class="lb">${t('email')}<input type="email" id="a_e" autocomplete="email" inputmode="email"></label>
+<label class="lb">${t('email')}<input type="email" id="a_e" autocomplete="email" inputmode="email" value="${esc(lsGet('eskmail'))}"></label>
 <label class="lb">${t('pass')}<input type="password" id="a_p" autocomplete="current-password"></label>
+<label class="row rm"><input type="checkbox" id="a_rm" ${lsGet('eskrm')==='0'?'':'checked'}><span>${t('remember')}</span></label>
 <div class="f"><button class="p wb" data-act="a_login" ${authBusy?'disabled':''}>${t('login_b')}</button></div>
-<div class="f" style="justify-content:space-between"><button class="lnk" data-act="a_view" data-v="signup">${t('to_signup')}</button><button class="lnk" data-act="a_view" data-v="forgot">${t('forgot')}</button></div>`);
+<div class="f" style="justify-content:space-between"><button class="lnk" data-act="a_view" data-v="signup">${t('to_signup')}</button><button class="lnk" data-act="a_view" data-v="forgot">${t('forgot')}</button></div>`)+startCard();
   if(AUTHV==='signup')return wrap(`<h1>${t('signup_t')}</h1>
 <div class="f"><label class="lb">${t('first')}<input id="a_f" autocomplete="given-name"></label><label class="lb">${t('last')}<input id="a_l" autocomplete="family-name"></label></div>
 <label class="lb">${t('uname')}<input id="a_u" autocomplete="nickname" autocapitalize="off"></label>
 <label class="lb">${t('email')}<input type="email" id="a_e" autocomplete="email" inputmode="email"></label>
 <label class="lb">${t('pass_hint')}<input type="password" id="a_p" autocomplete="new-password"></label>
 <div class="f"><button class="p wb" data-act="a_signup" ${authBusy?'disabled':''}>${t('signup_b')}</button></div>
-<button class="lnk" data-act="a_view" data-v="login">${t('to_login')}</button>`);
+<button class="lnk" data-act="a_view" data-v="login">${t('to_login')}</button>`)+startCard();
   if(AUTHV==='forgot')return wrap(`<h1>${t('forgot_t')}</h1>
 <label class="lb">${t('email')}<input type="email" id="a_e" autocomplete="email" inputmode="email"></label>
 <div class="f"><button class="p wb" data-act="a_forgot" ${authBusy?'disabled':''}>${t('forgot_b')}</button></div>
@@ -164,10 +168,11 @@ ${L.length>8?`<input class="q" id="q" placeholder="${esc(t('search'))}" style="m
 async function authDo(fn){authBusy=true;authMsg='';render();try{await fn()}catch(e){console.error(e);authMsg=[errT(e)]}authBusy=false;render()}
 const AX={
   a_view:b=>{AUTHV=b.dataset.v;authMsg=''},
-  a_login:()=>{const e=val('a_e'),p=$('#a_p')?$('#a_p').value:'';if(!e||!p){authMsg=[t('e_fill')];return}authDo(()=>BK.signIn(e,p));return 0},
+  a_login:()=>{const e=val('a_e'),p=$('#a_p')?$('#a_p').value:'',rm=$('#a_rm')?$('#a_rm').checked:true;if(!e||!p){authMsg=[t('e_fill')];return}
+    lsSet('eskrm',rm?'1':'0');lsSet('eskmail',rm?e:'');authDo(async()=>{await BK.remember(rm);await BK.signIn(e,p)});return 0},
   a_signup:()=>{const f=val('a_f'),l=val('a_l'),u=val('a_u').replace(/^@/,''),e=val('a_e'),p=$('#a_p')?$('#a_p').value:'';
     if(!f||!l||!u||!e||!p){authMsg=[t('e_fill')];return}
-    authDo(async()=>{PENDING_PROFILE={first:f,last:l,un:u};const r=await BK.signUp(e,p);if(r&&r.email===COACH_EMAIL)await BK.verify()});return 0},
+    authDo(async()=>{PENDING_PROFILE={first:f,last:l,un:u};lsSet('eskmail',e);await BK.remember(true);const r=await BK.signUp(e,p);if(r&&r.email===COACH_EMAIL)await BK.verify()});return 0},
   a_forgot:()=>{const e=val('a_e');if(!e){authMsg=[t('e_fill')];return}authDo(async()=>{await BK.reset(e);authMsg=[t('forgot_ok'),'g']});return 0},
   a_vsend:()=>{authDo(async()=>{await BK.verify();authMsg=[t('verify_sent'),'g']});return 0},
   a_vdone:()=>{authDo(async()=>{const u=await BK.reload();if(u&&u.verified){ME=u;enterAs(u)}else authMsg=[t('verify_not')]});return 0},
@@ -181,7 +186,7 @@ const AX={
 };
 let PENDING_PROFILE=null;
 function enterAs(u){
-  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';
+  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;chatPid='';cur=null;bout='';cv='main';shr=null;
   if(!u){AUTHV='login';render();return}
   if(COACH_EMAIL&&u.email===COACH_EMAIL){if(!u.verified){AUTHV='verify';render();return}ROLE='coach';AUTHV='';page='st';startCoach();render();return}
   ROLE='student';AUTHV='loading';page='rank';render();
@@ -197,7 +202,7 @@ function enterAs(u){
 
 /* ---------- ученик: рейтинги, профиль, вызовы, события ---------- */
 const meS=()=>S.st.find(s=>s.id===MYPID);
-function vRank(){return `<h1>${t('tab_rank')}</h1>${topCard(S.st.slice().sort(cmpN))}${rankCard()}`}
+function vRank(){return `<h1>${t('tab_rank')}</h1>${topCard(S.st.slice().sort(cmpN))}${hlpCard('att',t('hlp_att_t'),`<ol class="gd">${t('hlp_att').map(x=>`<li>${x}</li>`).join('')}</ol>`)}${rankCard()}`}
 function calRO(s){
   const p=cm.split('-').map(Number),y=p[0],mo=p[1],n=new Date(y,mo,0).getDate(),off=(new Date(y,mo-1,1).getDay()+6)%7,td=today(),rec={};
   s.att.forEach(x=>{rec[x.d]=x});
@@ -235,11 +240,7 @@ ${payCardS(s)}
 ${calRO(s)}
 ${achRO(s)}
 ${bCard(s)}
-<div class="card"><h2>${t('account_t')}</h2>
-<div class="f"><label class="lb">${t('first')}<input id="ac_f" value="${esc(UDOC&&UDOC.first||'')}"></label><label class="lb">${t('last')}<input id="ac_l" value="${esc(UDOC&&UDOC.last||'')}"></label></div>
-<label class="lb" style="margin-top:8px">${t('uname')}<input id="ac_u" value="${esc(UDOC&&UDOC.un||'')}" autocapitalize="off"></label>
-<div class="mu" style="margin-top:6px">${esc(ME?ME.email:'')}</div>
-<div class="f"><button class="g" data-act="s_acc">${t('save')}</button><button class="g" data-act="a_out">${t('logout')}</button></div></div>`}
+<div class="card"><div class="row"><div class="sp mu">${t('set_note')}</div><button class="g" data-act="set_open">${t('set_t')}</button></div></div>`}
 function achRO(o){const a=o.ach||[];return `<div class="card"><h2>${t('ach')}</h2>${a.length?a.map(x=>`<div class="li"><span class="pl">${medal(x.p)}</span><div class="sp"><b>${esc(x.t)}</b>${x.y?`<div class="mu">${esc(x.y)}</div>`:''}</div></div>`).join(''):`<p class="mu" style="margin:0">${t('nothing')}</p>`}</div>`}
 const chList=()=>Object.entries(DOCS.chal||{}).map(([id,c])=>Object.assign({id},c));
 const openCh=(a,b)=>chList().some(c=>['sent','accepted','approved'].includes(c.st)&&((c.from===a&&c.to===b)||(c.from===b&&c.to===a)));
@@ -249,6 +250,7 @@ function vDuel(){
   const who=id=>esc(pname(id));
   return `<h1>${t('tab_duel')}</h1>
 ${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)}</b><div class="mu">${fmt(c.d||today())}</div></div><button class="p" data-act="c_resp" data-id="${c.id}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${c.id}" data-v="declined">${t('decline')}</button></div>`).join('')}</div>`:''}
+${hlpCard('duel',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}
 <div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp"><b>${who(c.to)}</b><div class="mu">${t('st_'+c.st)}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
 ${appr.length?`<div class="card"><h2>${t('appr_fights')}</h2>${appr.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)} — ${who(c.to)}</b><div class="mu">${t('st_approved')}</div></div></div>`).join('')}</div>`:''}
 <div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div>
@@ -275,12 +277,16 @@ function coachInbox(){
   const marks=Object.entries(DOCS.pend||{}).map(([id,a])=>Object.assign({id},a)).sort((a,b)=>(a.at||0)-(b.at||0));
   const links=Object.entries(DOCS.users||{}).filter(([,u])=>u.st==='pending').map(([uid,u])=>Object.assign({uid},u));
   const ch=chList().filter(c=>c.st==='accepted'||(c.to===COACH&&c.st==='sent'));
-  return{marks,links,ch,n:marks.length+links.length+ch.length}}
+  const un=chatThreads().filter(x=>x.unread).length;
+  return{marks,links,ch,un,n:marks.length+links.length+ch.length+un}}
 function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.at>seen).length}return 0}
+function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=+lsGet('eskread_'+(ME?ME.uid:'')+'_'+MYPID)||0;return Object.values(DOCS.msgs||{}).filter(m=>m.from==='c'&&m.at>r).length}
 function vInbox(){
-  const I=coachInbox(),nm=id=>esc(pname(id)),notes=DOCS.attNote||{};
+  if(chatPid)return vChat(chatPid);
+  const I=coachInbox(),nm=id=>esc(pname(id)),notes=DOCS.attNote||{},TH=chatThreads();
   return `<h1>${t('inbox_t')}</h1>
 ${I.n?'':`<div class="card"><p class="mu" style="margin:0">${t('inbox_empty')}</p></div>`}
+${TH.length?`<div class="card"><h2>${t('in_chats')}</h2>${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b><div class="mu">${esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`:''}
 ${I.marks.length?`<div class="card"><h2>${t('in_marks')}</h2>${I.marks.map(a=>{const n=notes[a.id];return `<div class="li itm"><div><b>${nm(a.pid)}</b> · ${fmt(a.d)}<div class="mu">${t(a.s?'mark_was':'mark_wasnt')}${a.t?' · '+(a.t==='gi'?'Gi':'No-Gi'):''}${n&&n.r?' · '+esc(n.r):''}</div></div><div class="f"><button class="p" data-act="apr" data-id="${a.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${a.id}" data-v="rejected">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
 ${I.links.length?`<div class="card"><h2>${t('in_links')}</h2>${I.links.map(u=>`<div class="li itm"><div>${esc(t('link_line',(u.first||'')+' '+(u.last||''),u.un||'',u.email||'',pname(u.pid)))}</div><div class="f"><button class="p" data-act="lnk_ok" data-id="${u.uid}">${t('confirm')}</button><button class="g" data-act="lnk_no" data-id="${u.uid}">${t('reject')}</button></div></div>`).join('')}</div>`:''}
 ${I.ch.length?`<div class="card"><h2>${t('in_ch')}</h2>${I.ch.map(c=>c.to===COACH&&c.st==='sent'?`<div class="li itm"><div>${esc(t('ch_coach',pname(c.from)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('accept')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="declined">${t('decline')}</button></div></div>`:`<div class="li itm"><div>${esc(t('ch_acc',pname(c.from),pname(c.to)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('confirm')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('reject')}</button></div></div>`).join('')}</div>`:''}
@@ -293,7 +299,7 @@ function checkNotify(){
 }
 /* карточка аккаунта в профиле ученика (для тренера) */
 function accCard(s){const u=s.uid&&(DOCS.users||{})[s.uid];
-  return `<div class="card"><h2>${t('acc_t')}</h2>${s.uid?`<div class="row"><div class="sp">${esc(t('acc_linked',(u&&u.un)||s.un||'',u&&u.email||''))}</div><button class="g" data-act="unlink">${t('unlink')}</button></div>`:`<p class="mu" style="margin:0">${t('acc_none')}</p>`}</div>`}
+  return `<div class="card"><h2>${t('acc_t')}</h2>${s.uid?`<div class="row"><div class="sp">${esc(t('acc_linked',(u&&u.un)||s.un||'',u&&u.email||''))}</div><button class="g" data-act="chat_open" data-id="${s.id}">${t('write')}</button><button class="g" data-act="unlink">${t('unlink')}</button></div>`:`<p class="mu" style="margin:0">${t('acc_none')}</p>`}</div>`}
 /* подтверждённые вызовы на странице схваток (тренер) */
 function chCard(){const L=chList().filter(c=>c.st==='approved');if(!L.length)return '';
   return `<div class="card"><h2>${t('ch_t')}</h2>${L.map(c=>`<div class="li"><div class="sp"><b>${esc(pname(c.from))} — ${esc(pname(c.to))}</b><div class="mu">${fmt(c.d||today())}</div></div><button class="p" data-act="bout" data-k="${c.from}|${c.to}">${t('ch_open')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('ch_cancel')}</button></div>`).join('')}</div>`}
@@ -353,18 +359,25 @@ function render(){
   $('#t1').textContent=t('app');$('#t2').textContent=t('sub');
   $('#lang').innerHTML=LANGS.map(l=>`<button class="${l[0]===LG?'on':''}" data-act="lang" data-v="${l[0]}" lang="${l[0]}">${l[1]}</button>`).join('');
   const v=$('#view');
+  $('#gear').innerHTML=ROLE==='student'&&READY&&!AUTHV&&!FIRSTLANG?`<button class="gear ${SETV?'on':''}" data-act="set_open" aria-label="${esc(t('set_t'))}" title="${esc(t('set_t'))}">${GEAR}</button>`:'';
+  if(FIRSTLANG){$('#tabs').innerHTML='';v.className='';v.innerHTML=vLang();return}
   if(AUTHV||!READY){$('#tabs').innerHTML='';v.className='';v.innerHTML=AUTHV?vAuth():`<p class="mu" style="text-align:center;margin-top:40px">${t('loading')}</p>`;$('#st').textContent=ME?t('signed_as',ME.email):'';renderSheet();drawInst();return}
   if(ROLE==='coach')ensureAtt();
   const tabs=curTabs();if(!tabs.includes(page))page=tabs[0];
-  const ic=inboxCount();
-  $('#tabs').innerHTML=tabs.map(k=>`<button class="tab ${k===page?'on':''}" data-act="pg" data-v="${k}">${t('tab_'+k)}${k==='inbox'&&ic?`<span class="cnt">${ic}</span>`:''}</button>`).join('');
-  const html=ROLE==='coach'?(page==='fight'?(bout?vBout():vFight()):page==='coach'?vCoach():page==='inbox'?vInbox():cur?vProf():vList()):(page==='rank'?vRank():page==='me'?vMe():page==='duel'?vDuel():vInboxS());
+  if((ROLE==='student'&&page==='chat'&&!SETV&&guideSeen())||(ROLE==='coach'&&page==='inbox'&&chatPid))markChatRead();
+  const ic=inboxCount(),cc=chatCountS(),st=ROLE==='student';
+  $('#tabs').className='tabs'+(tabs.length>4?' t5':'');
+  $('#tabs').innerHTML=tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0;return `<button class="tab ${k===page&&!SETV?'on':''}" data-act="pg" data-v="${k}">${t(st&&k==='inbox'?'tab_ev':'tab_'+k)}${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('');
+  const html=ROLE==='coach'?(page==='fight'?(bout?vBout():vFight()):page==='coach'?vCoach():page==='inbox'?vInbox():cur?vProf():vList()):(SETV?vSettings():!guideSeen()?vGuide():page==='rank'?vRank():page==='me'?vMe():page==='duel'?vDuel():page==='chat'?vChat(MYPID):vInboxS());
+  const keep=(()=>{const a=document.activeElement;return a&&a.id&&v.contains(a)&&'value' in a?{id:a.id,v:a.value,s:a.selectionStart,e:a.selectionEnd}:null})();
   const m=nav;nav='';
   const y=m==='pop'?(mem[page]||0):0;
   if(!m){v.innerHTML=html}
   else if(RM()){v.innerHTML=html;scrollTo(0,y)}
   else if(m==='tr'||m==='tl'){document.querySelectorAll('.ghost').forEach(g=>g.remove());v.innerHTML=html;v.className='';void v.offsetWidth;v.className='a-'+m;scrollTo(0,0);clearTimeout(aT);aT=setTimeout(()=>{v.className=''},300)}
   else slide(v,html,m,y);
+  if(keep){const el=document.getElementById(keep.id);if(el&&'value' in el){el.value=keep.v;try{el.focus({preventScroll:true});if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
+  const cb=$('#chatbox');if(cb){cb.scrollTop=cb.scrollHeight;markChatRead()}
   $('#st').textContent=ME?t('signed_as',ME.email):'';
   renderSheet();drawInst();
 }
@@ -380,3 +393,72 @@ export function boot(make){
 const _how=A.how;A.how=b=>{const r=_how(b);markDone();return r};
 function markDone(){const rr=curRes(FG().sb[bout]);if(!rr)return;const ids=bout.split('|');
   chList().forEach(c=>{if(c.st==='approved'&&((c.from===ids[0]&&c.to===ids[1])||(c.from===ids[1]&&c.to===ids[0])))BK.update('challenges/'+c.id,{st:'done',at:Date.now(),rid:rr.id}).catch(()=>{})})}
+
+/* ===================== вход, язык, инструкции, чат, настройки ===================== */
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const GEAR='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const startCard=()=>`<div class="auth"><div class="card"><h2>${t('start_t')}</h2><ol class="gd">${t('start_steps').map(x=>`<li>${x}</li>`).join('')}</ol></div></div>`;
+const vLang=()=>`<div class="auth"><div class="card"><h1>Выберите язык · Choose language · Dil seçin</h1><div class="langbig">${[['ru','Русский'],['en','English'],['tr','Türkçe']].map(x=>`<button class="g" data-act="pick_lang" data-v="${x[0]}" lang="${x[0]}">${x[1]}</button>`).join('')}</div></div></div>`;
+const guideSeen=()=>ROLE!=='student'||lsGet('eskguide_'+(ME?ME.uid:''))==='1';
+const vGuide=()=>`<h1>${t('guide_t')}</h1><div class="card">${t('guide').map((g,i)=>`<div class="li"><span class="rk">${i+1}</span><div class="sp"><b>${g[0]}</b><div class="mu">${g[1]}</div></div></div>`).join('')}<div class="f"><button class="p wb" data-act="guide_ok">${t('guide_ok')}</button></div></div>`;
+function hlpCard(key,title,html){const open=lsGet('eskhlp_'+key)!=='0';
+  return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${title}</h2><button class="g sm2" data-act="hlp" data-v="${key}">${open?t('hide'):t('show')}</button></div>${open?`<div style="margin-top:8px">${html}</div>`:''}</div>`}
+/* чат */
+const readKey=pid=>'eskread_'+(ME?ME.uid:'')+'_'+pid;
+function chatThreads(){const by={};Object.values(DOCS.msgs||{}).forEach(m=>{(by[m.pid]=by[m.pid]||[]).push(m)});
+  return Object.keys(by).map(pid=>{const L=by[pid].sort((a,b)=>a.at-b.at),r=+lsGet(readKey(pid))||0;return{pid,last:L[L.length-1],unread:L.filter(m=>m.from==='s'&&m.at>r).length}}).sort((a,b)=>b.last.at-a.last.at)}
+function markChatRead(){const pid=ROLE==='coach'?chatPid:MYPID;if(!pid)return;const other=ROLE==='coach'?'s':'c';
+  const mx=Object.values(DOCS.msgs||{}).filter(m=>m.pid===pid&&m.from===other).reduce((a,m)=>Math.max(a,m.at||0),0);if(mx>(+lsGet(readKey(pid))||0))lsSet(readKey(pid),String(mx))}
+function vChat(pid){
+  const coach=ROLE==='coach',M=Object.values(DOCS.msgs||{}).filter(m=>m.pid===pid).sort((a,b)=>a.at-b.at),mine=m=>coach?m.from==='c':m.from==='s';
+  return `${coach?`<div class="row"><button class="g" data-act="chat_back">${t('back')}</button><b class="sp" style="margin-left:6px">${esc(t('chat_with',pname(pid)))}</b></div>`:`<h1>${t('chat_coach_t')}</h1><p class="mu" style="margin:0 0 6px">${t('chat_note')}</p>`}
+<div class="card chat" id="chatbox">${M.length?M.map(m=>`<div class="msg ${mine(m)?'me':''}"><div class="bb">${esc(m.tx)}</div><div class="tm">${m.at?new Date(m.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div>`).join(''):`<p class="mu" style="margin:0">${t(coach?'chat_empty_c':'chat_empty')}</p>`}</div>
+<div class="chatin"><textarea id="msg" rows="2" maxlength="2000" placeholder="${esc(t('msg_ph'))}"></textarea><button class="p" data-act="send">${t('send')}</button></div>`}
+/* настройки ученика */
+function achEdit(o){const a=o.ach||[];
+  return `<div class="card"><h2>${t('ach')}</h2>${a.length?a.map(x=>`<div class="li"><span class="pl">${medal(x.p)}</span><div class="sp"><b>${esc(x.t)}</b>${x.y?`<div class="mu">${esc(x.y)}</div>`:''}</div><button class="x" data-act="s_delAch" data-id="${esc(x.id)}">×</button></div>`).join(''):`<p class="mu" style="margin:0">${t('nothing')}</p>`}
+<div class="f"><input type="text" id="sa_t" placeholder="${esc(t('tourn_ph'))}"><select id="sa_p">${['1','2','3','0'].map(p=>`<option value="${p}">${medal(p)}</option>`).join('')}</select><input type="text" id="sa_y" placeholder="${esc(t('year'))}" style="max-width:90px"></div>
+<div class="f"><button class="p" data-act="s_addAch">${t('add')}</button></div></div>`}
+function vSettings(){const s=meS()||{},u=UDOC||{};
+  return `<div class="row"><button class="g" data-act="set_back">${t('back')}</button><h1 class="sp" style="margin:0 0 0 8px">${t('set_t')}</h1></div>
+<div class="card" style="margin-top:12px"><h2>${t('photo_t')}</h2><div class="row" style="gap:14px"><label class="avw">${av(s,84)}<span class="mu" style="font-size:12px">${s.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="phs" class="vh"></label>${s.ph?`<button class="lnk2" data-act="s_phdel">${t('del_ph')}</button>`:''}</div></div>
+<div class="card"><h2>${t('account_t')}</h2>
+<div class="f"><label class="lb">${t('first')}<input id="ac_f" value="${esc(u.first||'')}"></label><label class="lb">${t('last')}<input id="ac_l" value="${esc(u.last||'')}"></label></div>
+<label class="lb" style="margin-top:8px">${t('uname')}<input id="ac_u" value="${esc(u.un||'')}" autocapitalize="off"></label>
+<div class="mu" style="margin-top:6px">${esc(ME?ME.email:'')}</div></div>
+<div class="card"><h2>${t('sport_t')}</h2><div class="f"><label class="lb">${t('weight')}<input type="number" id="ac_w" value="${esc(s.w===undefined?'':s.w)}" step="any" inputmode="decimal"></label><label class="lb">${t('belt_l')}<select id="ac_b">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></label></div>
+<div class="f"><button class="p" data-act="s_save">${t('save')}</button></div><p class="mu" style="margin:8px 0 0">${t('set_note')}</p></div>
+${achEdit(s)}
+<div class="card"><div class="f" style="margin-top:0"><button class="g" data-act="guide_open">${t('guide_open')}</button><button class="g" data-act="a_out">${t('logout')}</button></div></div>`}
+function photoData(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();
+  i.onload=()=>{try{const w=i.naturalWidth,h=i.naturalHeight,k=Math.min(w,h),N=360,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,N,N);x.drawImage(i,(w-k)/2,h>w?(h-k)*.2:(h-k)/2,k,k,0,0,N,N);res(c.toDataURL('image/jpeg',.84))}catch(e){rej(e)}finally{URL.revokeObjectURL(url)}};
+  i.onerror=e=>{URL.revokeObjectURL(url);rej(e)};i.src=url})}
+const bad=e=>{console.error(e);toast(t('sync_err'))};
+const _pg=A.pg;
+Object.assign(A,{
+  pick_lang:b=>{const v=b.dataset.v;lsSet('bjjlang',v);if(v!==LG)setLang(v);FIRSTLANG=false},
+  guide_ok:()=>{lsSet('eskguide_'+(ME?ME.uid:''),'1');scrollTo(0,0)},
+  guide_open:()=>{lsSet('eskguide_'+(ME?ME.uid:''),'');SETV=false;scrollTo(0,0)},
+  hlp:b=>{const k='eskhlp_'+b.dataset.v;lsSet(k,lsGet(k)==='0'?'1':'0')},
+  set_open:()=>{if(SETV)return 0;SETV=true;mem.set=scrollY;go('push')},
+  set_back:()=>{SETV=false;go('pop')},
+  pg:b=>{if(SETV){SETV=false;if(b.dataset.v===page){go('pop');return}}
+    if(ROLE==='coach'&&b.dataset.v==='inbox'&&page==='inbox'&&chatPid){chatPid='';go('pop');return}
+    if(b.dataset.v!=='inbox')chatPid='';return _pg(b)},
+  chat_open:b=>{mem[page]=scrollY;chatPid=b.dataset.id;page='inbox';go('push')},
+  chat_back:()=>{chatPid='';go('pop')},
+  send:()=>{const el=$('#msg');if(!el||SENDING)return 0;const tx=el.value.trim().slice(0,2000);if(!tx)return 0;
+    const pid=ROLE==='coach'?chatPid:MYPID;if(!pid)return 0;SENDING=true;
+    BK.batch([['set','msgs/'+Date.now().toString(36)+uid(),{pid,from:ROLE==='coach'?'c':'s',tx,at:Date.now()}]]).then(()=>{el.value=''},bad).finally(()=>{SENDING=false});return 0},
+  s_save:()=>{const f=val('ac_f'),l=val('ac_l'),u=val('ac_u').replace(/^@/,''),wv=val('ac_w'),b=$('#ac_b')?$('#ac_b').value:'';
+    if(!f||!l||!u){toast(t('e_fill'));return 0}const w=wv===''?'':+wv;if(wv!==''&&!(w>0&&w<300)){toast(t('e_fill'));return 0}
+    BK.batch([['upd','users/'+ME.uid,{first:f,last:l,un:u}],['upd','people/'+MYPID,{un:u,w,belt:b}]]).then(()=>toast(t('saved')),bad);return 0},
+  s_addAch:()=>{const s=meS(),v=val('sa_t');if(!s||!v)return 0;const ach=(s.ach||[]).concat([{id:uid(),t:v,p:$('#sa_p').value,y:val('sa_y')}]);
+    BK.batch([['upd','people/'+MYPID,{ach}]]).catch(bad);return 0},
+  s_delAch:b=>{const s=meS();if(!s)return 0;BK.batch([['upd','people/'+MYPID,{ach:(s.ach||[]).filter(x=>x.id!==b.dataset.id)}]]).catch(bad);return 0},
+  s_phdel:()=>{BK.batch([['del','photos/'+MYPID],['upd','people/'+MYPID,{ph:0}]]).catch(bad);return 0}
+});
+document.addEventListener('change',e=>{const el=e.target;if(el.id!=='phs')return;const f=el.files&&el.files[0];el.value='';if(!f)return;
+  photoData(f).then(d=>{const tt=Date.now();return BK.batch([['set','photos/'+MYPID,{d,t:tt}],['upd','people/'+MYPID,{ph:tt}]])}).catch(err=>{console.error(err);toast(t('ph_err'))})});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='msg'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();A.send()}});

@@ -1,0 +1,66 @@
+const {chromium}=require('playwright');
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
+await pg.clock.install({time:new Date('2026-12-17T16:00:00')});
+pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);const txt=()=>pg.evaluate(()=>document.body.innerText);
+const signup=async(f,l,u,e,p)=>{await pg.click('[data-act=a_view][data-v=signup]');await pg.fill('#a_f',f);await pg.fill('#a_l',l);await pg.fill('#a_u',u);await pg.fill('#a_e',e);await pg.fill('#a_p',p);await pg.click('[data-act=a_signup]');await W(500)};
+const login=async(e,p,rm)=>{await pg.fill('#a_e',e);await pg.fill('#a_p',p);if(rm===false)await pg.uncheck('#a_rm');await pg.click('[data-act=a_login]');await W(700)};
+const cOut=async()=>{await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(500)};
+const sOut=async()=>{await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500)};
+await pg.goto('http://localhost:8766/index.html');await pg.evaluate(()=>localStorage.clear());await pg.reload();await W();
+let t=await txt();ok(t.includes('Выберите язык')&&t.includes('Türkçe'),'language screen');
+await pg.screenshot({path:'test/u_lang.png'});
+await pg.click('[data-act=pick_lang][data-v=en]');await W();t=await txt();ok(t.includes('Remember me')&&t.toLowerCase().includes('how to start'),'EN login with remember + how to start');
+await pg.screenshot({path:'test/u_login_en.png',fullPage:true});
+await pg.click('[data-act=lang][data-v=ru]');await W(200);
+await signup('K','V','k','coach@test.dev','secret1');await pg.evaluate(()=>__mock.verify('coach@test.dev'));await pg.click('[data-act=a_vdone]');await W(700);
+await pg.click('.tab:nth-child(3)');await W();
+const [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('[data-act=imp]')]);await fc.setFiles('test/imp.json');await W(1000);
+await cOut();
+await signup('Али','Алиев','ali','ali@test.dev','secret1');await pg.click('[data-act=a_sel][data-id=a]');await pg.click('[data-act=a_pick]');await W(400);await pg.click('[data-act=a_out]');await W(500);
+await login('coach@test.dev','secret1');await pg.click('.tab:nth-child(4)');await W();await pg.click('[data-act=lnk_ok]');await W(400);await cOut();
+// --- ученик
+t=await txt();ok((await pg.inputValue('#a_e'))==='coach@test.dev','email remembered');
+await login('ali@test.dev','secret1');ok(await pg.evaluate(()=>window.__mock.rm)===true,'remember on by default');
+t=await txt();ok(t.includes('Как пользоваться приложением')&&t.includes('Шестерёнка'),'guide');await pg.screenshot({path:'test/u_guide.png',fullPage:true});
+await pg.click('[data-act=guide_ok]');await W();
+t=await txt();ok(t.toLowerCase().includes('как считается рейтинг посещаемости')&&t.includes('Считаются только отметки'),'attendance help');
+await pg.screenshot({path:'test/u_rank.png',fullPage:true});
+await pg.click('[data-act=hlp][data-v=att]');await W(200);t=await txt();ok(!t.includes('Считаются только отметки'),'help hidden');
+await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(t.toLowerCase().includes('как работают вызовы и очки')&&t.includes('5 + 1 + 3 = 9'),'duel help');
+await pg.screenshot({path:'test/u_duel.png',fullPage:true});
+// чат
+await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('Чат с тренером')&&t.includes('Напиши первым'),'chat empty');
+await pg.fill('#msg','Здравствуйте, тренер! Завтра не смогу прийти.');await pg.click('[data-act=send]');await W(500);
+t=await txt();ok(t.includes('Завтра не смогу прийти'),'message shown');
+let d=await pg.evaluate(()=>Object.values(__mock.dump().docs).filter(x=>x.tx));ok(d.length===1&&d[0].from==='s'&&d[0].pid==='a','message doc');
+// настройки
+await pg.click('[data-act=set_open]');await W();t=await txt();ok(t.includes('Настройки')&&t.toLowerCase().includes('фото профиля'),'settings open');
+await pg.fill('#ac_u','ali_k');await pg.fill('#ac_w','71.5');await pg.selectOption('#ac_b','Синий');await pg.click('[data-act=s_save]');await W(400);
+await pg.fill('#sa_t','Открытый чемпионат Анкары');await pg.selectOption('#sa_p','2');await pg.fill('#sa_y','2026');await pg.click('[data-act=s_addAch]');await W(400);
+await pg.setInputFiles('#phs','/tmp/claude-0/s/977200598434/scratchpad/face.jpg');await W(800);
+d=await pg.evaluate(()=>__mock.dump().docs);const pa=d['people/a'];
+ok(pa.un==='ali_k'&&pa.w===71.5&&pa.belt==='Синий'&&pa.ach.length===2&&pa.ph>0&&d['photos/a'],'settings saved '+JSON.stringify({un:pa.un,w:pa.w,b:pa.belt,a:pa.ach.length,ph:pa.ph}));
+ok(Object.values(d).some(x=>x.email==='ali@test.dev'&&x.un==='ali_k'),'users un updated');
+await pg.screenshot({path:'test/u_settings.png',fullPage:true});
+await pg.click('[data-act=set_back]');await W();
+await sOut();
+// --- тренер
+await login('coach@test.dev','secret1');t=await txt();ok(/Входящие\s*1/.test(t),'coach badge for unread chat');
+await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.toLowerCase().includes('сообщения')&&t.includes('новых: 1'),'chats list');
+await pg.click('.card:has-text("Завтра не смогу") [data-act=chat_open]');await W();
+t=await txt();ok(t.includes('Чат: Али Алиев')&&t.includes('Завтра не смогу'),'coach chat view');
+await pg.fill('#msg','Хорошо, выздоравливай.');await pg.click('[data-act=send]');await W(500);
+await pg.screenshot({path:'test/u_chat_coach.png',fullPage:true});
+await pg.click('[data-act=chat_back]');await W();t=await txt();ok(!/Входящие\s*\d/.test(t),'badge cleared after reading');
+await pg.click('.tab:nth-child(1)');await W();t=await txt();ok(t.includes('Синий')&&t.includes('71.5'),'coach sees new belt/weight');
+await pg.click('[data-act=open][data-id=a]');await W();await pg.click('.card:has-text("Аккаунт ученика") [data-act=chat_open]');await W();
+t=await txt();ok(t.includes('Чат: Али Алиев'),'write from profile');
+await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(500);
+// --- ученик видит ответ
+await login('ali@test.dev','secret1',false);ok(await pg.evaluate(()=>window.__mock.rm)===false,'remember off');
+t=await txt();ok(/Чат\s*1/.test(t),'student chat badge');
+await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('выздоравливай'),'student sees reply');
+await pg.screenshot({path:'test/u_chat_student.png',fullPage:true});
+await pg.click('.tab:nth-child(1)');await W();t=await txt();ok(!/Чат\s*1/.test(t),'student badge cleared');
+console.log('ERRORS',errs);await br.close()})();

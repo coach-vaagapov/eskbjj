@@ -21,8 +21,26 @@ service cloud.firestore {
       allow write: if isCoach();
     }
     // Карточки спортсменов, фото, результаты, пары, сводка посещаемости
-    match /people/{id} { allow read: if approved(); allow write: if isCoach(); }
-    match /photos/{id} { allow read: if approved(); allow write: if isCoach(); }
+    match /people/{id} {
+      allow read: if approved();
+      allow write: if isCoach();
+      // ученик сам меняет у себя вес, пояс, достижения, фото и юзернейм
+      allow update: if approved() && !isCoach() && id == myPid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['w', 'belt', 'ach', 'ph', 'un'])
+        && request.resource.data.belt in ['Белый', 'Синий', 'Фиолетовый', 'Коричневый', 'Чёрный', '']
+        && (request.resource.data.w is number || request.resource.data.w == '')
+        && request.resource.data.ach is list && request.resource.data.ach.size() <= 50
+        && request.resource.data.un is string && request.resource.data.un.size() <= 40;
+    }
+    match /photos/{id} {
+      allow read: if approved();
+      allow write: if isCoach();
+      // ученик сам меняет своё фото
+      allow create, update: if approved() && !isCoach() && id == myPid()
+        && request.resource.data.keys().hasOnly(['d', 't'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 400000;
+      allow delete: if approved() && !isCoach() && id == myPid();
+    }
     match /results/{id} { allow read: if approved(); allow write: if isCoach(); }
     match /fights/{id} { allow read: if approved(); allow write: if isCoach(); }
     match /stats/{id} { allow read: if approved(); allow write: if isCoach(); }
@@ -67,6 +85,17 @@ service cloud.firestore {
         && id == myPid() + '_' + request.resource.data.d
         && request.resource.data.keys().hasOnly(['pid', 'd', 'r'])
         && getAfter(/databases/$(database)/documents/att/$(id)).data.st == 'pending');
+      allow delete: if isCoach();
+    }
+
+    // Чат: ученик переписывается только с тренером
+    match /msgs/{id} {
+      allow read: if isCoach() || (approved() && resource.data.pid == myPid());
+      allow create: if request.resource.data.keys().hasOnly(['pid', 'from', 'tx', 'at'])
+        && request.resource.data.tx is string && request.resource.data.tx.size() > 0 && request.resource.data.tx.size() <= 2000
+        && ((isCoach() && request.resource.data.from == 'c')
+            || (approved() && !isCoach() && request.resource.data.pid == myPid() && request.resource.data.from == 's'));
+      allow update: if false;
       allow delete: if isCoach();
     }
 

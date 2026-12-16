@@ -15,6 +15,7 @@ const st=(id,name,g,belt,w,ach)=>({id,name,g,belt,w,pays:[{id:'p'+id,d:'2026-12-
 const IMP={app:'eskbjj-journal',v:1,at:'x',S:{st:[st('a','Али Алиев','v','Белый',70,[{id:'q',t:'Кубок Стамбула',p:'1',y:'2025'}]),st('b','Бек Беков','o','Белый',72),st('c','Вахид Вахидов','e','Синий',80)],coach:{name:'Khamzat Vagapov',w:85,belt:'Коричневый',log:[],cur:null,ach:[{id:'e1',t:'European Champion',p:'1',y:''}]},fight:{cnt:3,pairs:[],ex:[],sb:{},res:[{id:'r1',k:'a|b',d:'2026-12-12',a:'a',b:'b',ta:4,tb:2,w:'a',m:'sub',f:'gi',ab:0,bb:0}]}},PH:{a:ph}};
 fs.writeFileSync('test/imp.json',JSON.stringify(IMP));
 await pg.goto(URL0);await pg.evaluate(()=>{localStorage.clear()});await pg.reload();await W(500);
+ok((await txt()).includes('Choose language'),'first-launch language screen');await pg.click('[data-act=pick_lang][data-v=ru]');await W(300);
 let t=await txt();ok(t.includes('Вход')&&t.includes('Нет аккаунта'),'login screen');
 await pg.click('[data-act=lang][data-v=en]');t=await txt();ok(t.includes('Sign in'),'EN on login');await pg.click('[data-act=lang][data-v=ru]');
 // --- тренер регистрируется
@@ -59,6 +60,7 @@ doc=await pg.evaluate(()=>__mock.dump().docs);ok(doc['users/'+Object.keys(doc).f
 await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(500);
 // --- Али: рейтинг, профиль, отметка, вызов
 await login('ali@test.dev','secret1');
+t=await txt();ok(t.includes('Как пользоваться приложением'),'welcome guide');await pg.click('[data-act=guide_ok]');await W(300);
 t=await txt();ok(t.includes('Рейтинг')&&t.includes('Профиль')&&t.includes('Вызовы'),'student tabs');
 await pg.screenshot({path:'test/s_rank.png',fullPage:true});
 ok(t.toLowerCase().includes('рейтинг посещаемости')&&t.toLowerCase().includes('рейтинг схваток'),'student rankings');
@@ -72,13 +74,13 @@ await pg.click('.tab:nth-child(3)');await W();
 await pg.click('[data-act=c_new][data-id=b]');await W(400);
 t=await txt();ok(t.includes('ждёт ответа соперника'),'challenge sent');
 await pg.screenshot({path:'test/s_duel.png',fullPage:true});
-await pg.click('.tab:nth-child(2)');await W();await pg.click('[data-act=a_out]');await W(500);
+await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500);
 // --- Бек принимает вызов
-await login('bek@test.dev','secret1');
-t=await txt();ok(/Входящие\s*1/.test(t),'bek inbox badge');
-await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('вызывает тебя'),'bek sees challenge');
+await login('bek@test.dev','secret1');await pg.click('[data-act=guide_ok]');await W(300);
+t=await txt();ok(/События\s*1/.test(t),'bek inbox badge');
+await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('вызывает тебя'),'bek sees challenge');
 await pg.click('[data-act=c_resp][data-v=accepted]');await W(400);
-await pg.click('.tab:nth-child(2)');await W();await pg.click('[data-act=a_out]');await W(500);
+await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500);
 // --- тренер: подтверждает отметку и схватку, проводит схватку
 await login('coach@test.dev','secret1');
 await pg.click('.tab:nth-child(4)');await W();
@@ -95,7 +97,7 @@ const st17=await pg.evaluate(()=>__mock.dump().docs['stats/att_2026-12']);ok(st1
 await pg.click('[data-act=bback]');await W(400);
 await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(500);
 // --- Али видит события
-await login('ali@test.dev','secret1');await pg.click('.tab:nth-child(4)');await W();
+await login('ali@test.dev','secret1');await pg.click('.tab:nth-child(5)');await W();
 t=await txt();ok(t.includes('подтвердил твою отметку')&&t.includes('подтвердил схватку'),'student events');
 await pg.screenshot({path:'test/s_events.png',fullPage:true});
 await pg.click('[data-act=lang][data-v=tr]');t=await txt();const left=(t.match(/[А-Яа-яЁё]+/g)||[]).filter(w=>!['Али','Алиев','Бек','Беков','Вахид','Вахидов'].includes(w));ok(left.length===0,'TR no Russian: '+left.slice(0,10));

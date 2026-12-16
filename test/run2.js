@@ -5,7 +5,7 @@ pg.on('pageerror',e=>errs.push(e.message));
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);
 await pg.goto('http://localhost:8766/index.html');await W();
 // данные остались после run1 (тот же localStorage недоступен в новом контексте) — готовим заново
-await pg.evaluate(()=>localStorage.clear());await pg.reload();await W();
+await pg.evaluate(()=>localStorage.clear());await pg.reload();await W();await pg.click('[data-act=pick_lang][data-v=ru]');await W(200);
 await pg.click('[data-act=a_view][data-v=signup]');for(const [k,v] of [['#a_f','K'],['#a_l','V'],['#a_u','k'],['#a_e','coach@test.dev'],['#a_p','secret1']])await pg.fill(k,v);
 await pg.click('[data-act=a_signup]');await W();await pg.evaluate(()=>__mock.verify('coach@test.dev'));await pg.click('[data-act=a_vdone]');await W(700);
 await pg.click('.tab:nth-child(3)');await W();
