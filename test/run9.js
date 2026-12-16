@@ -40,4 +40,15 @@ let d=await dump();const id2='zz'+Date.now();await pg.evaluate(id=>__mock.setDoc
 await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();
 await pg.click(`[data-act=ch_set][data-id="${id2}"][data-v=rejected]`);await W(400);d=await dump();ok(d['challenges/'+id2].st==='rejected','coach cancels pending challenge');
 t=await txt();ok(!t.includes('Бек Беков вызвал Али Алиев'),'cancelled disappears');
+// вызов тому, кого ещё нет в приложении: дождётся его входа
+await cOut();await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();
+ok(!!(await pg.$('[data-act=c_new][data-id=c]')),'can challenge student without account');
+await pg.click('[data-act=c_new][data-id=c]');await W(500);await sOut();
+await login('coach@test.dev');t=await txt();ok(/Входящие\s*1/.test(t),'coach notified at once');
+await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('Али Алиев вызвал Вахид Вахидов'),'coach sees challenge to student without account');await cOut();
+await signup('Вахид','Вахидов','vah','vah@test.dev');await pg.click('[data-act=a_sel][data-id=c]');await pg.click('[data-act=a_pick]');await W(400);await pg.click('[data-act=a_out]');await W(500);
+await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();await pg.click('[data-act=lnk_ok]');await W(500);await cOut();
+await login('vah@test.dev');t=await txt();ok(/События\s*1/.test(t),'new student has event badge');
+await pg.click('[data-act=guide_ok]');await W();await pg.click('.tab:nth-child(3)');await W();t=await txt();
+ok(t.includes('Али Алиев')&&!!(await pg.$('[data-act=c_resp][data-v=accepted]')),'challenge waits for him after sign-in');
 console.log('ERRORS',JSON.stringify(errs));await br.close()})();

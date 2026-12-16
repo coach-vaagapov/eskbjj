@@ -311,3 +311,7 @@ const DX9={ru:{in_wait:'Вызовы между учениками',wait_line:(a
 en:{in_wait:'Challenges between students',wait_line:(a,b)=>a+' challenged '+b,wait_st:n=>'waiting for '+n,ch_cancel_c:'Cancel challenge',ch_ok_l:'Confirmed'},
 tr:{in_wait:'Öğrenciler arası meydan okumalar',wait_line:(a,b)=>a+', '+b+' adlı sporcuya meydan okudu',wait_st:n=>'yanıt bekleniyor: '+n,ch_cancel_c:'Meydan okumayı iptal et',ch_ok_l:'Onaylananlar'}};
 for(const l in DX9)Object.assign(D[l],DX9[l]);
+const DX10={ru:{call_note:'Вызвать можно любого. Сначала вызов принимает соперник (если он ещё не в приложении, вызов дождётся его входа), потом схватку подтверждает тренер.'},
+en:{call_note:'You can challenge anyone. The opponent accepts first (if they are not in the app yet, the challenge waits until they sign in), then the coach confirms the fight.'},
+tr:{call_note:'Herkese meydan okuyabilirsin. Önce rakip kabul eder (henüz uygulamada değilse, meydan okuma girişini bekler), sonra antrenör maçı onaylar.'}};
+for(const l in DX10)Object.assign(D[l],DX10[l]);
