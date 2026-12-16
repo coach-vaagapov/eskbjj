@@ -57,9 +57,9 @@ service cloud.firestore {
       allow read: if isCoach() || (signed() && request.auth.uid == uid);
       allow create: if signed() && request.auth.uid == uid
         && request.resource.data.st in ['new', 'pending']
-        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at']);
+        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at', 'prog']);
       allow update: if isCoach() || (signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at'])
+        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at', 'prog'])
         && ((request.resource.data.st == resource.data.st && request.resource.data.pid == resource.data.pid)
             || (request.resource.data.st == 'pending' && request.resource.data.pid is string && request.resource.data.pid != '')));
       allow delete: if isCoach();
@@ -96,6 +96,17 @@ service cloud.firestore {
         && ((isCoach() && request.resource.data.from == 'c')
             || (approved() && !isCoach() && request.resource.data.pid == myPid() && request.resource.data.from == 's'));
       allow update: if false;
+      allow delete: if isCoach();
+    }
+
+    // Заявка группового ученика на переход в индивидуальные: решает тренер
+    match /reqs/{pid} {
+      allow read: if isCoach() || (approved() && myPid() == pid);
+      allow create, update: if isCoach() || (approved() && myPid() == pid
+        && request.resource.data.keys().hasOnly(['pid', 'type', 'st', 'at'])
+        && request.resource.data.pid == pid
+        && request.resource.data.type == 'ind'
+        && request.resource.data.st in ['sent', 'cancelled']);
       allow delete: if isCoach();
     }
 

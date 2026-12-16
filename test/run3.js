@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 (async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
 await pg.clock.install({time:new Date('2026-12-17T16:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
-const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);const txt=()=>pg.evaluate(()=>document.body.innerText);
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);const txt=()=>pg.evaluate(()=>document.body.innerText.replace(/\u00a0/g," "));
 const signup=async(f,l,u,e,p)=>{await pg.click('[data-act=a_view][data-v=signup]');await pg.fill('#a_f',f);await pg.fill('#a_l',l);await pg.fill('#a_u',u);await pg.fill('#a_e',e);await pg.fill('#a_p',p);await pg.click('[data-act=a_signup]');await W(500)};
 const login=async(e,p,rm)=>{await pg.fill('#a_e',e);await pg.fill('#a_p',p);if(rm===false)await pg.uncheck('#a_rm');await pg.click('[data-act=a_login]');await W(700)};
 const cOut=async()=>{await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(500)};

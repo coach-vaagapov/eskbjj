@@ -19,7 +19,24 @@ const PR={v:2000,o:3500,e:0},GRP=['v','o','e'],BELTS=['Белый','Синий',
 const BC={'Белый':'#f2f2f2','Синий':'#2f6fd0','Фиолетовый':'#7b3fb5','Коричневый':'#7a4a24','Чёрный':'#111'};
 const GN=g=>t('g_'+g),beltN=b=>{const i=BELTS.indexOf(b);return i<0?(b||'—'):t('belts')[i]};
 const gOpts=sel=>GRP.map(g=>`<option value="${g}" ${g===sel?'selected':''}>${GN(g)} · ${g==='e'?t('free'):money(PR[g])}</option>`).join('');
-const money=n=>String(n).replace(/\B(?=(\d{3})+$)/g,' ')+' ₺';
+/* два раздела: групповые (по месяцам) и индивидуальные (пакет занятий) */
+const IND_DAYS=[2,4],GRP_DAYS=[2,4,6],PKG=10,PKG_PRICE=15000;
+const isInd=s=>!!s&&s.prog==='ind';
+const daysOf=s=>isInd(s)?IND_DAYS:GRP_DAYS;
+const hdIdx=s=>daysOf(s).map(d=>(d+6)%7);
+const progSel=s=>isInd(s)?'ind':(s.g||'o');
+const pOpts=sel=>`<optgroup label="${esc(t('prog_grp'))}">${gOpts(sel)}</optgroup><optgroup label="${esc(t('prog_ind'))}"><option value="ind" ${sel==='ind'?'selected':''}>${t('prog_ind_s')} · ${t('pkg_opt')}</option></optgroup>`;
+/* остаток пакета: пропуск списывает 1 занятие; каждые 2 пропуска подряд (соседние занятия по расписанию) списывают 1 */
+function pkgInfo(s){
+  const pk=(s.pays||[]).filter(p=>p.n),first=pk.reduce((a,p)=>!a||p.d<a?p.d:a,''),since=[s.ps||'',first].filter(Boolean).sort()[0]||'';
+  const marks=(s.att||[]).filter(a=>(a.st||'ok')==='ok'&&a.d>=since).sort((a,b)=>a.d.localeCompare(b.d));
+  const near=(a,b)=>{let d=parse(a);d.setDate(d.getDate()+1);const e=parse(b);while(d<e){if(IND_DAYS.includes(d.getDay()))return false;d.setDate(d.getDate()+1)}return true};
+  let att=0,miss=0,charged=0,run=0,prev=null;const flush=()=>{charged+=Math.ceil(run/2);run=0};
+  marks.forEach(a=>{if(a.s){flush();att++}else{miss++;if(run&&prev&&!prev.s&&near(prev.d,a.d))run++;else{flush();run=1}}prev=a});flush();
+  const bought=pk.reduce((x,p)=>x+(+p.n||0),0);
+  return{att,miss,charged,gift:miss-charged,bought,left:bought-att-charged,pk:pk.length,since}}
+function pkgBadge(s){const I=pkgInfo(s);if(!I.pk&&I.left>=0)return[t('b_unpaid'),'r'];if(I.left<0)return[t('b_pkg_debt',-I.left),'r'];if(I.left===0)return[t('b_pkg_end'),'r'];return[t('b_pkg_left',I.left),I.left<=2?'o':'g']}
+const money=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'\u00a0')+'\u00a0₺';
 const pc=v=>LG==='tr'?'%'+v:v+'%';
 const wdName=d=>cap(d.toLocaleDateString(loc(),{weekday:'long'}));
 const wdShort=()=>Array.from({length:7},(_,i)=>cap(new Date(2024,0,1+i).toLocaleDateString(loc(),{weekday:'short'}).replace('.','')));
@@ -61,9 +78,9 @@ async function setPhoto(file){
   finally{URL.revokeObjectURL(url)}
 }
 /* ---------- оплата ---------- */
-const paidD=s=>s.pays.reduce((a,p)=>p.d>a?p.d:a,'');
+const paidD=s=>s.pays.filter(p=>!p.n).reduce((a,p)=>p.d>a?p.d:a,'');
 function left(s){const p=paidD(s);return p?Math.round((parse(addMonth(p))-parse(today()))/864e5):null}
-function badge(s){if(s.g==='e')return[GN('e'),'k'];const n=left(s);
+function badge(s){if(isInd(s))return pkgBadge(s);if(s.g==='e')return[GN('e'),'k'];const n=left(s);
   if(n===null)return[t('b_unpaid'),'r'];
   if(n<0)return[t('b_debt',-n),'r'];
   if(n===0)return[t('b_last'),'o'];
@@ -72,38 +89,38 @@ function badge(s){if(s.g==='e')return[GN('e'),'k'];const n=left(s);
 
 /* ---------- список ---------- */
 function vList(){
-  const all=S.st,fl=flt!=='all',ls=all.filter(s=>!fl||s.g===flt).sort(cmpN);
-  const pay=all.filter(s=>s.g!=='e'),debt=pay.filter(s=>{const n=left(s);return n===null||n<0}).length,soon=pay.filter(s=>{const n=left(s);return n!==null&&n>=0&&n<=7}).length;
-  const cnt=g=>all.filter(s=>s.g===g).length,sum=ls.reduce((a,s)=>a+PR[s.g],0);
-  const ttl=fl?(flt==='e'?GN('e')+' · '+t('free'):t('per_month',GN(flt),money(PR[flt]))):t('all_st'),gs=fl?flt:'v';
+  const all=S.st,fl=flt!=='all',ls=all.filter(s=>!fl||(flt==='ind'?isInd(s):!isInd(s)&&s.g===flt)).sort(cmpN);
+  const pay=all.filter(s=>!isInd(s)&&s.g!=='e'),ind=all.filter(isInd).map(pkgInfo),debt=pay.filter(s=>{const n=left(s);return n===null||n<0}).length+ind.filter(I=>I.left<=0).length,soon=pay.filter(s=>{const n=left(s);return n!==null&&n>=0&&n<=7}).length+ind.filter(I=>I.left>0&&I.left<=2).length;
+  const cnt=g=>all.filter(s=>!isInd(s)&&s.g===g).length,sum=ls.reduce((a,s)=>a+(isInd(s)?0:PR[s.g]||0),0);
+  const ttl=fl?(flt==='ind'?t('prog_ind'):flt==='e'?GN('e')+' · '+t('free'):t('per_month',GN(flt),money(PR[flt]))):t('all_st'),gs=fl?flt:'v';
   return `<h1>${t('tab_st')}</h1>
 <div class="card"><div class="stat"><div><div class="big">${all.length}</div><div class="mu">${t('n_students')}</div></div><div><div class="big" style="color:var(--rt)">${debt}</div><div class="mu">${t('unpaid')}</div></div><div><div class="big" style="color:var(--ot)">${soon}</div><div class="mu">${t('soon')}</div></div></div></div>
-${topCard(ls)}
+${flt==='ind'?'':topCard(ls)}
 ${adding?`<div class="card"><h2>${t('new_st')}</h2>
 <input class="q" id="nn" placeholder="${esc(t('fullname'))}">
-<div class="f"><select id="ng">${gOpts(gs)}</select><select id="nb">${BELTS.map(b=>`<option value="${b}">${beltN(b)}</option>`).join('')}</select></div>
+<div class="f"><select id="ng">${pOpts(gs)}</select><select id="nb">${BELTS.map(b=>`<option value="${b}">${beltN(b)}</option>`).join('')}</select></div>
 <div class="f"><input type="number" id="nw" placeholder="${esc(t('weight'))}" step="any" inputmode="decimal"></div>
 <div class="f"><label class="lb">${t('lastpay_q')}<input type="date" id="np"></label></div>
 <div class="f"><button class="p" data-act="addSt">${t('add')}</button><button class="g" data-act="cancel">${t('cancel')}</button></div>
 <div class="mu" style="margin-top:8px">${t('photo_hint')}</div></div>`:''}
-<div class="card"><div class="row"><div class="sp"><h2 style="margin:0">${ttl}</h2><div class="mu">${t('total_m',money(sum))}</div></div><button class="g ${fl?'on':''}" data-act="fopen">${fl?t('filter_on',GN(flt)):t('filter')}</button><button class="plus" data-act="add" title="${esc(t('add_title'))}">+</button></div>
-${fOpen?`<div class="chips">${[['all',t('all_n',all.length)],...GRP.map(g=>[g,GN(g)+' ('+cnt(g)+')'])].map(x=>`<button class="chip ${x[0]===flt?'on':''}" data-act="flt" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}
+<div class="card"><div class="row"><div class="sp"><h2 style="margin:0">${ttl}</h2><div class="mu">${flt==='ind'?t('ind_sched')+' · '+t('pkg_price_s'):t('total_m',money(sum))}</div></div><button class="g ${fl?'on':''}" data-act="fopen">${fl?t('filter_on',flt==='ind'?t('prog_ind_s'):GN(flt)):t('filter')}</button><button class="plus" data-act="add" title="${esc(t('add_title'))}">+</button></div>
+${fOpen?`<div class="chips">${[['all',t('all_n',all.length)],...GRP.map(g=>[g,GN(g)+' ('+cnt(g)+')']),['ind',t('prog_ind_s')+' ('+all.filter(isInd).length+')']].map(x=>`<button class="chip ${x[0]===flt?'on':''}" data-act="flt" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}
 ${all.length>5?`<input class="q" id="q" placeholder="${esc(t('search'))}" style="margin-top:10px">`:''}
-<div style="margin-top:6px">${ls.length?ls.map(s=>{const b=badge(s),p=paidD(s);return `<div class="si" data-act="open" data-id="${s.id}" data-n="${esc(s.name.toLowerCase())}">${av(s,42)}<div class="sp"><b>${esc(s.name)}</b><i class="bd" style="background:${BC[s.belt]||'#ccc'}"></i><div class="mu">${beltN(s.belt)}${s.w?' · '+s.w+' '+t('kg'):''}${rtxt(s)?' · '+rtxt(s):''}</div></div><div style="text-align:right"><span class="pill ${b[1]}">${b[0]}</span><div class="mu">${s.g==='e'?t('free'):p?t('paid_on',fmt(p)):t('no_pays')}</div></div></div>`}).join(''):`<p class="mu">${t('empty')}</p>`}</div></div>`;
+<div style="margin-top:6px">${ls.length?ls.map(s=>{const b=badge(s),p=paidD(s);return `<div class="si" data-act="open" data-id="${s.id}" data-n="${esc(s.name.toLowerCase())}">${av(s,42)}<div class="sp"><b>${esc(s.name)}</b><i class="bd" style="background:${BC[s.belt]||'#ccc'}"></i><div class="mu">${beltN(s.belt)}${s.w?' · '+s.w+' '+t('kg'):''}${rtxt(s)?' · '+rtxt(s):''}</div></div><div style="text-align:right"><span class="pill ${b[1]}">${b[0]}</span><div class="mu">${isInd(s)?t('tag_ind'):s.g==='e'?t('free'):p?t('paid_on',fmt(p)):t('no_pays')}</div></div></div>`}).join(''):`<p class="mu">${t('empty')}</p>`}</div></div>`;
 }
 
 /* ---------- календарь и рейтинг посещаемости ---------- */
 const TRAIN=[2,4,6];
 function shiftM(ym,k){const p=ym.split('-').map(Number),d=new Date(p[0],p[1]-1+k,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)}
 function mname(ym){const p=ym.split('-').map(Number);return cap(new Date(p[0],p[1]-1,1).toLocaleDateString(loc(),{month:'long',year:'numeric'}).replace(' г.',''))}
-function tdays(ym){const p=ym.split('-').map(Number),n=new Date(p[0],p[1],0).getDate(),a=[];for(let d=1;d<=n;d++)if(TRAIN.includes(new Date(p[0],p[1]-1,d).getDay()))a.push(ym+'-'+pad(d));return a}
-function mstat(s,ym){const P=tdays(ym).filter(k=>k<=today()),set=new Set(P);
-  if(ROLE==='student'){const z=(DOCS.stats||{})['att_'+ym]||{};return{ok:(z.ok||{})[s.id]||0,no:(z.no||{})[s.id]||0,M:P.length}}
+function tdays(ym,days){const D2=days||TRAIN,p=ym.split('-').map(Number),n=new Date(p[0],p[1],0).getDate(),a=[];for(let d=1;d<=n;d++)if(D2.includes(new Date(p[0],p[1]-1,d).getDay()))a.push(ym+'-'+pad(d));return a}
+function mstat(s,ym){const P=tdays(ym,daysOf(s)).filter(k=>k<=today()),set=new Set(P);
+  if(ROLE==='student'&&!isInd(s)){const z=(DOCS.stats||{})['att_'+ym]||{};return{ok:(z.ok||{})[s.id]||0,no:(z.no||{})[s.id]||0,M:P.length}}
   const A2=(s.att||[]).filter(x=>(x.st||'ok')==='ok');
   const ok=new Set(A2.filter(x=>x.s&&set.has(x.d)).map(x=>x.d)).size,no=new Set(A2.filter(x=>!x.s&&x.d.startsWith(ym)).map(x=>x.d)).size;
   return{ok,no,M:P.length}}
 function topCard(ls){
-  const rows=ls.map(s=>({s,...mstat(s,topM)})).filter(r=>r.ok>0).sort((a,b)=>b.ok-a.ok||a.no-b.no||cmpN(a.s,b.s));
+  const rows=ls.filter(s=>!isInd(s)).map(s=>({s,...mstat(s,topM)})).filter(r=>r.ok>0).sort((a,b)=>b.ok-a.ok||a.no-b.no||cmpN(a.s,b.s));
   const M=tdays(topM).filter(k=>k<=today()).length,shown=topOpen?rows:rows.slice(0,3),more=rows.length>3;
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('att_rank')}</h2><div class="mn"><button class="g sm" data-act="tm" data-v="-1">‹</button><span>${mname(topM)}</span><button class="g sm" data-act="tm" data-v="1">›</button></div></div>
 <div class="mu" style="margin-top:4px">${t('att_info',M)}</div>
@@ -115,14 +132,14 @@ function calCard(s){
   const p=cm.split('-').map(Number),y=p[0],mo=p[1],n=new Date(y,mo,0).getDate(),off=(new Date(y,mo-1,1).getDay()+6)%7,td=today(),rec={};
   s.att.forEach(x=>{rec[x.d]=x});
   let c='';for(let i=0;i<off;i++)c+='<span></span>';
-  for(let d=1;d<=n;d++){const k=cm+'-'+pad(d),tr=TRAIN.includes(new Date(y,mo-1,d).getDay()),r=rec[k],cl=(r?(r.st==='pending'?'pd':r.st==='rejected'?'rj':(r.s?'ok':'no')):'')+(k===selD?' sel':'')+(k===td?' td':'');
+  const TD=daysOf(s);for(let d=1;d<=n;d++){const k=cm+'-'+pad(d),tr=TD.includes(new Date(y,mo-1,d).getDay()),r=rec[k],cl=(r?(r.st==='pending'?'pd':r.st==='rejected'?'rj':(r.s?'ok':'no')):'')+(k===selD?' sel':'')+(k===td?' td':'');
     c+=tr||r?`<button class="${cl}" data-act="day" data-v="${k}">${d}</button>`:`<span class="${k===td?'td':''}">${d}</span>`}
   const st=mstat(s,cm),r=rec[selD],ab=s.att.filter(x=>!x.s&&x.d.startsWith(cm)&&(x.st||'ok')!=='rejected').sort((a,b)=>a.d.localeCompare(b.d));
   const dn=selD?parse(selD).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'long'}):'';
   return `<div class="card"><h2>${t('attendance')}</h2>
 <div class="row"><button class="g sm" data-act="cmv" data-v="-1">‹</button><div class="sp" style="text-align:center"><b>${mname(cm)}</b></div><button class="g sm" data-act="cmv" data-v="1">›</button></div>
 <div class="mu" style="text-align:center;margin:6px 0 10px">${t('att_sum',st.ok,st.M,st.no)}</div>
-<div class="cal">${wdShort().map((x,i)=>`<div class="h ${[1,3,5].includes(i)?'tr':''}">${x}</div>`).join('')}${c}</div>
+<div class="cal">${wdShort().map((x,i)=>`<div class="h ${hdIdx(s).includes(i)?'tr':''}">${x}</div>`).join('')}${c}</div>
 <div class="mu" style="margin-top:8px;font-size:13px">${t('legend')}</div>
 ${selD?`<div style="border-top:1px solid var(--bd);margin-top:10px;padding-top:10px"><b>${esc(dn)}</b>${r?(r.s?' · '+t('was'):' · '+t('wasnt')):''}
 ${r&&r.st==='pending'?`<div class="pill o" style="white-space:normal;display:block;margin-top:8px">${esc(t('pd_line',r.s,r.r))}</div><div class="f"><button class="p" data-act="apr" data-id="${r.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${r.id}" data-v="rejected">${t('reject')}</button></div>`:r&&r.st==='rejected'?`<div class="mu" style="margin-top:6px">${t('rj_line')}</div>`:''}
@@ -139,7 +156,7 @@ const DEFC=()=>({name:'Khamzat Vagapov',w:85,belt:'Коричневый',log:[],
   ach:[{id:uid(),t:'European Champion',p:'1',y:''},{id:uid(),t:'Eurasian Champion',p:'1',y:''}]});
 const CO=()=>{const c=S.coach||(S.coach=DEFC());if(!c.log)c.log=[];return c};
 const COACH='coach',coachF=()=>{const c=CO();return{id:COACH,name:c.name,belt:c.belt,w:c.w,ach:c.ach||[],coach:1}};
-const fighters=()=>S.st.concat([coachF()]),fgt=id=>id===COACH?coachF():S.st.find(x=>x.id===id);
+const fighters=()=>S.st.filter(s=>!isInd(s)).concat([coachF()]),fgt=id=>id===COACH?coachF():S.st.find(x=>x.id===id);
 const FG=()=>{const f=S.fight||(S.fight={cnt:3,pairs:[],ex:[]});if(!f.sb)f.sb={};if(!f.res)f.res=[];if(!f.hist)f.hist=[];return f};
 
 function achCard(o){const a=o.ach||[];
@@ -195,7 +212,7 @@ function bestPairs(pool,cnt,forbid,pen){
     }};
   rec(0,0);return best}
 /* группы в подборе и круг: кто уже боролся в прошлые дни, ждёт, пока поборются остальные */
-const inGrp=s=>s.coach||(FG().grp||GRP).includes(s.g||'o');
+const inGrp=s=>s.coach||(!isInd(s)&&(FG().grp||GRP).includes(s.g||'o'));
 function cycInfo(){
   const F=FG(),act=fighters().filter(s=>!F.ex.includes(s.id)&&inGrp(s)),cs=F.cs||'',td=today(),done=new Set();
   F.res.forEach(r=>{if(r.d>=cs&&r.d<td){done.add(r.a);done.add(r.b)}});
@@ -243,7 +260,7 @@ ${ps.length?`<div class="card"><h2>${t('fights')}</h2>${ps.map((p,i)=>{const k=p
   return `<div class="li pair" style="display:block" data-act="bout" data-k="${k}"><div class="row" style="gap:6px"><span class="pl">${fmtN(bf)}</span>${i===0&&regs(p[0]).pts+regs(p[1]).pts>0?`<span class="pill o">${t('main_ev')}</span>`:''}</div><div class="row" style="margin-top:6px">${side(p[0])}${mid}${side(p[1],1)}</div><div class="mu" style="margin-top:4px">${why(p[0],p[1])}</div>${wn?`<div style="margin-top:4px;font-size:13px">${t('winner_is','<b>'+esc(wn.name)+'</b>')} · ${t('ml_'+mOf(rr))} · <b>+${winPts(rr)}</b></div>`:''}</div>`}).join('')}<div class="mu" style="margin-top:8px">${t('tap_fight')}</div></div>`:''}
 ${chCard()}
 ${rankCard()}
-<div class="card"><h2>${t('groups_l')}</h2><div class="chips">${GRP.map(g=>`<button class="chip ${G.includes(g)?'on':''}" data-act="fgrp" data-v="${g}">${GN(g)}<small>${S.st.filter(s=>(s.g||'o')===g).length}</small></button>`).join('')}</div>
+<div class="card"><h2>${t('groups_l')}</h2><div class="chips">${GRP.map(g=>`<button class="chip ${G.includes(g)?'on':''}" data-act="fgrp" data-v="${g}">${GN(g)}<small>${S.st.filter(s=>!isInd(s)&&(s.g||'o')===g).length}</small></button>`).join('')}</div>
 <h2 style="margin-top:14px">${t('participants',n,vis.length)}</h2><div class="chips">${[FS[FS.length-1],...S.st.filter(inGrp).sort(cmpN)].map(s=>{const ex=F.ex.includes(s.id),w=!ex&&I.done.has(s.id);return `<button class="chip ${ex?'':w?'wait':'on'}" data-act="fx" data-id="${s.id}">${esc(s.name)}${s.coach?`<small>${t('coach_tag')}</small>`:''}${w?`<small>${t('fought')}</small>`:''}</button>`}).join('')}</div><div class="mu">${S.st.length?t('tap_excl'):t('add_first')}</div></div>`}
 
 /* ---------- табло и таймер (баллы по правилам IBJJF: 2, 3, 4) ---------- */
@@ -407,23 +424,32 @@ ${srcCard()}`}
 function vProf(){
   const s=sc();if(!s){cur=null;return vList()}
   const p=paidD(s),u=p?addMonth(p):'',b=badge(s),dd=u&&u>today()?u:today();
-  const py=[...s.pays].sort((x,y)=>y.d.localeCompare(x.d)).slice(0,6);
+  const py=s.pays.filter(x=>!x.n).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,6);
   return `<div class="row"><button class="g" data-act="back">${t('all_st_back')}</button><span class="sp"></span><button class="g" data-act="share">${t('share')}</button></div>
 <div class="card" style="margin-top:12px"><div class="row" style="align-items:flex-start;gap:14px">
 <label class="avw">${av(s,84)}<span class="mu" style="font-size:12px">${s.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="phf" class="vh"></label>
 <div class="sp"><input class="nm" data-f="name" value="${esc(s.name)}"><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div>${s.ph?`<button class="lnk2" data-act="phdel">${t('del_ph')}</button>`:''}</div></div>
-<div class="f"><select data-f="g" style="flex:2 1 200px">${gOpts(s.g)}</select><select data-f="belt" style="flex:1 1 130px">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></div>
+<div class="f"><select data-f="g" style="flex:2 1 200px">${pOpts(progSel(s))}</select><select data-f="belt" style="flex:1 1 130px">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></div>
 <div class="f"><label class="lb">${t('weight')}<input type="number" data-f="w" value="${s.w}" step="any" inputmode="decimal"></label></div></div>
 ${accCard(s)}
 ${achCard(s)}
-${bCard(s)}
-${s.g==='e'?`<div class="card"><h2>${t('payment')}</h2><div class="row"><div class="sp">${t('elite_note')}</div><span class="pill k">${GN('e')}</span></div></div>`:`<div class="card"><h2>${t('payment')}</h2>
+${isInd(s)?'':bCard(s)}
+${isInd(s)?pkgCard(s):s.g==='e'?`<div class="card"><h2>${t('payment')}</h2><div class="row"><div class="sp">${t('elite_note')}</div><span class="pill k">${GN('e')}</span></div></div>`:`<div class="card"><h2>${t('payment')}</h2>
 <div class="row"><div class="sp"><div class="big">${p?t('until',fmt(u)):t('no_pays_yet')}</div><div class="mu">${p?t('last_pay',fmt(p)):''}</div></div><span class="pill ${b[1]}">${b[0]}</span></div>
 <div class="f"><input type="date" id="pd" value="${dd}"><input type="number" id="pa" value="${PR[s.g]}" inputmode="numeric" style="max-width:110px"><button class="p" data-act="pay">${t('record')}</button></div>
 ${py.map(x=>`<div class="li"><div class="sp">${fmt(x.d)} · ${money(x.a)}</div><button class="x" data-act="delPay" data-id="${x.id}">×</button></div>`).join('')}</div>`}
 ${calCard(s)}
 <p style="text-align:center"><button class="dl" data-act="del">${delAsk===s.id?t('del_st2'):t('del_st')}</button></p>`;
 }
+
+/* пакет занятий в профиле (тренер) */
+function pkgCard(s){const I=pkgInfo(s),b=pkgBadge(s),L=s.pays.filter(x=>x.n).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,8);
+  return `<div class="card"><h2>${t('pkg_t')}</h2>
+<div class="row"><div class="sp"><div class="big">${t('pkg_left',I.left)}</div><div class="mu">${t('pkg_stat',I.att,I.miss,I.charged,I.gift)}</div></div><span class="pill ${b[1]}">${b[0]}</span></div>
+<div class="mu" style="margin-top:8px">${t('ind_sched')}. ${t('pkg_rule')}</div>
+<div class="mu" style="margin-top:12px"><b>${t('pkg_new')}</b></div>
+<div class="f"><input type="date" id="pd" value="${today()}"><input type="number" id="pa" value="${PKG_PRICE}" inputmode="numeric" style="max-width:110px"><button class="p" data-act="pay">${t('record')}</button></div>
+${L.length?L.map(x=>`<div class="li"><div class="sp">${fmt(x.d)} · ${t('pkg_line',money(x.a))}</div><button class="x" data-act="delPay" data-id="${x.id}">×</button></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('pkg_none')}</p>`}</div>`}
 
 /* ---------- профиль в картинку и PDF ---------- */
 const FONT='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
@@ -455,17 +481,20 @@ async function drawProfile(s,o){
     T(clipT(x,s.name,MW),X,yy+70);
     x.fillStyle=BC[s.belt]||'#ccc';rrect(x,X,yy+104,120,30,6);x.fill();if(s.belt==='Белый'){x.strokeStyle='#b5b5b5';x.lineWidth=2;x.stroke()}
     F(500,32);T(t('beltOf',beltN(s.belt)),X+140,yy+131);
-    F(400,30);T(clipT(x,[s.w?s.w+' '+t('kg'):'',t('group_of',GN(s.g))].filter(Boolean).join(' · '),MW),X,yy+192,SCL.mu)}}]);
+    F(400,30);T(clipT(x,[s.w?s.w+' '+t('kg'):'',(isInd(s)?t('prog_ind'):t('group_of',GN(s.g)))].filter(Boolean).join(' · '),MW),X,yy+192,SCL.mu)}}]);
   if(o.ach){const a=(s.ach||[]).slice(0,12);
     block([ttl(t('ach')),...(a.length?a.map((q,i)=>({h:68,d:yy=>{if(i)sep(yy+2);F(600,24);const tg=medal(q.p),tw=x.measureText(tg).width+28;x.strokeStyle=SCL.bd;x.lineWidth=2;rrect(x,L,yy+14,tw,42,8);x.stroke();T(tg,L+14,yy+43,SCL.mu);
       F(400,24);const yw=q.y?x.measureText(q.y).width+20:0;if(q.y){x.textAlign='right';T(q.y,R,yy+44,SCL.mu);x.textAlign='left'}
       F(600,30);T(clipT(x,q.t,R-L-tw-24-yw),L+tw+20,yy+45)}})):[txt(t('nothing'),28,SCL.mu)])])}
-  if(o.fit){const rs=bRecs(s.id),w=rs.filter(r=>r.w===s.id).length;
+  if(o.fit&&!isInd(s)){const rs=bRecs(s.id),w=rs.filter(r=>r.w===s.id).length;
     block([ttl(t('fights')),txt(rs.length?t('wl',w,rs.length-w):t('no_fights'),rs.length?32:28,rs.length?SCL.tx:SCL.mu,58),
       ...rs.slice(0,8).map(r=>({h:90,d:yy=>{const me=r.a===s.id,win=r.w===s.id;sep(yy+4);const pw=pill(t(win?'win':'loss')+' · '+t('ml_'+mOf(r)),win?'g':'r',R,yy+46);
         F(600,30);T(clipT(x,t('vs',fmt(r.d),pname(me?r.b:r.a)),R-L-pw-20),L,yy+42);F(400,26);T(t('score',me?r.ta:r.tb,me?r.tb:r.ta)+(r.f?' · '+fmtN(r.f):'')+' · +'+(win?winPts(r):LOSS),L,yy+78,SCL.mu)}}))])}
-  if(o.pay&&s.g==='e')block([ttl(t('payment')),{h:60,d:yy=>{F(400,30);T(clipT(x,t('elite_note'),R-L-200),L,yy+38);pill(GN('e'),'k',R,yy+26)}}]);
-  else if(o.pay){const p=paidD(s),u=p?addMonth(p):'',py=[...s.pays].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,3),b=payTxt(s);
+  if(o.pay&&isInd(s)){const I=pkgInfo(s),b=pkgBadge(s);
+    block([ttl(t('pkg_t')),{h:66,d:yy=>{F(700,50);T(t('pkg_left',I.left),L,yy+48);pill(b[0],b[1],R,yy+32)}},
+      txt(t('pkg_stat',I.att,I.miss,I.charged,I.gift),28,SCL.mu,50),txt(t('ind_sched')+' · '+t('pkg_price_s'),28,SCL.mu,50)])}
+  else if(o.pay&&s.g==='e')block([ttl(t('payment')),{h:60,d:yy=>{F(400,30);T(clipT(x,t('elite_note'),R-L-200),L,yy+38);pill(GN('e'),'k',R,yy+26)}}]);
+  else if(o.pay){const p=paidD(s),u=p?addMonth(p):'',py=s.pays.filter(q=>!q.n).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,3),b=payTxt(s);
     block([ttl(t('payment')),
       {h:66,d:yy=>{F(700,50);T(p?t('until',fmt(u)):t('no_pays_yet'),L,yy+48);pill(b[0],b[1],R,yy+32)}},
       txt((p?t('last_pay',fmt(p))+' · ':'')+t('month_price',money(PR[s.g])),28,SCL.mu,50),
@@ -474,8 +503,8 @@ async function drawProfile(s,o){
     s.att.forEach(a=>{rec[a.d]=a});
     const cells=[];for(let i=0;i<off;i++)cells.push(null);for(let d=1;d<=n;d++)cells.push(d);while(cells.length%7)cells.push(null);
     const cw=(R-L)/7,ab=s.att.filter(a=>!a.s&&a.d.startsWith(ym)).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,8),rows=[ttl(t('attendance')+' · '+mname(ym)),txt(t('att_sum',st.ok,st.M,st.no),32,SCL.tx,58),
-      {h:46,d:yy=>{F(600,24);x.textAlign='center';wds.forEach((w,i)=>T(w,L+cw*i+cw/2,yy+28,[1,3,5].includes(i)?SCL.tx:SCL.mu));x.textAlign='left'}}];
-    for(let wk=0;wk<cells.length/7;wk++)rows.push({h:88,d:yy=>{for(let i=0;i<7;i++){const d=cells[wk*7+i];if(!d)continue;const k=ym+'-'+pad(d),tr=TRAIN.includes(new Date(pp[0],pp[1]-1,d).getDay()),r=rec[k],cx=L+cw*i+cw/2,bw=Math.min(104,cw-12),bx=cx-bw/2,by=yy+6;
+      {h:46,d:yy=>{F(600,24);x.textAlign='center';wds.forEach((w,i)=>T(w,L+cw*i+cw/2,yy+28,hdIdx(s).includes(i)?SCL.tx:SCL.mu));x.textAlign='left'}}];
+    for(let wk=0;wk<cells.length/7;wk++)rows.push({h:88,d:yy=>{for(let i=0;i<7;i++){const d=cells[wk*7+i];if(!d)continue;const k=ym+'-'+pad(d),tr=daysOf(s).includes(new Date(pp[0],pp[1]-1,d).getDay()),r=rec[k],cx=L+cw*i+cw/2,bw=Math.min(104,cw-12),bx=cx-bw/2,by=yy+6;
       F(r?700:500,28);x.textAlign='center';
       if(r){const k2=r.s?'g':'r';x.fillStyle=SCL[k2][0];rrect(x,bx,by,bw,74,10);x.fill();x.strokeStyle=SCL[k2][1];x.lineWidth=2;x.stroke();T(String(d),cx,by+47,SCL[k2][1])}
       else if(tr){x.setLineDash([7,6]);x.strokeStyle='#8a8a8a';x.lineWidth=2;rrect(x,bx,by,bw,74,10);x.stroke();x.setLineDash([]);T(String(d),cx,by+47)}
@@ -530,7 +559,7 @@ function renderSheet(){
   const el=$('#sheet');if(!el)return;
   const s=shr&&S.st.find(q=>q.id===shr.sid);
   if(!s){shr=null;el.innerHTML='';document.body.classList.remove('lock');return}
-  const O=[['ach',t('ach').split(' ')[0]],['fit',t('fights')],['pay',t('payment')],['att',t('attendance')]],rd=shr.png&&!shr.busy;
+  const shs=S.st.find(x=>x.id===shr.sid),O=[['ach',t('ach').split(' ')[0]],['fit',t('fights')],['pay',isInd(shs)?t('pkg_t'):t('payment')],['att',t('attendance')]].filter(x=>!(x[0]==='fit'&&isInd(shs))),rd=shr.png&&!shr.busy;
   el.innerHTML=`<div class="ov" data-act="shx"></div><div class="sh${shr.fresh?' up':''}">
 <div class="row"><b class="sp" style="font-size:17px">${t('share_t')}</b><button class="x" data-act="shx" aria-label="${esc(t('close'))}">×</button></div>
 <div class="mu">${esc(t('include',s.name))}</div>
@@ -549,9 +578,10 @@ const A={
   open:b=>{mem.st=scrollY;cur=b.dataset.id;delAsk=null;cm=today().slice(0,7);selD='';go('push')},
   back:()=>{cur=null;delAsk=null;go('pop')},
   addSt:()=>{const name=$('#nn').value.trim();if(!name)return 0;
-    const g=$('#ng').value,s={id:uid(),name,g,belt:$('#nb').value,w:+$('#nw').value||'',pays:[],att:[]},pd=$('#np').value;
-    if(pd)s.pays.push({id:uid(),d:pd,a:PR[g]});S.st.push(s);adding=false;save()},
-  pay:()=>{const s=sc();s.pays.push({id:uid(),d:$('#pd').value||today(),a:+$('#pa').value||0});save()},
+    const gv=$('#ng').value,ind=gv==='ind',g=ind?'o':gv,s={id:uid(),name,g,belt:$('#nb').value,w:+$('#nw').value||'',pays:[],att:[]},pd=$('#np').value;
+    if(ind){s.prog='ind';s.ps=pd&&pd<today()?pd:today()}
+    if(pd)s.pays.push(ind?{id:uid(),d:pd,a:PKG_PRICE,n:PKG}:{id:uid(),d:pd,a:PR[g]});S.st.push(s);adding=false;save()},
+  pay:()=>{const s=sc();if(isInd(s))s.pays.push({id:uid(),d:$('#pd').value||today(),a:+$('#pa').value||PKG_PRICE,n:PKG});else s.pays.push({id:uid(),d:$('#pd').value||today(),a:+$('#pa').value||0});save()},
   delPay:b=>{const s=sc();s.pays=s.pays.filter(x=>x.id!==b.dataset.id);save()},
   day:b=>{selD=selD===b.dataset.v?'':b.dataset.v},
   cmv:b=>{cm=shiftM(cm,+b.dataset.v);selD=''},
@@ -616,6 +646,7 @@ document.addEventListener('change',e=>{const el=e.target;
   const f=el.dataset.f,s=sc();if(!f||!s)return;
   if(f==='name'){if(!el.value.trim()){el.value=s.name;return}s.name=el.value.trim()}
   else if(f==='w')s[f]=el.value===''?'':+el.value;
+  else if(f==='g'){if(el.value==='ind'){if(!isInd(s)){s.prog='ind';s.ps=today()}}else{s.prog='grp';s.g=el.value}}
   else s[f]=el.value;
   save();if(f==='g'||f==='belt'||f==='w')render()});
 document.addEventListener('input',e=>{if(e.target.id!=='q')return;const v=e.target.value.trim().toLowerCase();document.querySelectorAll('.si').forEach(r=>{r.style.display=r.dataset.n.includes(v)?'':'none'})});

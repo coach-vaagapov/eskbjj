@@ -13,7 +13,7 @@ const [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('[data-act
 await pg.click('.tab:nth-child(1)');await W();
 await pg.click('[data-act=open][data-id=a]');await W();
 await pg.click('[data-act=cmv][data-v="-1"]');await W(100);
-let t=await pg.evaluate(()=>document.body.innerText);console.log('loading shown:',t.includes('Загрузка'));
+let t=await pg.evaluate(()=>document.body.innerText.replace(/\u00a0/g," "));console.log('loading shown:',t.includes('Загрузка'));
 await W(600);
 await pg.click('[data-act=day][data-v="2026-11-03"]');await pg.click('[data-act=mark][data-v="1"]');await W(500);
 let d=await pg.evaluate(()=>__mock.dump().docs);ok(d['att/a_2026-11-03']&&d['att/a_2026-11-03'].st==='ok','november mark saved');ok(d['stats/att_2026-11']&&d['stats/att_2026-11'].ok.a===1,'november stats');
@@ -37,5 +37,5 @@ d=await pg.evaluate(()=>JSON.parse(__mock.dump().docs['fights/state'].v).pairs);
 await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=sstart]');await W();await pg.click('[data-act=sall]');await pg.click('[data-act=sfin]');await W(400);
 d=await pg.evaluate(()=>JSON.parse(__mock.dump().docs['coach/gym'].v).log.length);ok(d===1,'gym session saved');
 // перезагрузка: всё на месте
-await pg.reload();await W(900);t=await pg.evaluate(()=>document.body.innerText);ok(t.includes('Али Алиев')&&t.includes('Бек Беков')&&!t.includes('Вахид'),'after reload');
+await pg.reload();await W(900);t=await pg.evaluate(()=>document.body.innerText.replace(/\u00a0/g," "));ok(t.includes('Али Алиев')&&t.includes('Бек Беков')&&!t.includes('Вахид'),'after reload');
 console.log('ERRORS',errs);await br.close()})();

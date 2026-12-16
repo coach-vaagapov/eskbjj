@@ -7,7 +7,7 @@ const pg=await ctx.newPage();
 await pg.clock.install({time:new Date('2026-12-17T16:00:00')}); // четверг
 pg.on('pageerror',e=>errs.push('pageerror '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};
-const txt=()=>pg.evaluate(()=>document.body.innerText);
+const txt=()=>pg.evaluate(()=>document.body.innerText.replace(/\u00a0/g," "));
 const W=ms=>pg.waitForTimeout(ms||350);
 // данные для импорта (формат старого приложения)
 const ph='data:image/jpeg;base64,'+fs.readFileSync('/tmp/claude-0/s/977200598434/scratchpad/face.jpg').toString('base64');

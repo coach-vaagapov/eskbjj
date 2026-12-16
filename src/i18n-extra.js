@@ -213,3 +213,49 @@ tr:{
 }};
 for(const l in DX2)Object.assign(D[l],DX2[l]);
 Object.assign(D.ru,{belt_l:'Пояс'});Object.assign(D.en,{belt_l:'Belt'});Object.assign(D.tr,{belt_l:'Kuşak'});
+const DX3={
+ru:{prog_grp:'Групповые тренировки',prog_ind:'Индивидуальные тренировки',prog_grp_s:'Группа',prog_ind_s:'Индивидуальные',tag_ind:'индивидуальные',reg_prog:'Раздел',
+ pkg_price_s:'10 занятий за 15 000 ₺',pkg_t:'Пакет занятий',pkg_left:n=>'Осталось занятий: '+n,pkg_none:'Пакетов ещё не было',
+ pkg_stat:(a,m,c,g)=>'Был: '+a+' · пропусков: '+m+' (списано '+c+', в подарок '+g+')',pkg_new:'Новый пакет: 10 занятий за 15 000 ₺',pkg_line:a=>'пакет 10 занятий · '+a,
+ b_pkg_end:'Пакет закончился',b_pkg_debt:n=>'Долг '+n+' зан.',b_pkg_left:n=>n+' зан.',
+ pkg_rule:'Пропуск списывает 1 занятие. Два пропуска подряд списывают только одно, второе в подарок.',ind_sched:'Вторник и четверг, 20:00–21:00',
+ ind_t:'Индивидуальные занятия',ind_more:'Подробнее',ind_less:'Свернуть',
+ ind_info:['Вторник и четверг, 20:00–21:00.','10 занятий за 15 000 ₺: оплата пакетом, а не за месяц.','Пропуск списывает 1 занятие. Два пропуска подряд списывают только одно, второе в подарок.','В индивидуальных нет суперсхваток и вызовов. Посещения отмечаются как обычно.'],
+ ind_ask:'Запросить информацию',ind_ask_msg:'Здравствуйте! Хочу узнать подробнее об индивидуальных занятиях.',ind_ask_ok:'Сообщение отправлено тренеру в чат.',
+ ind_go:'Перейти на индивидуальные',ind_req_sent:'Заявка на переход отправлена тренеру.',ind_req_cancel:'Отменить заявку',ind_req_rej:'Тренер отклонил прошлую заявку. Можно отправить снова.',
+ in_reqs:'Заявки на индивидуальные',req_line:n=>n+' хочет перейти на индивидуальные занятия.',req_ok:'Перевести',
+ ev_req_ok:'Тренер перевёл тебя на индивидуальные занятия.',ev_req_rej:'Тренер отклонил заявку на индивидуальные занятия.',
+ no_train_today_ind:'Сегодня занятия нет. Отмечаться можно в день занятия: вторник, четверг.',pick_show:'Показать',link_prog:p=>' Раздел: '+p+'.',
+ guide_ind:[['Профиль','Сколько занятий осталось в пакете, посещения и регалии. Эти данные видишь только ты и тренер.'],['Отметка на занятии','В день занятия (вторник, четверг) открой «Профиль» и нажми «Я был на тренировке» или «Меня не было». Если не был, напиши причину. Тренер подтвердит отметку.'],['Пакет','10 занятий за 15 000 ₺. Пропуск списывает 1 занятие. Два пропуска подряд списывают только одно, второе в подарок.'],['Чат','Пиши тренеру, если есть вопрос. Переписку видит только тренер.'],['События','Здесь новости: тренер подтвердил отметку.'],['Настройки','Шестерёнка вверху: фото, юзернейм, вес, пояс и достижения.'],['Язык','RU, EN, TR вверху справа.']]},
+en:{prog_grp:'Group training',prog_ind:'Individual training',prog_grp_s:'Group',prog_ind_s:'Individual',tag_ind:'individual',reg_prog:'Program',
+ pkg_price_s:'10 sessions for 15 000 ₺',pkg_t:'Session package',pkg_left:n=>'Sessions left: '+n,pkg_none:'No packages yet',
+ pkg_stat:(a,m,c,g)=>'Attended: '+a+' · missed: '+m+' (charged '+c+', free '+g+')',pkg_new:'New package: 10 sessions for 15 000 ₺',pkg_line:a=>'package of 10 sessions · '+a,
+ b_pkg_end:'Package used up',b_pkg_debt:n=>n+' sessions owed',b_pkg_left:n=>n+' left',
+ pkg_rule:'A missed session costs 1 session. Two misses in a row cost only one, the second is free.',ind_sched:'Tuesday and Thursday, 20:00–21:00',
+ ind_t:'Individual sessions',ind_more:'More',ind_less:'Hide',
+ ind_info:['Tuesday and Thursday, 20:00–21:00.','10 sessions for 15 000 ₺: paid per package, not per month.','A missed session costs 1 session. Two misses in a row cost only one, the second is free.','Individual sessions have no superfights or challenges. Attendance is marked as usual.'],
+ ind_ask:'Ask for information',ind_ask_msg:'Hello! I would like to know more about individual sessions.',ind_ask_ok:'Message sent to the coach in the chat.',
+ ind_go:'Switch to individual',ind_req_sent:'Your request to switch has been sent to the coach.',ind_req_cancel:'Cancel request',ind_req_rej:'The coach declined your last request. You can send it again.',
+ in_reqs:'Requests for individual sessions',req_line:n=>n+' wants to switch to individual sessions.',req_ok:'Switch',
+ ev_req_ok:'The coach moved you to individual sessions.',ev_req_rej:'The coach declined your request for individual sessions.',
+ no_train_today_ind:'No session today. You can mark yourself on session days: Tuesday, Thursday.',pick_show:'Show',link_prog:p=>' Program: '+p+'.',
+ guide_ind:[['Profile','Sessions left in your package, attendance and titles. Only you and the coach see this.'],['Marking attendance','On a session day (Tuesday, Thursday) open “Profile” and tap “I was at training” or “I was not there”. If you were not there, write the reason. The coach confirms the mark.'],['Package','10 sessions for 15 000 ₺. A missed session costs 1 session. Two misses in a row cost only one, the second is free.'],['Chat','Write to the coach if you have a question. Only the coach sees the chat.'],['Events','News appear here: the coach confirmed your mark.'],['Settings','The gear at the top: photo, username, weight, belt and achievements.'],['Language','RU, EN, TR at the top right.']]},
+tr:{prog_grp:'Grup antrenmanı',prog_ind:'Bireysel antrenman',prog_grp_s:'Grup',prog_ind_s:'Bireysel',tag_ind:'bireysel',reg_prog:'Program',
+ pkg_price_s:'10 ders 15 000 ₺',pkg_t:'Ders paketi',pkg_left:n=>'Kalan ders: '+n,pkg_none:'Henüz paket yok',
+ pkg_stat:(a,m,c,g)=>'Geldi: '+a+' · kaçırdı: '+m+' (düşülen '+c+', hediye '+g+')',pkg_new:'Yeni paket: 10 ders 15 000 ₺',pkg_line:a=>'10 derslik paket · '+a,
+ b_pkg_end:'Paket bitti',b_pkg_debt:n=>n+' ders borç',b_pkg_left:n=>n+' ders',
+ pkg_rule:'Kaçırılan bir ders 1 ders düşer. Üst üste iki kaçırılan ders sadece bir ders düşer, ikincisi hediye.',ind_sched:'Salı ve perşembe, 20:00–21:00',
+ ind_t:'Bireysel dersler',ind_more:'Ayrıntılar',ind_less:'Gizle',
+ ind_info:['Salı ve perşembe, 20:00–21:00.','10 ders 15 000 ₺: ödeme aylık değil, paket olarak.','Kaçırılan bir ders 1 ders düşer. Üst üste iki kaçırılan ders sadece bir ders düşer, ikincisi hediye.','Bireysel derslerde süper maç ve meydan okuma yok. Devam her zamanki gibi işaretlenir.'],
+ ind_ask:'Bilgi iste',ind_ask_msg:'Merhaba! Bireysel dersler hakkında daha fazla bilgi almak istiyorum.',ind_ask_ok:'Mesaj antrenöre sohbetten gönderildi.',
+ ind_go:'Bireysel derslere geç',ind_req_sent:'Geçiş isteğin antrenöre gönderildi.',ind_req_cancel:'İsteği iptal et',ind_req_rej:'Antrenör son isteğini reddetti. Tekrar gönderebilirsin.',
+ in_reqs:'Bireysel ders istekleri',req_line:n=>n+' bireysel derslere geçmek istiyor.',req_ok:'Geçir',
+ ev_req_ok:'Antrenör seni bireysel derslere geçirdi.',ev_req_rej:'Antrenör bireysel ders isteğini reddetti.',
+ no_train_today_ind:'Bugün ders yok. Ders günlerinde işaretleyebilirsin: salı, perşembe.',pick_show:'Göster',link_prog:p=>' Program: '+p+'.',
+ guide_ind:[['Profil','Paketinde kalan dersler, devam ve dereceler. Bunları sadece sen ve antrenör görür.'],['Ders işareti','Ders günü (salı, perşembe) “Profil”i aç ve “Antrenmandaydım” ya da “Gelemedim”e dokun. Gelmediysen nedenini yaz. Antrenör işareti onaylar.'],['Paket','10 ders 15 000 ₺. Kaçırılan bir ders 1 ders düşer. Üst üste iki kaçırılan ders sadece bir ders düşer, ikincisi hediye.'],['Sohbet','Sorun varsa antrenöre yaz. Yazışmayı sadece antrenör görür.'],['Olaylar','Haberler burada: antrenör işaretini onayladı.'],['Ayarlar','Yukarıdaki dişli: fotoğraf, kullanıcı adı, kilo, kuşak ve başarılar.'],['Dil','Sağ üstte RU, EN, TR.']]}};
+for(const l in DX3)Object.assign(D[l],DX3[l]);
+const DX4={
+ru:{pkg_opt:'пакет 15 000 ₺',grp_sched:'Вторник, четверг, суббота, 18:30–20:00 · оплата за месяц',ind_sched2:'Вторник и четверг, 20:00–21:00 · 10 занятий за 15 000 ₺',pick_empty_ind:'В индивидуальных пока нет учеников. Если ты занимаешься индивидуально, напиши тренеру, чтобы он тебя добавил.'},
+en:{pkg_opt:'package 15 000 ₺',grp_sched:'Tuesday, Thursday, Saturday, 18:30–20:00 · monthly payment',ind_sched2:'Tuesday and Thursday, 20:00–21:00 · 10 sessions for 15 000 ₺',pick_empty_ind:'There are no individual students yet. If you train individually, ask the coach to add you.'},
+tr:{pkg_opt:'paket 15 000 ₺',grp_sched:'Salı, perşembe, cumartesi, 18:30–20:00 · aylık ödeme',ind_sched2:'Salı ve perşembe, 20:00–21:00 · 10 ders 15 000 ₺',pick_empty_ind:'Bireysel derslerde henüz öğrenci yok. Bireysel çalışıyorsan antrenörden seni eklemesini iste.'}};
+for(const l in DX4)Object.assign(D[l],DX4[l]);
