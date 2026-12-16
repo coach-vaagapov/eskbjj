@@ -390,7 +390,7 @@ ${I.ch.length?`<div class="card"><h2>${t('in_ch')}</h2>${I.ch.map(c=>c.to===COAC
 ${'Notification' in window&&Notification.permission!=='granted'?`<div class="card"><div class="mu">${t('notif_note')}</div><div class="f"><button class="g" data-act="notif">${t('notif_on')}</button></div></div>`:''}`}
 function checkNotify(){
   const n=inboxCount();
-  if(lastInbox>=0&&n>lastInbox&&document.hidden&&'Notification' in window&&Notification.permission==='granted'){try{new Notification(t('app'),{body:t('notif_new',n),icon:'icon.png'})}catch(e){}}
+  if(lastInbox>=0&&n>lastInbox&&document.hidden&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('ESKBJJ',{body:t('notif_new',n),icon:'icon.png'})}catch(e){}}
   lastInbox=n;
   try{document.title=(n?'('+n+') ':'')+'ESKBJJ'}catch(e){}
 }
@@ -462,7 +462,7 @@ document.addEventListener('change',e=>{const el=e.target;if(el.id==='impf'){cons
 
 /* ---------- отрисовка ---------- */
 function render(){
-  $('#t1').textContent=t('app');$('#t2').textContent=t('sub');
+  $('#t1').textContent='ESKBJJ';$('#t2').textContent=t('sub_h');
   $('#lang').innerHTML=LANGS.map(l=>`<button class="${l[0]===LG?'on':''}" data-act="lang" data-v="${l[0]}" lang="${l[0]}">${l[1]}</button>`).join('');
   const v=$('#view');
   $('#gear').innerHTML=ROLE==='student'&&READY&&!AUTHV&&!FIRSTLANG?`<button class="gear ${SETV?'on':''}" data-act="set_open" aria-label="${esc(t('set_t'))}" title="${esc(t('set_t'))}">${GEAR}</button>`:'';
@@ -507,7 +507,10 @@ function markDone(){const rr=curRes(FG().sb[bout]);if(!rr)return;const ids=bout.
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const GEAR='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-const startCard=()=>`<div class="auth"><div class="card"><h2>${t('start_t')}</h2><ol class="gd">${t('start_steps').map(x=>`<li>${x}</li>`).join('')}</ol></div></div>`;
+/* контакты клуба */
+const CONTACTS={ig:'eskbjj',wa:'+79380232005'};
+const contactCard=()=>`<div class="card"><h2>${t('ct_t')}</h2><a class="li ct" href="https://instagram.com/${CONTACTS.ig}" target="_blank" rel="noopener"><div class="sp"><b>Instagram</b><div class="mu">@${CONTACTS.ig}</div></div><span class="mu">›</span></a><a class="li ct" href="https://wa.me/${CONTACTS.wa.replace(/\D/g,'')}" target="_blank" rel="noopener"><div class="sp"><b>WhatsApp</b><div class="mu">${CONTACTS.wa}</div></div><span class="mu">›</span></a></div>`;
+const startCard=()=>`<div class="auth"><div class="card"><h2>${t('start_t')}</h2><ol class="gd">${t('start_steps').map(x=>`<li>${x}</li>`).join('')}</ol></div>${contactCard()}</div>`;
 const vLang=()=>`<div class="auth"><div class="card"><h1>Выберите язык · Choose language · Dil seçin</h1><div class="langbig">${[['ru','Русский'],['en','English'],['tr','Türkçe']].map(x=>`<button class="g" data-act="pick_lang" data-v="${x[0]}" lang="${x[0]}">${x[1]}</button>`).join('')}</div></div></div>`;
 const guideSeen=()=>ROLE!=='student'||lsGet('eskguide_'+(ME?ME.uid:''))==='1';
 const vGuide=()=>`<h1>${t('guide_t')}</h1><div class="card">${t(isInd(meS())?'guide_ind':'guide').map((g,i)=>`<div class="li"><span class="rk">${i+1}</span><div class="sp"><b>${g[0]}</b><div class="mu">${g[1]}</div></div></div>`).join('')}<div class="f"><button class="p wb" data-act="guide_ok">${t('guide_ok')}</button></div></div>`;
@@ -580,6 +583,7 @@ function vSettings(){const s=meS()||{},u=UDOC||{};
 <div class="card"><h2>${t('sport_t')}</h2><div class="f"><label class="lb">${t('weight')}<input type="number" id="ac_w" value="${esc(s.w===undefined?'':s.w)}" step="any" inputmode="decimal"></label><label class="lb">${t('belt_l')}<select id="ac_b">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></label></div>
 <p class="mu" style="margin:8px 0 0">${t('auto_note')} <span id="savest">${esc(SAVEST)}</span></p><p class="mu" style="margin:4px 0 0">${t('set_note')}</p></div>
 ${achEdit(s)}
+${contactCard()}
 <div class="card"><div class="f" style="margin-top:0"><button class="g" data-act="guide_open">${t('guide_open')}</button><button class="g" data-act="a_out">${t('logout')}</button></div></div>`}
 function photoData(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();
   i.onload=()=>{try{const w=i.naturalWidth,h=i.naturalHeight,k=Math.min(w,h),N=360,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,N,N);x.drawImage(i,(w-k)/2,h>w?(h-k)*.2:(h-k)/2,k,k,0,0,N,N);res(c.toDataURL('image/jpeg',.84))}catch(e){rej(e)}finally{URL.revokeObjectURL(url)}};

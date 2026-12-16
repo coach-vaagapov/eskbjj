@@ -433,6 +433,7 @@ ${bCard(coachF())}
 <div class="card"><h2>${t('export_t')}</h2><div class="mu">${t('export_note')}</div><div class="f"><button class="g" data-act="exp">${t('export_b')}</button></div>
 <div class="mu" style="margin-top:12px">${t('import_note')}</div><div class="f"><button class="g" data-act="imp">${t('import_b')}</button><input type="file" id="impf" accept=".json,application/json" class="vh"></div></div>
 <div class="card"><div class="row"><div class="sp mu">${esc(t('signed_as',ME?ME.email:''))}</div><button class="g" data-act="a_out">${t('logout')}</button></div></div>
+${contactCard()}
 ${srcCard()}`}
 
 /* ---------- профиль ученика ---------- */

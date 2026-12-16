@@ -390,3 +390,5 @@ tr:{bc_t:'Herkese mesaj',bc_hint:'Tüm sporculara tek mesaj',bc_note:'Tüm sporc
  bc_ph:'Tüm sporculara mesaj',bc_send:'Herkese gönder',bc_wait:'Çevriliyor ve gönderiliyor…',bc_sent:'Tüm sporculara gönderildi.',bc_tr_fail:l=>'Gönderildi. '+l+' çevirisi yapılamadı, orada orijinal metin görünecek.',
  bc_read:(r,n)=>r+'/'+n+' okudu',bc_no_tr:'çeviri yok, orijinal metin görünecek',bc_empty:'Henüz herkese mesaj yok.',bc_orig:'Antrenörün dilindeki metin.',bc_del:'Mesajı sil',bc_del2:'Herkesten silinsin mi? Tekrar dokunun',bc_deleted:'Mesaj silindi.'}};
 for(const l in DX15)Object.assign(D[l],DX15[l]);
+const DX16={ru:{sub_h:'Бразильское джиу-джитсу',ct_t:'Контакты'},en:{sub_h:'Brazilian Jiu-Jitsu',ct_t:'Contacts'},tr:{sub_h:'Brezilya Jiu-Jitsu',ct_t:'İletişim'}};
+for(const l in DX16)Object.assign(D[l],DX16[l]);
