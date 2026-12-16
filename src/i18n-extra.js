@@ -307,3 +307,7 @@ tr:{rec_l:'galibiyet-mağlubiyet-beraberlik',rec_s:r=>'Seri '+r,draw:'Beraberlik
  chat_del:'Sohbeti sil',chat_del2:'Tüm yazışma silinsin mi? Tekrar dokunun',chat_deleted:n=>'Sohbet silindi. Mesaj: '+n+'.'}};
 for(const l in DX8)Object.assign(D[l],DX8[l]);
 D.ru.rules=D.ru.rules.concat(['Ничья: каждому 2 очка.']);D.en.rules=D.en.rules.concat(['Draw: 2 points to each.']);D.tr.rules=D.tr.rules.concat(['Beraberlik: her birine 2 puan.']);
+const DX9={ru:{in_wait:'Вызовы между учениками',wait_line:(a,b)=>a+' вызвал '+b,wait_st:n=>'ждёт ответа: '+n,ch_cancel_c:'Отменить вызов',ch_ok_l:'Подтверждённые'},
+en:{in_wait:'Challenges between students',wait_line:(a,b)=>a+' challenged '+b,wait_st:n=>'waiting for '+n,ch_cancel_c:'Cancel challenge',ch_ok_l:'Confirmed'},
+tr:{in_wait:'Öğrenciler arası meydan okumalar',wait_line:(a,b)=>a+', '+b+' adlı sporcuya meydan okudu',wait_st:n=>'yanıt bekleniyor: '+n,ch_cancel_c:'Meydan okumayı iptal et',ch_ok_l:'Onaylananlar'}};
+for(const l in DX9)Object.assign(D[l],DX9[l]);
