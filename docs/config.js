@@ -1,6 +1,8 @@
 // Настройки подключения. firebase — блок firebaseConfig из консоли Firebase, coachEmail — почта тренера.
 self.ESK={
   coachEmail:'hamzvu16@icloud.com',
+  // адрес отправщика уведомлений (Cloudflare Worker, папка push/)
+  pushUrl:'https://eskbjj-push.hamzvu16.workers.dev',
   firebase:{
     apiKey:'AIzaSyCeZwHpgpmLDWsNtra_xbKcRFZCxSrAAYs',
     authDomain:'eskbjj.firebaseapp.com',
