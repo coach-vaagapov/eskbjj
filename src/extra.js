@@ -330,11 +330,20 @@ function chCard(){const L=chList().filter(c=>c.st==='approved');if(!L.length)ret
 
 /* ---------- перенос данных ---------- */
 async function saveFile(blob,name){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'ok'}catch(e){return 'fail'}}
+/* разовое чтение всей коллекции прямо из базы (не из памяти браузера, там могут быть не все месяцы) */
+const readOnce=(col,wh)=>BK.getCol(col,wh||null);
+let EXPORTING=false;
+/* выгрузка: посещения и причины пропусков берутся из базы за всё время, а не только за загруженные месяцы */
 async function exportAll(){
-  try{const ph={};S.st.forEach(s=>{if(PH[s.id])ph[s.id]=PH[s.id].d});
-    const data={app:'eskbjj-journal',v:2,at:new Date().toISOString(),S:clean(S),PH:ph};
+  if(EXPORTING)return;EXPORTING=true;toast(t('export_wait'));
+  try{const [AT,AN]=await Promise.all([readOnce('att'),readOnce('attNote')]);
+    const out=clean(S),by={};out.st.forEach(s=>{by[s.id]={}});
+    Object.entries(AT).forEach(([k,a])=>{if(!a||!a.d||!by[a.pid])return;const n=AN[k];by[a.pid][a.d]={id:k,d:a.d,s:a.s?1:0,t:a.t||'',st:a.st||'ok',by:a.by||'coach',r:n?n.r||'':''}});
+    out.st.forEach(s=>{(s.att||[]).forEach(a=>{if(a&&a.d)by[s.id][a.d]=a});s.att=Object.values(by[s.id]).sort((x,y)=>x.d.localeCompare(y.d))});
+    const ph={};S.st.forEach(s=>{if(PH[s.id])ph[s.id]=PH[s.id].d});
+    const data={app:'eskbjj-journal',v:2,at:new Date().toISOString(),S:out,PH:ph};
     const r=await saveFile(new Blob([JSON.stringify(data)],{type:'application/json'}),'ESKBJJ data '+fmt4(today())+'.json');
-    toast(t(r==='ok'?'export_ok':'export_fail'))}catch(e){toast(t('export_fail'))}}
+    toast(t(r==='ok'?'export_ok':'export_fail'))}catch(e){console.error(e);toast(t(navigator.onLine===false||/unavailable|offline|network/i.test(String(e&&(e.code||e.message)))?'export_net':'export_fail'))}finally{EXPORTING=false}}
 async function importData(file){
   let j;try{j=JSON.parse(await file.text())}catch(e){toast(t('import_bad'));return}
   if(!j||j.app!=='eskbjj-journal'||!j.S||!Array.isArray(j.S.st)){toast(t('import_bad'));return}
