@@ -144,6 +144,12 @@ service cloud.firestore {
       allow delete: if isCoach();
     }
 
+    // Рассылка тренера всем спортсменам (текст на трёх языках)
+    match /bcast/{id} {
+      allow read: if approved();
+      allow write: if isCoach();
+    }
+
     // Вызовы на схватку: соперник принимает, тренер подтверждает
     match /challenges/{id} {
       allow read: if approved();

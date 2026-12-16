@@ -36,17 +36,17 @@ function startCoach(){
   ['people','private','photos','results','stats','users','challenges'].forEach(c=>subC(c==='challenges'?'chal':c,c));
   subC('pend','att',[['st','==','pending']]);subC('reqs','reqs');subC('payreq','payreq');
   subD('fights','fights/state');subD('gym','coach/gym');subD('roster','roster/main');
-  subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);subC('chat','chat');
+  subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);subC('chat','chat');subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);
   ensureAtt();
 }
 function startStudentData(){
   ['people','photos','results','stats'].forEach(c=>subC(c,c));subC('chal','challenges');
   subD('fights','fights/state');subD('priv','private/'+MYPID);subD('req','reqs/'+MYPID);
   subC('myatt','att',[['pid','==',MYPID]]);subC('mynote','attNote',[['pid','==',MYPID]]);
-  subC('msgs','msgs',[['pid','==',MYPID]]);subD('chatme','chat/'+MYPID);subC('myplan','plan',[['pid','==',MYPID]]);subD('payreq','payreq/'+MYPID);
+  subC('msgs','msgs',[['pid','==',MYPID]]);subD('chatme','chat/'+MYPID);subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);subC('myplan','plan',[['pid','==',MYPID]]);subD('payreq','payreq/'+MYPID);
 }
-const COACH_NEED=['people','private','photos','results','stats','users','chal','pend','fights','gym','roster','att','attNote','msgs','reqs','chat','payreq'];
-const STU_NEED=['people','photos','results','stats','chal','fights','priv','myatt','mynote','msgs','req','chatme','myplan','payreq'];
+const COACH_NEED=['people','private','photos','results','stats','users','chal','pend','fights','gym','roster','att','attNote','msgs','reqs','chat','payreq','bcast'];
+const STU_NEED=['people','photos','results','stats','chal','fights','priv','myatt','mynote','msgs','req','chatme','myplan','payreq','bcast'];
 /* у индивидуальных тренер держит загруженными все отметки: по ним считается остаток пакета */
 function ensureInd(){if(ROLE!=='coach')return;const P=DOCS.people||{},want=Object.keys(P).filter(id=>id!=='coach'&&P[id]&&P[id].prog==='ind');
   want.forEach(id=>{if(IAU[id])return;IAU[id]=BK.subCol('att',[['pid','==',id]],o=>{DOCS['ia_'+id]=o;soon()},e=>console.error(e))});
@@ -367,16 +367,16 @@ const seenDKey=()=>'eskseend_'+(ME?ME.uid:'');
 const seenWKey=()=>'eskseenw_'+(ME?ME.uid:'');
 const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.from))+'</b>','<b>'+esc(pname(c.to))+'</b>')}<div class="mu">${t('wait_st',esc(pname(c.to)))} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(c.d||today())}</div></div><div class="f"><button class="g" data-act="ch_set" data-id="${esc(c.id)}" data-v="rejected">${t('ch_cancel_c')}</button></div></div>`;
 function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.poll||e.due||e.at>seen).length}return 0}
-function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=readAt(MYPID);return Object.values(DOCS.msgs||{}).filter(m=>m.from==='c'&&m.at>r).length}
+function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=readAt(MYPID);return Object.values(DOCS.msgs||{}).filter(m=>m.from==='c'&&m.at>r).length+bcList().filter(b=>b.at>r).length}
 function vInbox(){
-  if(chatPid)return vChat(chatPid);
+  if(chatPid)return chatPid===BC_ID?vBcast():vChat(chatPid);
   const I=coachInbox(),nm=id=>esc(pname(id)),notes=DOCS.attNote||{},TH=chatThreads();
   if(I.newW||I.newD)setTimeout(()=>{if(page==='inbox'&&!chatPid&&!document.hidden){lsSet(seenWKey(),String(Date.now()));lsSet(seenDKey(),String(Date.now()));render()}},1500);
   const PS=pollSummary();
   return `<h1>${t('inbox_t')}</h1>
 ${PS}
 ${I.n||I.waitc.length||I.wds.length||PS?'':`<div class="card"><p class="mu" style="margin:0">${t('inbox_empty')}</p></div>`}
-${TH.length?`<div class="card"><h2>${t('in_chats')}</h2>${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${isTyping(x.pid)?`<span class="typl">${t('typing')}</span>`:esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`:''}
+${`<div class="card"><h2>${t('in_chats')}</h2>${bcRow()}${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${isTyping(x.pid)?`<span class="typl">${t('typing')}</span>`:esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`}
 ${I.marks.length?`<div class="card"><h2>${t('in_marks')}</h2>${I.marks.map(a=>{const n=notes[a.id];return `<div class="li itm"><div><b>${nm(a.pid)}</b> · ${fmt(a.d)}<div class="mu">${t(a.s?'mark_was':'mark_wasnt')}${a.t?' · '+(a.t==='gi'?'Gi':'No-Gi'):''}${n&&n.r?' · '+esc(n.r):''}</div></div><div class="f"><button class="p" data-act="apr" data-id="${a.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${a.id}" data-v="rejected">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
 ${I.joins.length?`<div class="card"><h2>${t('in_joins')}</h2>${I.joins.map(u=>`<div class="li itm"><div><b>${esc(((u.first||'')+' '+(u.last||'')).trim())}</b><div class="mu">${esc(t('join_line',u.w,u.age,beltN(u.belt),t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc((u.un?'@'+u.un+' · ':'')+(u.email||''))}</div></div>
 <div class="f">${u.prog==='ind'?'':`<select id="jg_${esc(u.uid)}" style="flex:1 1 100%"><option value="">${t('join_g')}</option>${gOpts('')}</select>`}<button class="p" data-act="join_ok" data-id="${esc(u.uid)}">${t('join_add')}</button><button class="g" data-act="join_no" data-id="${esc(u.uid)}">${t('reject')}</button></div></div>`).join('')}</div>`:''}
@@ -522,10 +522,11 @@ const chatDoc=pid=>(ROLE==='coach'?(DOCS.chat||{})[pid]:DOCS.chatme)||{};
 const ME_K=()=>ROLE==='coach'?'c':'s',OT_K=()=>ROLE==='coach'?'s':'c';
 const readAt=pid=>Math.max(+lsGet(readKey(pid))||0,+chatDoc(pid)[ME_K()+'Read']||0);
 const PEND=new Set(),SENT_M={};let TYP={},typT=0,lastTypW=0,chatDelAsk='';
-function chatW(pid,o){if(!pid||!BK)return;BK.batch([['merge','chat/'+pid,o]]).catch(e=>console.error(e))}
+function chatW(pid,o){if(!pid||pid===BC_ID||!BK)return;BK.batch([['merge','chat/'+pid,o]]).catch(e=>console.error(e))}
 /* приложение получило сообщения — отмечаем «доставлено» */
 function chatMarks(){if(!READY||!BK)return;const me=ME_K(),ot=OT_K(),mx={};
   Object.values(DOCS.msgs||{}).forEach(m=>{if(m.from===ot&&m.pid)mx[m.pid]=Math.max(mx[m.pid]||0,m.at||0)});
+  if(ROLE==='student'&&MYPID){const bm=bcList().reduce((a,b)=>Math.max(a,b.at||0),0);if(bm)mx[MYPID]=Math.max(mx[MYPID]||0,bm)}
   Object.keys(mx).forEach(pid=>{if(ROLE==='student'&&pid!==MYPID)return;const k='d'+pid;if(mx[pid]>(+chatDoc(pid)[me+'Del']||0)&&mx[pid]>(SENT_M[k]||0)){SENT_M[k]=mx[pid];chatW(pid,{[me+'Del']:mx[pid]})}});
   /* «печатает»: время берём своё, по моменту, когда пришло изменение, чтобы не зависеть от часов на чужом телефоне */
   const pids=ROLE==='coach'?Object.keys(DOCS.chat||{}):(MYPID?[MYPID]:[]),now=Date.now();let next=0;
@@ -539,13 +540,13 @@ function tickOf(id,m){const cd=chatDoc(m.pid),ot=OT_K();
   return `<svg class="tk${rd?' rd':''}" viewBox="0 0 20 14" role="img" aria-label="${esc(lb)}"><title>${esc(lb)}</title>${dl?'<path d="M1.5 7.2l3.6 3.6L12.6 3.2"/><path d="M8.6 9.8l1 1L18.2 3.2"/>':'<path d="M5 7.2l3.6 3.6L16 3.2"/>'}</svg>`}
 function chatThreads(){const by={};Object.values(DOCS.msgs||{}).forEach(m=>{(by[m.pid]=by[m.pid]||[]).push(m)});
   return Object.keys(by).map(pid=>{const L=by[pid].sort((a,b)=>a.at-b.at),r=readAt(pid);return{pid,last:L[L.length-1],unread:L.filter(m=>m.from==='s'&&m.at>r).length}}).sort((a,b)=>b.last.at-a.last.at)}
-function markChatRead(){const pid=ROLE==='coach'?chatPid:MYPID;if(!pid||document.hidden)return;const other=OT_K(),me=ME_K();
-  const mx=Object.values(DOCS.msgs||{}).filter(m=>m.pid===pid&&m.from===other).reduce((a,m)=>Math.max(a,m.at||0),0);if(mx>(+lsGet(readKey(pid))||0))lsSet(readKey(pid),String(mx));
+function markChatRead(){const pid=ROLE==='coach'?chatPid:MYPID;if(!pid||pid===BC_ID||document.hidden)return;const other=OT_K(),me=ME_K();
+  let mx=Object.values(DOCS.msgs||{}).filter(m=>m.pid===pid&&m.from===other).reduce((a,m)=>Math.max(a,m.at||0),0);if(ROLE==='student')mx=bcList().reduce((a,b)=>Math.max(a,b.at||0),mx);if(mx>(+lsGet(readKey(pid))||0))lsSet(readKey(pid),String(mx));
   const k='r'+pid;if(mx>(+chatDoc(pid)[me+'Read']||0)&&mx>(SENT_M[k]||0)){SENT_M[k]=mx;const o={[me+'Read']:mx};if(mx>(+chatDoc(pid)[me+'Del']||0))o[me+'Del']=mx;chatW(pid,o)}}
 function vChat(pid){
-  const coach=ROLE==='coach',M=Object.entries(DOCS.msgs||{}).filter(([,m])=>m.pid===pid).sort((a,b)=>a[1].at-b[1].at),mine=m=>coach?m.from==='c':m.from==='s',ty=isTyping(pid);
+  const coach=ROLE==='coach',M=Object.entries(DOCS.msgs||{}).filter(([,m])=>m.pid===pid).concat(coach?[]:bcList().map(b=>[b.id,Object.assign({bc:1},b)])).sort((a,b)=>a[1].at-b[1].at),mine=m=>coach?m.from==='c':m.from==='s',ty=isTyping(pid);
   return `${coach?`<div class="row"><button class="g" data-act="chat_back">${t('back')}</button><div class="sp" style="margin-left:6px"><b>${esc(t('chat_with',pname(pid)))}</b>${ty?`<div class="typl">${t('typing')}</div>`:''}</div></div>${M.length?`<p style="text-align:right;margin:6px 0 0"><button class="dl" data-act="chat_del">${chatDelAsk===pid?t('chat_del2'):t('chat_del')}</button></p>`:''}`:`<h1>${t('chat_coach_t')}</h1><p class="mu" style="margin:0 0 6px">${ty?`<span class="typl">${t('coach_typing')}</span>`:t('chat_note')}</p>`}
-<div class="card chat" id="chatbox" data-n="${M.length}">${M.length?M.map(([id,m])=>`<div class="msg ${mine(m)?'me':''}"><div class="bb">${esc(m.tx)}</div><div class="tm">${m.at?new Date(m.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}${mine(m)?tickOf(id,m):''}</div></div>`).join(''):(ty?'':`<p class="mu" style="margin:0">${t(coach?'chat_empty_c':'chat_empty')}</p>`)}${ty?`<div class="msg typ" aria-label="${esc(t('typing'))}"><div class="bb"><span class="dots"><i></i><i></i><i></i></span></div></div>`:''}</div>
+<div class="card chat" id="chatbox" data-n="${M.length}">${M.length?M.map(([id,m])=>m.bc?bcBubble(m):`<div class="msg ${mine(m)?'me':''}"><div class="bb">${esc(m.tx)}</div><div class="tm">${m.at?new Date(m.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}${mine(m)?tickOf(id,m):''}</div></div>`).join(''):(ty?'':`<p class="mu" style="margin:0">${t(coach?'chat_empty_c':'chat_empty')}</p>`)}${ty?`<div class="msg typ" aria-label="${esc(t('typing'))}"><div class="bb"><span class="dots"><i></i><i></i><i></i></span></div></div>`:''}</div>
 <div class="chatin"><textarea id="msg" rows="2" maxlength="2000" placeholder="${esc(t('msg_ph'))}"></textarea><button class="p" data-act="send">${t('send')}</button></div>`}
 /* настройки ученика */
 function achEdit(o){const a=o.ach||[];
@@ -625,6 +626,12 @@ Object.assign(A,{
     BK.batch([['set','users/'+id,Object.assign({},u,{st:'ok',pid,at:Date.now()})]]).then(()=>toast(t('join_done',s.name)),bad);return 0},
   join_no:b=>{const id=b.dataset.id,u=(DOCS.users||{})[id];if(!u)return 0;BK.batch([['set','users/'+id,Object.assign({},u,{st:'rejected',at:Date.now()})]]).catch(bad);return 0},
   duelq:()=>{duelQ=!duelQ},
+  bsend:()=>{const el=$('#bmsg');if(!el||BSENDING||ROLE!=='coach')return 0;const tx=el.value.trim().slice(0,2000);if(!tx)return 0;el.value='';BSENDING=true;
+    (async()=>{const src=LG||'ru',T={[src]:tx},fail=[];render();
+      for(const l of ['ru','en','tr']){if(l===src)continue;try{T[l]=await trText(tx,src,l)}catch(e){console.warn('translate',l,e);fail.push(l.toUpperCase())}}
+      try{await BK.batch([['set','bcast/'+Date.now().toString(36)+uid(),{tx:T,src,at:Date.now()}]]);toast(fail.length?t('bc_tr_fail',fail.join(', ')):t('bc_sent'))}
+      catch(e){const c=$('#bmsg');if(c&&!c.value)c.value=tx;bad(e)}finally{BSENDING=false;render()}})();return 0},
+  bdel:b=>{const id=b.dataset.id;if(bcDelAsk!==id){bcDelAsk=id;return}bcDelAsk='';BK.batch([['del','bcast/'+id]]).then(()=>toast(t('bc_deleted')),bad);return 0},
   wd_open:b=>{wdOpen=b.dataset.id||''},
   c_wd:b=>{const id=b.dataset.id,c=(DOCS.chal||{})[id],r=val('wd_r').slice(0,300);if(!c||!['accepted','approved'].includes(c.st))return 0;
     BK.update('challenges/'+id,{st:'withdrawn',by:MYPID,why:r,at:Date.now()}).then(()=>{wdOpen='';toast(t('wd_done',WD_PEN));render()},bad);return 0},
@@ -650,7 +657,32 @@ document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='msg')re
   if(has&&now-lastTypW>2500){lastTypW=now;chatW(pid,{[ME_K()+'T']:now})}else if(!has&&lastTypW){lastTypW=0;chatW(pid,{[ME_K()+'T']:0})}});
 document.addEventListener('focusout',e=>{if(!e.target||e.target.id!=='msg'||!lastTypW)return;const pid=chatPidNow();setTimeout(()=>{const a=document.activeElement;if(a&&a.id==='msg'||!lastTypW)return;lastTypW=0;chatW(pid,{[ME_K()+'T']:0})},400)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&READY)render()});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='bmsg'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();A.bsend()}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='msg'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();A.send()}});
+/* ---------- рассылка: одно сообщение тренера всем, каждый видит на языке своего сайта ---------- */
+const BC_ID='__all';let BSENDING=false,bcDelAsk='';
+const MEGA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>';
+const bcList=()=>Object.entries(DOCS.bcast||{}).map(([id,b])=>Object.assign({id},b)).filter(b=>b&&b.tx).sort((a,b)=>a.at-b.at);
+const bcText=(b,l)=>{const T=b.tx||{};return T[l||LG||'ru']||T[b.src]||Object.values(T)[0]||''};
+const bcTime=at=>at?new Date(at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const bcBubble=b=>`<div class="msg bc"><div class="bb"><div class="bch">${MEGA}<span>${t('bc_lbl')}</span></div>${esc(bcText(b))}${b.tx&&!b.tx[LG]?`<div class="mu" style="font-size:12px;margin-top:4px">${t('bc_orig')}</div>`:''}</div><div class="tm">${bcTime(b.at)}</div></div>`;
+function bcRow(){const L=bcList(),last=L[L.length-1];return `<div class="si" data-act="chat_open" data-id="${BC_ID}"><span class="av bcav" style="width:36px;height:36px">${MEGA}</span><div class="sp"><b>${t('bc_t')}</b><div class="mu">${last?esc(String(bcText(last)).slice(0,60)):t('bc_hint')}</div></div></div>`}
+function vBcast(){const L=bcList(),linked=S.st.filter(s=>s.uid),n=linked.length;
+  const rd=b=>linked.filter(s=>(+((DOCS.chat||{})[s.id]||{}).sRead||0)>=b.at).length;
+  return `<div class="row"><button class="g" data-act="chat_back">${t('back')}</button><div class="sp" style="margin-left:6px"><b>${t('bc_t')}</b><div class="mu" style="font-size:13px">${t('bc_note')}</div></div></div>
+<div class="card chat" id="chatbox" data-n="${L.length}">${L.length?L.map(b=>`<div class="msg me"><div class="bb">${esc(bcText(b,b.src))}</div><div class="tm">${bcTime(b.at)} · ${t('bc_read',rd(b),n)}</div>
+${['ru','en','tr'].filter(l=>l!==b.src).map(l=>`<div class="bctr"><b>${l.toUpperCase()}</b> ${b.tx[l]?esc(b.tx[l]):`<i>${t('bc_no_tr')}</i>`}</div>`).join('')}
+<div class="bctr"><button class="lnk2" data-act="bdel" data-id="${esc(b.id)}">${bcDelAsk===b.id?t('bc_del2'):t('bc_del')}</button></div></div>`).join(''):`<p class="mu" style="margin:0">${t('bc_empty')}</p>`}</div>
+${BSENDING?`<p class="mu" style="margin:6px 0 0">${t('bc_wait')}</p>`:''}
+<div class="chatin"><textarea id="bmsg" rows="2" maxlength="2000" placeholder="${esc(t('bc_ph'))}"></textarea><button class="p" data-act="bsend" ${BSENDING?'disabled':''}>${t('bc_send')}</button></div>`}
+/* перевод через бесплатный сервис MyMemory (до 500 символов за запрос, поэтому длинный текст режем по предложениям) */
+function trChunks(s){const out=[];s.split('\n').forEach((p,pi)=>{if(pi)out.push({nl:1});if(!p.trim())return;let cur='';const push=()=>{if(cur.trim())out.push({t:cur.trim()});cur=''};
+  (p.match(/[^.!?…]+[.!?…]*\s*/g)||[p]).forEach(x=>{while(x.length>450){push();out.push({t:x.slice(0,450)});x=x.slice(450)}if((cur+x).length>450)push();cur+=x});push()});return out}
+const unEnt=x=>{const d=document.createElement('textarea');d.innerHTML=x;return d.value};
+async function trText(s,from,to){let res='';for(const c of trChunks(s)){if(c.nl){res+='\n';continue}
+  const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(c.t)+'&langpair='+from+'|'+to),j=await r.json(),x=j&&j.responseData&&j.responseData.translatedText;
+  if(!r.ok||+j.responseStatus!==200||!x||/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(x))throw new Error('translate failed');res+=(res&&!res.endsWith('\n')?' ':'')+unEnt(x)}
+  return res}
 /* в 9:00 опрос появляется сам, даже если приложение уже открыто */
 let pollWas=new Date().getHours()>=POLL_H;
 setInterval(()=>{const o=new Date().getHours()>=POLL_H;if(o!==pollWas){pollWas=o;if(READY)render()}},60000);

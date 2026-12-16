@@ -379,3 +379,14 @@ tr:{wd_warn:(p,b)=>'Vazgeçersen maç sıralamasında '+p+' puan kaybedersin, ra
  ns_t:'Gelmedi',ns_b:n=>'Gelmedi: '+n,ns_line:(w,p,l,q)=>'Gelmedi: '+l+' gelmedi ve maçı iptal etmedi. '+w+' +'+p+' (galibiyet), '+l+' −'+q+'.',ns_undo:'Geri almak için aynı düğmeye tekrar dokun.',ml_ns:'rakip gelmedi'}};
 for(const l in DX14)Object.assign(D[l],DX14[l]);
 D.ru.rules=D.ru.rules.concat(['Не пришёл на договорённую схватку и не отменил её: −4 очка. Сопернику засчитывается победа и +2.']);D.en.rules=D.en.rules.concat(['Did not come to an agreed fight and did not cancel: −4 points. The opponent gets a win and +2.']);D.tr.rules=D.tr.rules.concat(['Anlaşılan maça gelmedi ve iptal etmedi: −4 puan. Rakibe galibiyet ve +2.']);
+const DX15={
+ru:{bc_t:'Рассылка всем',bc_hint:'Одно сообщение для всех спортсменов',bc_note:'Получат все спортсмены, каждый на языке своего сайта. Перевод делается сам.',bc_lbl:'Рассылка для всех спортсменов',
+ bc_ph:'Сообщение всем спортсменам',bc_send:'Отправить всем',bc_wait:'Перевожу и отправляю…',bc_sent:'Рассылка отправлена всем спортсменам.',bc_tr_fail:l=>'Отправлено. Перевод на '+l+' не получился, там будет исходный текст.',
+ bc_read:(r,n)=>'прочитали '+r+' из '+n,bc_no_tr:'перевода нет, увидят исходный текст',bc_empty:'Рассылок пока не было.',bc_orig:'Текст на языке тренера.',bc_del:'Удалить рассылку',bc_del2:'Точно удалить у всех? Нажмите ещё раз',bc_deleted:'Рассылка удалена.'},
+en:{bc_t:'Message to everyone',bc_hint:'One message for all athletes',bc_note:'All athletes receive it, each in the language of their site. Translation is automatic.',bc_lbl:'Message to all athletes',
+ bc_ph:'Message to all athletes',bc_send:'Send to all',bc_wait:'Translating and sending…',bc_sent:'Sent to all athletes.',bc_tr_fail:l=>'Sent. Translation to '+l+' failed, the original text will be shown there.',
+ bc_read:(r,n)=>'read by '+r+' of '+n,bc_no_tr:'no translation, the original text will be shown',bc_empty:'No messages to everyone yet.',bc_orig:'Text in the coach’s language.',bc_del:'Delete message',bc_del2:'Delete for everyone? Tap again',bc_deleted:'Message deleted.'},
+tr:{bc_t:'Herkese mesaj',bc_hint:'Tüm sporculara tek mesaj',bc_note:'Tüm sporcular alır, her biri kendi sitesinin dilinde. Çeviri otomatik.',bc_lbl:'Tüm sporculara mesaj',
+ bc_ph:'Tüm sporculara mesaj',bc_send:'Herkese gönder',bc_wait:'Çevriliyor ve gönderiliyor…',bc_sent:'Tüm sporculara gönderildi.',bc_tr_fail:l=>'Gönderildi. '+l+' çevirisi yapılamadı, orada orijinal metin görünecek.',
+ bc_read:(r,n)=>r+'/'+n+' okudu',bc_no_tr:'çeviri yok, orijinal metin görünecek',bc_empty:'Henüz herkese mesaj yok.',bc_orig:'Antrenörün dilindeki metin.',bc_del:'Mesajı sil',bc_del2:'Herkesten silinsin mi? Tekrar dokunun',bc_deleted:'Mesaj silindi.'}};
+for(const l in DX15)Object.assign(D[l],DX15[l]);

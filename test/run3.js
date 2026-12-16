@@ -56,7 +56,7 @@ await sOut();
 // --- тренер
 await login('coach@test.dev','secret1');t=await txt();ok(/Входящие\s*1/.test(t),'coach badge for unread chat');
 await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.toLowerCase().includes('сообщения')&&t.includes('новых: 1'),'chats list');
-await pg.click('.card:has-text("Завтра не смогу") [data-act=chat_open]');await W();
+await pg.click('[data-act=chat_open][data-id=a]');await W();
 t=await txt();ok(t.includes('Чат: Али Алиев')&&t.includes('Завтра не смогу'),'coach chat view');
 await pg.fill('#msg','Хорошо, выздоравливай.');await pg.click('[data-act=send]');await W(500);
 await pg.screenshot({path:'test/u_chat_coach.png',fullPage:true});
