@@ -12,7 +12,7 @@ const pj=(s,d)=>{try{return s?JSON.parse(s):d}catch(e){return d}};
 const TABS_C=['st','fight','coach','inbox'];
 const TABS_I=['me','chat','inbox'];
 const curTabs=()=>ROLE==='coach'?TABS_C:(isInd(meS())?TABS_I:TABS_S);
-let IAU={},indOpen=false,pickProg='',regProg='grp';
+let IAU={},indOpen=false,pickProg='',regProg='grp',joinProg='',JF={},duelQ=false;
 
 /* ---------- подписки на данные ---------- */
 let rq=0;function soon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;onData()})}
@@ -64,7 +64,7 @@ function buildCoach(){
   Object.keys(IAU).forEach(id=>Object.assign(AT,clean(DOCS['ia_'+id]||{})));Object.assign(AT,clean(DOCS.att||{}));
   const st=[];
   Object.keys(P).forEach(id=>{if(id==='coach')return;const p=P[id],r=R[id]||{};
-    st.push({id,name:p.name||'',belt:p.belt||'',w:p.w===undefined?'':p.w,ach:p.ach||[],ph:p.ph||0,uid:p.uid||null,un:p.un||'',prog:p.prog==='ind'?'ind':'grp',ps:r.ps||'',g:r.g||'o',pays:r.pays||[],att:[],_p:p,_r:r})});
+    st.push({id,name:p.name||'',belt:p.belt||'',w:p.w===undefined?'':p.w,ach:p.ach||[],ph:p.ph||0,uid:p.uid||null,un:p.un||'',prog:p.prog==='ind'?'ind':'grp',ps:r.ps||'',age:r.age||'',g:r.g||'o',pays:r.pays||[],att:[],_p:p,_r:r})});
   const by={};st.forEach(s=>{by[s.id]=s});
   Object.keys(AT).forEach(k=>{const a=AT[k],s=by[a.pid];if(!s)return;const n=AN[k];
     s.att.push({id:k,d:a.d,s:a.s?1:0,t:a.t||'',st:a.st||'ok',by:a.by||'coach',r:n?n.r||'':'',_a:a})});
@@ -97,7 +97,7 @@ function wantCoach(all){
   const W={},inR=d=>all||(ATTR&&d.slice(0,7)>=ATTR.from&&d.slice(0,7)<=ATTR.to),months=new Set();
   S.st.forEach(s=>{
     W['people/'+s.id]=Object.assign({},s._p||{},{name:s.name,belt:s.belt||'',w:s.w===undefined?'':s.w,ach:s.ach||[],ph:s.ph||0,uid:s.uid||null,un:s.un||''},isInd(s)?{prog:'ind'}:(s._p&&s._p.prog?{prog:'grp'}:{}));
-    W['private/'+s.id]=Object.assign({},s._r||{},{g:s.g||'o',pays:s.pays||[]},s.ps?{ps:s.ps}:{});
+    W['private/'+s.id]=Object.assign({},s._r||{},{g:s.g||'o',pays:s.pays||[]},s.ps?{ps:s.ps}:{},(s.age||(s._r&&s._r.age))?{age:s.age||''}:{});
     (s.att||[]).forEach(a=>{if(!a.d||!inR(a.d))return;const k=s.id+'_'+a.d;months.add(a.d.slice(0,7));
       const o=Object.assign({},a._a||{},{pid:s.id,d:a.d,s:a.s?1:0,t:a.t||'',st:a.st||'ok',by:a.by||'coach'});if(a.ct)o.ct=a.ct;W['att/'+k]=o;
       if(a.r)W['attNote/'+k]={pid:s.id,d:a.d,r:a.r}});
@@ -168,7 +168,18 @@ ${UDOC?'':`<div class="f"><label class="lb">${t('first')}<input id="a_f"></label
 ${L.length>8?`<input class="q" id="q" placeholder="${esc(t('search'))}" style="margin-top:10px">`:''}
 <div style="margin-top:8px">${L.length?L.map(x=>`<div class="si" data-act="a_sel" data-id="${esc(x.id)}" data-n="${esc(String(x.name).toLowerCase())}"><span class="rk ${pickSel===x.id?'r1':''}">${pickSel===x.id?'+':''}</span><div class="sp"><b>${esc(x.name)}</b></div></div>`).join(''):`<p class="mu">${t(pp==='ind'?'pick_empty_ind':'pick_empty')}</p>`}</div>
 <div class="f"><button class="p wb" data-act="a_pick" ${pickSel?'':'disabled'}>${t('pick_b')}</button></div>
+<div class="jn"><div class="mu">${t('join_hint')}</div><div class="f"><button class="g wb" data-act="a_join">${t('join_open')}</button></div></div>
 <button class="lnk" data-act="a_out">${t('logout')}</button>`)}
+  if(AUTHV==='join'){const u=UDOC||{},v=(k,d)=>esc(JF[k]!==undefined?JF[k]:(d===undefined||d===null?'':d)),bl=JF.b||u.belt||'Белый';
+    return wrap(`<h1>${t('join_t')}</h1><p class="mu">${t('join_note')}</p>
+<div class="f"><label class="lb">${t('first')}<input id="j_f" autocomplete="given-name" value="${v('f',u.first)}"></label><label class="lb">${t('last')}<input id="j_l" autocomplete="family-name" value="${v('l',u.last)}"></label></div>
+<div class="f"><label class="lb">${t('weight')}<input type="number" id="j_w" step="any" inputmode="decimal" value="${v('w',u.w)}"></label><label class="lb">${t('age')}<input type="number" id="j_a" inputmode="numeric" value="${v('a',u.age)}"></label></div>
+<label class="lb" style="margin-top:10px">${t('belt_l')}<select id="j_b">${BELTS.map(x=>`<option value="${x}" ${x===bl?'selected':''}>${beltN(x)}</option>`).join('')}</select></label>
+<div class="lb" style="margin-top:12px">${t('reg_prog')}</div>${progRadio('j_prog')}
+<div class="f"><button class="p wb" data-act="a_jsend" ${authBusy?'disabled':''}>${t('join_send')}</button></div>
+<button class="lnk" data-act="a_repick">${t('back_list')}</button>`)}
+  if(AUTHV==='wait'&&UDOC&&UDOC.st==='join')return wrap(`<h1>${t('join_wait_t')}</h1><p class="mu">${esc(t('join_wait',((UDOC.first||'')+' '+(UDOC.last||'')).trim()))}</p>
+<div class="f"><button class="g wb" data-act="a_join">${t('join_edit')}</button><button class="g wb" data-act="a_out">${t('logout')}</button></div>`);
   if(AUTHV==='wait'){const L=(DOCS.roster&&DOCS.roster.list)||[],p=L.find(x=>x.id===(UDOC&&UDOC.pid));
     return wrap(`<h1>${t('wait_t')}</h1><p class="mu">${esc(t('wait_note',p?p.name:'—'))}</p>
 <div class="f"><button class="g wb" data-act="a_repick">${t('change_pick')}</button><button class="g wb" data-act="a_out">${t('logout')}</button></div>`)}
@@ -193,11 +204,19 @@ const AX={
     if(!UDOC){const f=val('a_f'),l=val('a_l'),u=val('a_u').replace(/^@/,'');if(!f||!l||!u){authMsg=[t('e_fill')];return}Object.assign(d,{first:f,last:l,un:u,email:ME.email})}
     else Object.assign(d,{first:UDOC.first||'',last:UDOC.last||'',un:UDOC.un||'',email:UDOC.email||ME.email});
     authDo(()=>BK.batch([['set','users/'+ME.uid,d]]));return 0},
-  a_repick:()=>{AUTHV='pick';pickSel=''}
+  a_repick:()=>{AUTHV='pick';pickSel='';authMsg=''},
+  a_join:()=>{AUTHV='join';authMsg='';JF={};joinProg=(UDOC&&UDOC.prog)||pickProg||'grp';scrollTo(0,0)},
+  a_jsend:()=>{const f=val('j_f'),l=val('j_l'),ws=val('j_w'),as=val('j_a'),b=$('#j_b')?$('#j_b').value:'Белый',w=+ws,ag=+as;
+    JF={f,l,w:ws,a:as,b};
+    if(!f||!l||!ws||!as){toast(t('e_fill'));return 0}
+    if(!(w>=20&&w<=300)||!(ag>=4&&ag<=100)||Math.round(ag)!==ag){toast(t('e_join'));return 0}
+    const pr=($('input[name=j_prog]:checked')||{}).value==='ind'?'ind':'grp',u=UDOC||{};
+    const d={first:f,last:l,un:u.un||'',email:u.email||ME.email,pid:'',st:'join',prog:pr,w,age:ag,belt:BELTS.includes(b)?b:'Белый',at:Date.now()};
+    authDo(async()=>{await BK.batch([['set','users/'+ME.uid,d]]);AUTHV='wait'});return 0}
 };
 let PENDING_PROFILE=null;
 function enterAs(u){
-  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
+  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
   if(!u){AUTHV='login';render();return}
   if(COACH_EMAIL&&u.email===COACH_EMAIL){if(!u.verified){AUTHV='verify';render();return}ROLE='coach';AUTHV='';page='st';startCoach();render();return}
   ROLE='student';AUTHV='loading';page='rank';render();
@@ -207,7 +226,7 @@ function enterAs(u){
     UDOC=d;
     if(!d&&PENDING_PROFILE){const p=PENDING_PROFILE;PENDING_PROFILE=null;BK.batch([['set','users/'+u.uid,{first:p.first,last:p.last,un:p.un,email:u.email,pid:'',st:'new',at:Date.now(),prog:p.prog||'grp'}]]).catch(e=>console.error(e));return}
     if(d&&d.st==='ok'&&d.pid){if(started!==d.pid){started=d.pid;MYPID=d.pid;AUTHV='';READY=false;startStudentData()}}
-    else{if(started){started='';MYPID='';READY=false}AUTHV=d&&d.st==='pending'?'wait':'pick';pickSel=d&&d.pid||''}
+    else{if(started){started='';MYPID='';READY=false}if(AUTHV!=='join'||(d&&d.st==='join'))AUTHV=d&&(d.st==='pending'||d.st==='join')?'wait':'pick';pickSel=d&&d.pid||''}
     soon()},e=>{console.error(e)}));
 }
 
@@ -245,7 +264,7 @@ function payCardS(s){
 function vMe(){
   const s=meS();if(!s)return `<p class="mu">${t('loading')}</p>`;
   if(!cm)cm=today().slice(0,7);
-  return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div></div></div></div>
+  return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div></div></div></div>
 ${todayCard(s)}
 ${isInd(s)?pkgCardS(s):payCardS(s)}
 ${calRO(s)}
@@ -271,11 +290,11 @@ function vDuel(){
   const who=id=>esc(pname(id));
   return `<h1>${t('tab_duel')}</h1>
 ${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)}</b><div class="mu">${fmt(c.d||today())}</div></div><button class="p" data-act="c_resp" data-id="${c.id}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${c.id}" data-v="declined">${t('decline')}</button></div>`).join('')}</div>`:''}
-${hlpCard('duel',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}
+${qCard(duelQ,'duelq',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}
 <div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp"><b>${who(c.to)}</b><div class="mu">${t('st_'+c.st)}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
 ${appr.length?`<div class="card"><h2>${t('appr_fights')}</h2>${appr.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)} — ${who(c.to)}</b><div class="mu">${t('st_approved')}</div></div></div>`).join('')}</div>`:''}
 <div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div>
-${others.map(f=>`<div class="li">${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu">${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div></div>${openCh(MYPID,f.id)?`<span class="mu">${t('has_open')}</span>`:`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`}</div>`).join('')}</div>`}
+${others.map(f=>`<div class="li">${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu">${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div></div>${openCh(MYPID,f.id)?`<span class="mu">${t('has_open')}</span>`:`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`}</div>`).join('')}</div>`}
 function sEvents(){
   const ev=[],s=meS();
   chList().forEach(c=>{const at=c.at||0;
@@ -301,7 +320,8 @@ function coachInbox(){
   const ch=chList().filter(c=>c.st==='accepted'||(c.to===COACH&&c.st==='sent'));
   const un=chatThreads().filter(x=>x.unread).length;
   const reqs=Object.entries(DOCS.reqs||{}).filter(([,r])=>r&&r.st==='sent').map(([pid,r])=>Object.assign({},r,{pid}));
-  return{marks,links,ch,un,reqs,n:marks.length+links.length+ch.length+un+reqs.length}}
+  const joins=Object.entries(DOCS.users||{}).filter(([,u])=>u&&u.st==='join').map(([id,u])=>Object.assign({},u,{uid:id})).sort((a,b)=>(a.at||0)-(b.at||0));
+  return{marks,links,ch,un,reqs,joins,n:marks.length+links.length+ch.length+un+reqs.length+joins.length}}
 function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.at>seen).length}return 0}
 function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=+lsGet('eskread_'+(ME?ME.uid:'')+'_'+MYPID)||0;return Object.values(DOCS.msgs||{}).filter(m=>m.from==='c'&&m.at>r).length}
 function vInbox(){
@@ -309,8 +329,10 @@ function vInbox(){
   const I=coachInbox(),nm=id=>esc(pname(id)),notes=DOCS.attNote||{},TH=chatThreads();
   return `<h1>${t('inbox_t')}</h1>
 ${I.n?'':`<div class="card"><p class="mu" style="margin:0">${t('inbox_empty')}</p></div>`}
-${TH.length?`<div class="card"><h2>${t('in_chats')}</h2>${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b><div class="mu">${esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`:''}
+${TH.length?`<div class="card"><h2>${t('in_chats')}</h2>${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`:''}
 ${I.marks.length?`<div class="card"><h2>${t('in_marks')}</h2>${I.marks.map(a=>{const n=notes[a.id];return `<div class="li itm"><div><b>${nm(a.pid)}</b> · ${fmt(a.d)}<div class="mu">${t(a.s?'mark_was':'mark_wasnt')}${a.t?' · '+(a.t==='gi'?'Gi':'No-Gi'):''}${n&&n.r?' · '+esc(n.r):''}</div></div><div class="f"><button class="p" data-act="apr" data-id="${a.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${a.id}" data-v="rejected">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
+${I.joins.length?`<div class="card"><h2>${t('in_joins')}</h2>${I.joins.map(u=>`<div class="li itm"><div><b>${esc(((u.first||'')+' '+(u.last||'')).trim())}</b><div class="mu">${esc(t('join_line',u.w,u.age,beltN(u.belt),t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc((u.un?'@'+u.un+' · ':'')+(u.email||''))}</div></div>
+<div class="f">${u.prog==='ind'?'':`<select id="jg_${esc(u.uid)}" style="flex:1 1 100%"><option value="">${t('join_g')}</option>${gOpts('')}</select>`}<button class="p" data-act="join_ok" data-id="${esc(u.uid)}">${t('join_add')}</button><button class="g" data-act="join_no" data-id="${esc(u.uid)}">${t('reject')}</button></div></div>`).join('')}</div>`:''}
 ${I.reqs.length?`<div class="card"><h2>${t('in_reqs')}</h2>${I.reqs.map(r=>`<div class="li itm"><div>${esc(t('req_line',pname(r.pid)))}<div class="mu">${t('ind_sched')} · ${t('pkg_price_s')}</div></div><div class="f"><button class="p" data-act="req_ok" data-id="${esc(r.pid)}">${t('req_ok')}</button><button class="g" data-act="req_no" data-id="${esc(r.pid)}">${t('reject')}</button><button class="g" data-act="chat_open" data-id="${esc(r.pid)}">${t('write')}</button></div></div>`).join('')}</div>`:''}
 ${I.links.length?`<div class="card"><h2>${t('in_links')}</h2>${I.links.map(u=>`<div class="li itm"><div>${esc(t('link_line',(u.first||'')+' '+(u.last||''),u.un||'',u.email||'',pname(u.pid))+t('link_prog',t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="f"><button class="p" data-act="lnk_ok" data-id="${u.uid}">${t('confirm')}</button><button class="g" data-act="lnk_no" data-id="${u.uid}">${t('reject')}</button></div></div>`).join('')}</div>`:''}
 ${I.ch.length?`<div class="card"><h2>${t('in_ch')}</h2>${I.ch.map(c=>c.to===COACH&&c.st==='sent'?`<div class="li itm"><div>${esc(t('ch_coach',pname(c.from)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('accept')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="declined">${t('decline')}</button></div></div>`:`<div class="li itm"><div>${esc(t('ch_acc',pname(c.from),pname(c.to)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('confirm')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('reject')}</button></div></div>`).join('')}</div>`:''}
@@ -435,6 +457,8 @@ const startCard=()=>`<div class="auth"><div class="card"><h2>${t('start_t')}</h2
 const vLang=()=>`<div class="auth"><div class="card"><h1>Выберите язык · Choose language · Dil seçin</h1><div class="langbig">${[['ru','Русский'],['en','English'],['tr','Türkçe']].map(x=>`<button class="g" data-act="pick_lang" data-v="${x[0]}" lang="${x[0]}">${x[1]}</button>`).join('')}</div></div></div>`;
 const guideSeen=()=>ROLE!=='student'||lsGet('eskguide_'+(ME?ME.uid:''))==='1';
 const vGuide=()=>`<h1>${t('guide_t')}</h1><div class="card">${t(isInd(meS())?'guide_ind':'guide').map((g,i)=>`<div class="li"><span class="rk">${i+1}</span><div class="sp"><b>${g[0]}</b><div class="mu">${g[1]}</div></div></div>`).join('')}<div class="f"><button class="p wb" data-act="guide_ok">${t('guide_ok')}</button></div></div>`;
+/* подсказка, которая открывается только по «?» */
+function qCard(open,act,title,html){return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${title}</h2><button class="qb ${open?'on':''}" data-act="${act}" aria-label="${esc(title)}" title="${esc(title)}">?</button></div>${open?`<div class="qa">${html}</div>`:''}</div>`}
 function hlpCard(key,title,html){const open=lsGet('eskhlp_'+key)!=='0';
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${title}</h2><button class="g sm2" data-act="hlp" data-v="${key}">${open?t('hide'):t('show')}</button></div>${open?`<div style="margin-top:8px">${html}</div>`:''}</div>`}
 /* чат */
@@ -498,11 +522,19 @@ Object.assign(A,{
   req_ok:b=>{const pid=b.dataset.id,r=(DOCS.reqs||{})[pid],s=S.st.find(x=>x.id===pid);if(!r)return 0;
     if(s&&!isInd(s)){s.prog='ind';s.ps=today();sync()}
     BK.batch([['set','reqs/'+pid,Object.assign({},r,{st:'ok',at:Date.now()})]]).catch(bad);return 0},
+  join_ok:b=>{const id=b.dataset.id,u=(DOCS.users||{})[id];if(!u||u.st!=='join')return 0;const ind=u.prog==='ind',sel=$('#jg_'+id),g=ind?'o':(sel?sel.value:'');
+    if(!ind&&!GRP.includes(g)){toast(t('join_pick_g'));return 0}
+    if(S.st.some(x=>x.uid===id))return 0;
+    const pid=uid()+uid().slice(0,3),s={id:pid,name:((u.first||'')+' '+(u.last||'')).trim()||'—',g,belt:BELTS.includes(u.belt)?u.belt:'Белый',w:u.w===''||u.w===undefined?'':+u.w,ach:[],pays:[],att:[],ph:0,uid:id,un:u.un||'',prog:ind?'ind':'grp',ps:ind?today():'',age:u.age||''};
+    S.st.push(s);sync();
+    BK.batch([['set','users/'+id,Object.assign({},u,{st:'ok',pid,at:Date.now()})]]).then(()=>toast(t('join_done',s.name)),bad);return 0},
+  join_no:b=>{const id=b.dataset.id,u=(DOCS.users||{})[id];if(!u)return 0;BK.batch([['set','users/'+id,Object.assign({},u,{st:'rejected',at:Date.now()})]]).catch(bad);return 0},
+  duelq:()=>{duelQ=!duelQ},
   req_no:b=>{const pid=b.dataset.id,r=(DOCS.reqs||{})[pid];if(!r)return 0;BK.batch([['set','reqs/'+pid,Object.assign({},r,{st:'rejected',at:Date.now()})]]).catch(bad);return 0}
 });
 /* выбор раздела при регистрации: радиокнопки, чтобы не стирать введённое */
-document.addEventListener('change',e=>{const el=e.target;if(el&&el.name==='a_prog')regProg=el.value==='ind'?'ind':'grp'});
-const progRadio=()=>[['grp','prog_grp','grp_sched'],['ind','prog_ind','ind_sched2']].map(x=>`<label class="prg"><input type="radio" name="a_prog" value="${x[0]}" ${regProg===x[0]?'checked':''}><span><b>${t(x[1])}</b><span class="mu" style="display:block">${t(x[2])}</span></span></label>`).join('');
+document.addEventListener('change',e=>{const el=e.target;if(!el)return;if(el.name==='a_prog')regProg=el.value==='ind'?'ind':'grp';if(el.name==='j_prog')joinProg=el.value==='ind'?'ind':'grp'});
+const progRadio=(nm)=>{nm=nm||'a_prog';const cur=nm==='j_prog'?(joinProg||'grp'):regProg;return [['grp','prog_grp','grp_sched'],['ind','prog_ind','ind_sched2']].map(x=>`<label class="prg"><input type="radio" name="${nm}" value="${x[0]}" ${cur===x[0]?'checked':''}><span><b>${t(x[1])}</b><span class="mu" style="display:block">${t(x[2])}</span></span></label>`).join('')};
 document.addEventListener('change',e=>{const el=e.target;if(el.id!=='phs')return;const f=el.files&&el.files[0];el.value='';if(!f)return;
   photoData(f).then(d=>{const tt=Date.now();return BK.batch([['set','photos/'+MYPID,{d,t:tt}],['upd','people/'+MYPID,{ph:tt}]])}).catch(err=>{console.error(err);toast(t('ph_err'))})});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='msg'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();A.send()}});

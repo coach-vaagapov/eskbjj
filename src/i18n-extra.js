@@ -259,3 +259,33 @@ ru:{export_wait:'Готовлю файл…',export_net:'Нет связи с б
 en:{export_wait:'Preparing the file…',export_net:'No connection to the database. Check the internet and try again.',pkg_opt:'package 15 000 ₺',grp_sched:'Tuesday, Thursday, Saturday, 18:30–20:00 · monthly payment',ind_sched2:'Tuesday and Thursday, 20:00–21:00 · 10 sessions for 15 000 ₺',pick_empty_ind:'There are no individual students yet. If you train individually, ask the coach to add you.'},
 tr:{export_wait:'Dosya hazırlanıyor…',export_net:'Veritabanına bağlantı yok. İnterneti kontrol edip tekrar dene.',pkg_opt:'paket 15 000 ₺',grp_sched:'Salı, perşembe, cumartesi, 18:30–20:00 · aylık ödeme',ind_sched2:'Salı ve perşembe, 20:00–21:00 · 10 ders 15 000 ₺',pick_empty_ind:'Bireysel derslerde henüz öğrenci yok. Bireysel çalışıyorsan antrenörden seni eklemesini iste.'}};
 for(const l in DX4)Object.assign(D[l],DX4[l]);
+const yrsRu=n=>{n=Math.abs(+n);const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'год':a>=2&&a<=4&&(b<12||b>14)?'года':'лет')};
+const DX5={
+ru:{verified:'Аккаунт подтверждён',how_pts:'Как считаются очки',age:'Возраст',years:yrsRu,
+ grp_sched:'Вторник, четверг, суббота, 18:30–20:00',ind_sched2:'Вторник и четверг, 20:00–21:00',
+ join_hint:'Нет себя в списке? Заполни анкету, и тренер добавит тебя.',join_open:'Меня нет в списке',join_t:'Запись на тренировки',
+ join_note:'Заполни данные о себе. Тренер проверит анкету и добавит тебя в список учеников.',join_send:'Отправить анкету',back_list:'Назад к списку',
+ join_wait_t:'Анкета отправлена',join_wait:n=>'Тренер получил твою анкету: '+n+'. Когда он добавит тебя в список, приложение откроется.',join_edit:'Изменить анкету',
+ e_join:'Проверь вес (от 20 до 300 кг) и возраст (целое число от 4 до 100).',
+ in_joins:'Новые ученики: анкеты',join_line:(w,a,b,p)=>w+' кг · '+yrsRu(a)+' · пояс: '+b+' · '+p,join_g:'Выберите группу',join_add:'Добавить в список',
+ join_pick_g:'Сначала выберите группу для ученика.',join_done:n=>n+' добавлен в список учеников.',
+ start_steps:['Зарегистрируйся: имя, фамилия, юзернейм, почта и пароль.','Выбери себя в списке учеников. Если тебя нет в списке, заполни анкету.','Дождись, пока тренер подтвердит. После этого откроется приложение.']},
+en:{verified:'Verified account',how_pts:'How points are counted',age:'Age',years:n=>n+' y.o.',
+ grp_sched:'Tuesday, Thursday, Saturday, 18:30–20:00',ind_sched2:'Tuesday and Thursday, 20:00–21:00',
+ join_hint:'Not on the list? Fill in the form and the coach will add you.',join_open:'I am not on the list',join_t:'Sign up for training',
+ join_note:'Fill in your details. The coach will check the form and add you to the student list.',join_send:'Send the form',back_list:'Back to the list',
+ join_wait_t:'Form sent',join_wait:n=>'The coach received your form: '+n+'. When he adds you to the list, the app opens.',join_edit:'Edit the form',
+ e_join:'Check the weight (20 to 300 kg) and age (a whole number from 4 to 100).',
+ in_joins:'New students: forms',join_line:(w,a,b,p)=>w+' kg · '+a+' y.o. · belt: '+b+' · '+p,join_g:'Choose a group',join_add:'Add to the list',
+ join_pick_g:'First choose a group for the student.',join_done:n=>n+' added to the student list.',
+ start_steps:['Sign up: first name, last name, username, email and password.','Find yourself in the student list. If you are not there, fill in the form.','Wait until the coach confirms. Then the app opens.']},
+tr:{verified:'Onaylı hesap',how_pts:'Puanlar nasıl hesaplanır',age:'Yaş',years:n=>n+' yaş',
+ grp_sched:'Salı, perşembe, cumartesi, 18:30–20:00',ind_sched2:'Salı ve perşembe, 20:00–21:00',
+ join_hint:'Listede yok musun? Formu doldur, antrenör seni ekler.',join_open:'Listede yokum',join_t:'Antrenmana kayıt',
+ join_note:'Bilgilerini doldur. Antrenör formu kontrol edip seni öğrenci listesine ekler.',join_send:'Formu gönder',back_list:'Listeye dön',
+ join_wait_t:'Form gönderildi',join_wait:n=>'Antrenör formunu aldı: '+n+'. Seni listeye eklediğinde uygulama açılır.',join_edit:'Formu düzenle',
+ e_join:'Kiloyu (20–300 kg) ve yaşı (4–100 arası tam sayı) kontrol et.',
+ in_joins:'Yeni öğrenciler: formlar',join_line:(w,a,b,p)=>w+' kg · '+a+' yaş · kuşak: '+b+' · '+p,join_g:'Grup seçin',join_add:'Listeye ekle',
+ join_pick_g:'Önce öğrenci için grup seçin.',join_done:n=>n+' öğrenci listesine eklendi.',
+ start_steps:['Kaydol: ad, soyad, kullanıcı adı, e-posta ve şifre.','Öğrenci listesinde kendini seç. Listede yoksan formu doldur.','Antrenör onaylayana kadar bekle. Sonra uygulama açılır.']}};
+for(const l in DX5)Object.assign(D[l],DX5[l]);

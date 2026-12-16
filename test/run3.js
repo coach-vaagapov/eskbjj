@@ -27,7 +27,7 @@ await pg.click('[data-act=guide_ok]');await W();
 t=await txt();ok(t.toLowerCase().includes('как считается рейтинг посещаемости')&&t.includes('Считаются только отметки'),'attendance help');
 await pg.screenshot({path:'test/u_rank.png',fullPage:true});
 await pg.click('[data-act=hlp][data-v=att]');await W(200);t=await txt();ok(!t.includes('Считаются только отметки'),'help hidden');
-await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(t.toLowerCase().includes('как работают вызовы и очки')&&t.includes('5 + 1 + 3 = 9'),'duel help');
+await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(t.toLowerCase().includes('как работают вызовы и очки')&&!t.includes('5 + 1 + 3 = 9'),'duel help hidden');await pg.click('[data-act=duelq]');await W();t=await txt();ok(t.includes('5 + 1 + 3 = 9'),'duel help');
 await pg.screenshot({path:'test/u_duel.png',fullPage:true});
 // чат
 await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('Чат с тренером')&&t.includes('Напиши первым'),'chat empty');

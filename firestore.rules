@@ -56,12 +56,14 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isCoach() || (signed() && request.auth.uid == uid);
       allow create: if signed() && request.auth.uid == uid
-        && request.resource.data.st in ['new', 'pending']
-        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at', 'prog']);
+        && request.resource.data.st in ['new', 'pending', 'join']
+        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at', 'prog', 'w', 'age', 'belt']);
+      // st 'join': ученика нет в списке, он сам заполнил анкету (заявка на запись), тренер добавляет его
       allow update: if isCoach() || (signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at', 'prog'])
+        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at', 'prog', 'w', 'age', 'belt'])
         && ((request.resource.data.st == resource.data.st && request.resource.data.pid == resource.data.pid)
-            || (request.resource.data.st == 'pending' && request.resource.data.pid is string && request.resource.data.pid != '')));
+            || (request.resource.data.st == 'pending' && request.resource.data.pid is string && request.resource.data.pid != '')
+            || (request.resource.data.st == 'join' && request.resource.data.pid == '')));
       allow delete: if isCoach();
     }
 
