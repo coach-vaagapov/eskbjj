@@ -62,6 +62,8 @@ let PH={},PHU={};
 function d2b(d){const i=d.indexOf(','),bin=atob(d.slice(i+1)),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type:d.slice(5,d.indexOf(';'))})}
 function phURL(id){const p=PH[id];if(!p)return '';const k=id+'_'+p.t;if(PHU[k])return PHU[k];try{PHU[k]=URL.createObjectURL(d2b(p.d))}catch(e){PHU[k]=p.d}return PHU[k]}
 function phDrop(id){Object.keys(PHU).forEach(k=>{if(k===id||k.startsWith(id+'_')){if(String(PHU[k]).startsWith('blob:'))URL.revokeObjectURL(PHU[k]);delete PHU[k]}})}
+/* галочка: у ученика есть свой аккаунт (и у тренера) */
+const vt=o=>o&&(o.uid||o.coach)?`<svg class="vt" viewBox="0 0 24 24" role="img" aria-label="${esc(t('verified'))}"><title>${esc(t('verified'))}</title><circle cx="12" cy="12" r="11"/><path d="M7 12.4l3.3 3.3L17 9"/></svg>`:'';
 const ini=n=>String(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w.charAt(0).toLocaleUpperCase(loc())).join('')||'?';
 function av(s,n){const u=s&&s.ph&&PH[s.id]?phURL(s.id):'';return `<span class="av" style="width:${n}px;height:${n}px;font-size:${Math.round(n*.36)}px">${u?`<img src="${u}" alt="">`:esc(ini(s&&s.name))}</span>`}
 async function setPhoto(file){
@@ -106,7 +108,7 @@ ${adding?`<div class="card"><h2>${t('new_st')}</h2>
 <div class="card"><div class="row"><div class="sp"><h2 style="margin:0">${ttl}</h2><div class="mu">${flt==='ind'?t('ind_sched')+' · '+t('pkg_price_s'):t('total_m',money(sum))}</div></div><button class="g ${fl?'on':''}" data-act="fopen">${fl?t('filter_on',flt==='ind'?t('prog_ind_s'):GN(flt)):t('filter')}</button><button class="plus" data-act="add" title="${esc(t('add_title'))}">+</button></div>
 ${fOpen?`<div class="chips">${[['all',t('all_n',all.length)],...GRP.map(g=>[g,GN(g)+' ('+cnt(g)+')']),['ind',t('prog_ind_s')+' ('+all.filter(isInd).length+')']].map(x=>`<button class="chip ${x[0]===flt?'on':''}" data-act="flt" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}
 ${all.length>5?`<input class="q" id="q" placeholder="${esc(t('search'))}" style="margin-top:10px">`:''}
-<div style="margin-top:6px">${ls.length?ls.map(s=>{const b=badge(s),p=paidD(s);return `<div class="si" data-act="open" data-id="${s.id}" data-n="${esc(s.name.toLowerCase())}">${av(s,42)}<div class="sp"><b>${esc(s.name)}</b><i class="bd" style="background:${BC[s.belt]||'#ccc'}"></i><div class="mu">${beltN(s.belt)}${s.w?' · '+s.w+' '+t('kg'):''}${rtxt(s)?' · '+rtxt(s):''}</div></div><div style="text-align:right"><span class="pill ${b[1]}">${b[0]}</span><div class="mu">${isInd(s)?t('tag_ind'):s.g==='e'?t('free'):p?t('paid_on',fmt(p)):t('no_pays')}</div></div></div>`}).join(''):`<p class="mu">${t('empty')}</p>`}</div></div>`;
+<div style="margin-top:6px">${ls.length?ls.map(s=>{const b=badge(s),p=paidD(s);return `<div class="si" data-act="open" data-id="${s.id}" data-n="${esc(s.name.toLowerCase())}">${av(s,42)}<div class="sp"><b>${esc(s.name)}</b>${vt(s)}<i class="bd" style="background:${BC[s.belt]||'#ccc'}"></i><div class="mu">${beltN(s.belt)}${s.w?' · '+s.w+' '+t('kg'):''}${rtxt(s)?' · '+rtxt(s):''}</div></div><div style="text-align:right"><span class="pill ${b[1]}">${b[0]}</span><div class="mu">${isInd(s)?t('tag_ind'):s.g==='e'?t('free'):p?t('paid_on',fmt(p)):t('no_pays')}</div></div></div>`}).join(''):`<p class="mu">${t('empty')}</p>`}</div></div>`;
 }
 
 /* ---------- календарь и рейтинг посещаемости ---------- */
@@ -124,7 +126,7 @@ function topCard(ls){
   const M=tdays(topM).filter(k=>k<=today()).length,shown=topOpen?rows:rows.slice(0,3),more=rows.length>3;
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('att_rank')}</h2><div class="mn"><button class="g sm" data-act="tm" data-v="-1">‹</button><span>${mname(topM)}</span><button class="g sm" data-act="tm" data-v="1">›</button></div></div>
 <div class="mu" style="margin-top:4px">${t('att_info',M)}</div>
-<div style="margin-top:6px" ${more?'data-act="topt"':''}>${rows.length?shown.map((r,i)=>`<div class="li"><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp">${esc(r.s.name)}</div>${r.ok===r.M?`<span class="pill g">${t('perfect')}</span>`:''}<span class="mu">${t('of',r.ok,r.M)}</span></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_att')}</p>`}</div>
+<div style="margin-top:6px" ${more?'data-act="topt"':''}>${rows.length?shown.map((r,i)=>`<div class="li"><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp">${esc(r.s.name)}${vt(r.s)}</div>${r.ok===r.M?`<span class="pill g">${t('perfect')}</span>`:''}<span class="mu">${t('of',r.ok,r.M)}</span></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_att')}</p>`}</div>
 ${more?`<button class="lnk" data-act="topt">${topOpen?t('collapse'):t('show_all',rows.length)}</button>`:''}</div>`;
 }
 function calCard(s){
@@ -192,7 +194,7 @@ function rankCard(){
   const rows=fRank(),shown=frOpen?rows:rows.slice(0,3),more=rows.length>3;
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('f_rank')}</h2><button class="qb ${rkQ?'on':''}" data-act="rkq" aria-label="${esc(t('how_pts'))}" title="${esc(t('how_pts'))}">?</button></div>
 ${rkQ?`<div class="qa"><b>${t('how_pts')}</b><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:6px 0 0;font-size:13px">${t('hlp_ex')}</p></div>`:''}
-<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li"><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${r.s.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}</div></div><b>${r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
+<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li"><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${vt(r.s)}${r.s.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}</div></div><b>${r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
 ${more?`<button class="lnk" data-act="frt">${frOpen?t('collapse'):t('show_all',rows.length)}</button>`:''}</div>`}
 
 /* ---------- подбор пар: 1) вес (до 3 кг считается равным), 2) пояс, 3) регалии ---------- */
@@ -436,7 +438,7 @@ function vProf(){
   return `<div class="row"><button class="g" data-act="back">${t('all_st_back')}</button><span class="sp"></span><button class="g" data-act="share">${t('share')}</button></div>
 <div class="card" style="margin-top:12px"><div class="row" style="align-items:flex-start;gap:14px">
 <label class="avw">${av(s,84)}<span class="mu" style="font-size:12px">${s.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="phf" class="vh"></label>
-<div class="sp"><input class="nm" data-f="name" value="${esc(s.name)}"><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}${s.age?' · '+t('years',s.age):''}</div>${isInd(s)?'':recBig(s)}${s.ph?`<button class="lnk2" data-act="phdel">${t('del_ph')}</button>`:''}</div></div>
+<div class="sp"><input class="nm" data-f="name" value="${esc(s.name)}"><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}${s.age?' · '+t('years',s.age):''}</div>${s.uid?`<div class="mu vtl">${vt(s)} ${t('verified')}</div>`:''}${isInd(s)?'':recBig(s)}${s.ph?`<button class="lnk2" data-act="phdel">${t('del_ph')}</button>`:''}</div></div>
 <div class="f"><select data-f="g" style="flex:2 1 200px">${pOpts(progSel(s))}</select><select data-f="belt" style="flex:1 1 130px">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></div>
 <div class="f"><label class="lb">${t('weight')}<input type="number" data-f="w" value="${s.w}" step="any" inputmode="decimal"></label><label class="lb">${t('age')}<input type="number" data-f="age" value="${s.age||''}" inputmode="numeric"></label></div></div>
 ${accCard(s)}

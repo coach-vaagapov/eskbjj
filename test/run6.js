@@ -14,7 +14,7 @@ await pg.goto('http://localhost:8766/index.html');await pg.evaluate(()=>{localSt
 await signup('K','V','k','coach@test.dev');await pg.evaluate(()=>__mock.verify('coach@test.dev'));await pg.click('[data-act=a_vdone]');await W(700);
 await pg.click('.tab:nth-child(3)');await W();
 const [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('[data-act=imp]')]);await fc.setFiles('test/imp.json');await W(1000);
-await pg.click('.tab:nth-child(1)');await W();ok(await ticks()===0,'no ticks');
+await pg.click('.tab:nth-child(1)');await W();ok(await ticks()===0,'no ticks before accounts');
 await cOut();
 // --- регистрация: без цен
 let t=await txt();
@@ -58,15 +58,15 @@ await pg.click(`[data-act=join_ok][data-id="${iu[0].slice(6)}"]`);await W(600);d
 const ip=Object.entries(d).find(([k,v])=>k.startsWith('people/')&&v.name==='Инди Видов');ok(ip&&ip[1].prog==='ind'&&d['private/'+ip[0].slice(7)].ps==='2026-12-17','individual created');
 await pg.click('[data-act=lnk_ok]');await W(500);
 await pg.click('.tab:nth-child(1)');await W();
-ok(await ticks()===0,'no ticks in list');
-await pg.click(`[data-act=open][data-id="${npid}"]`);await W();t=await txt();ok(!t.includes('Аккаунт подтверждён')&&t.includes('19 лет'),'profile shows age, no tick');
+const lt=await pg.evaluate(()=>document.querySelectorAll('#view .si svg.vt').length);ok(lt===3,'ticks in list rows: '+lt);
+await pg.click(`[data-act=open][data-id="${npid}"]`);await W();t=await txt();ok(t.includes('Аккаунт подтверждён')&&t.includes('19 лет'),'profile shows verified + age');
 await pg.fill('[data-f=age]','20');await pg.press('[data-f=age]','Tab');await W(400);d=await dump();ok(d['private/'+npid].age===20,'coach edits age');
 await pg.fill('[data-f=w]','76');await W(1300);d=await dump();ok(d['people/'+npid].w===76,'coach weight saved while typing');
 await pg.fill('.nm[data-f=name]','');await W(1300);d=await dump();ok(d['people/'+npid].name==='Новый Новиков','empty name not saved');await pg.fill('.nm[data-f=name]','Новый Новиков');await W(1300);
 await pg.click('[data-act=back]');await W();
 // рейтинг схваток: правила за «?»
 await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(!t.includes('Победа: болевой 5'),'fight rules hidden');
-ok(await ticks()===0,'no ticks in fight rank');
+ok(await pg.evaluate(()=>[...document.querySelectorAll('#view svg.vt')].length>=1),'coach tick in fight rank');
 await pg.click('[data-act=rkq]');await W();t=await txt();ok(t.includes('Победа: болевой 5')&&t.includes('5 + 1 + 3 = 9'),'rules after ?');
 await pg.screenshot({path:'test/j_rank.png',fullPage:true});
 await pg.click('[data-act=rkq]');await W();
@@ -76,8 +76,8 @@ await login('new@test.dev');t=await txt();ok(t.includes('Как пользова
 await pg.click('[data-act=guide_ok]');await W();t=await txt();ok(!t.includes('Победа: болевой 5'),'student rank: rules hidden');
 await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(!t.includes('5 + 1 + 3 = 9'),'duel help hidden');
 await pg.click('[data-act=duelq]');await W();t=await txt();ok(t.includes('5 + 1 + 3 = 9'),'duel help after ?');
-ok(await ticks()===0,'no ticks in challenge list');
-await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(await ticks()===0,'no tick in own profile');
+ok(await pg.evaluate(()=>document.querySelectorAll('#view svg.vt').length)>=2,'ticks in challenge list');
+await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(await pg.evaluate(()=>!!document.querySelector('#view .big svg.vt')),'own profile tick');
 await pg.screenshot({path:'test/j_me.png',fullPage:true});
 await pg.click('[data-act=lang][data-v=en]');await W(200);await pg.click('.tab:nth-child(1)');await W();await pg.click('[data-act=rkq]');await W();t=await txt();ok(t.includes('How points are counted'),'EN');
 await pg.click('[data-act=lang][data-v=tr]');await W(200);t=await txt();ok(t.includes('Puanlar nasıl hesaplanır'),'TR');
