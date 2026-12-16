@@ -1,5 +1,5 @@
 // Настройки подключения. firebase — блок firebaseConfig из консоли Firebase, coachEmail — почта тренера.
-window.ESK={
+self.ESK={
   coachEmail:'hamzvu16@icloud.com',
   firebase:{
     apiKey:'AIzaSyCeZwHpgpmLDWsNtra_xbKcRFZCxSrAAYs',

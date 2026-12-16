@@ -1,0 +1,41 @@
+// Уведомления: вопрос «Разрешить?», регистрация устройства (ptok), язык, удаление при выходе.
+const {chromium}=require('playwright');
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});
+await ctx.addInitScript(()=>{window.__pushOK=true;try{Object.defineProperty(Notification,'permission',{get:()=>sessionStorage.getItem('perm')||'default',configurable:true});Notification.requestPermission=async()=>{sessionStorage.setItem('perm','granted');return 'granted'}}catch(e){}});
+const pg=await ctx.newPage();await pg.clock.install({time:new Date('2026-12-17T08:00:00')});
+pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);
+const txt=()=>pg.evaluate(()=>document.body.innerText.replace(/\u00a0/g,' '));const dump=()=>pg.evaluate(()=>__mock.dump().docs);
+const toks=async()=>Object.entries(await dump()).filter(([k])=>k.startsWith('ptok/')).map(([k,v])=>Object.assign({tok:k.slice(5)},v));
+const signup=async(f,l,u,e)=>{await pg.click('[data-act=a_view][data-v=signup]');await pg.fill('#a_f',f);await pg.fill('#a_l',l);await pg.fill('#a_u',u);await pg.fill('#a_e',e);await pg.fill('#a_p','secret1');await pg.click('[data-act=a_signup]');await W(600)};
+const login=async e=>{await pg.fill('#a_e',e);await pg.fill('#a_p','secret1');await pg.click('[data-act=a_login]');await W(700)};
+const cOut=async()=>{await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(700)};
+const sOut=async()=>{await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(700)};
+await pg.goto('http://localhost:8766/index.html');await pg.evaluate(()=>{localStorage.clear();localStorage.setItem('bjjlang','ru')});await pg.reload();await W();
+await signup('K','V','k','coach@test.dev');await pg.evaluate(()=>__mock.verify('coach@test.dev'));await pg.click('[data-act=a_vdone]');await W(2000);
+let t=await txt();ok(t.includes('Разрешить уведомления?')&&t.includes('сообщения учеников'),'coach is asked');
+await pg.click('[data-act=push_later]');await W();t=await txt();ok(!t.includes('Разрешить уведомления?'),'not now hides');
+await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(t.includes('Уведомления выключены'),'coach tab: off');
+const [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('[data-act=imp]')]);await fc.setFiles('test/imp.json');await W(1000);
+await pg.click('.card:has-text("Уведомления выключены") [data-act=push_on]');await W(800);
+let T=await toks();ok(T.length===1&&T[0].role==='c'&&T[0].pid===''&&T[0].lang==='ru','coach device saved '+JSON.stringify(T));
+t=await txt();ok(t.includes('Уведомления включены на этом устройстве'),'coach tab: on');
+await cOut();T=await toks();ok(T.length===0,'coach device removed on logout');
+// ученик
+await pg.evaluate(()=>sessionStorage.removeItem('perm'));
+await signup('Али','Алиев','ali','ali@test.dev');await pg.click('[data-act=a_sel][data-id=a]');await pg.click('[data-act=a_pick]');await W(400);
+t=await txt();ok(!t.includes('Разрешить уведомления?'),'not asked before approval');await pg.click('[data-act=a_out]');await W(600);
+await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();await pg.click('[data-act=lnk_ok]');await W(500);await cOut();
+await pg.evaluate(()=>sessionStorage.removeItem('perm'));
+await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W(1800);t=await txt();
+ok(t.includes('Разрешить уведомления?')&&t.includes('сообщения тренера'),'student is asked');
+await pg.screenshot({path:'test/push_ask.png',fullPage:true});
+await pg.click('.pask [data-act=push_on]');await W(800);T=await toks();ok(T.length===1&&T[0].role==='s'&&T[0].pid==='a'&&T[0].lang==='ru','student device saved');
+t=await txt();ok(!t.includes('Разрешить уведомления?'),'ask hidden after allow');
+await pg.click('[data-act=lang][data-v=tr]');await W(800);T=await toks();ok(T[0].lang==='tr','language follows');
+await pg.click('[data-act=lang][data-v=ru]');await W(600);
+await pg.click('[data-act=set_open]');await W();t=await txt();ok(t.includes('Уведомления включены на этом устройстве'),'settings show on');
+await pg.click('[data-act=a_out]');await W(800);T=await toks();ok(T.length===0,'student device removed on logout');
+// уже разрешено — при входе устройство обновляется само
+await login('ali@test.dev');await W(2000);T=await toks();ok(T.length===1&&T[0].pid==='a','re-registered silently on login');
+console.log('ERRORS',JSON.stringify(errs));await br.close()})();

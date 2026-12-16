@@ -96,7 +96,7 @@ function vList(){
   const cnt=g=>all.filter(s=>!isInd(s)&&s.g===g).length,sum=ls.reduce((a,s)=>a+(isInd(s)?0:PR[s.g]||0),0);
   const ttl=fl?(flt==='ind'?t('prog_ind'):flt==='e'?GN('e')+' · '+t('free'):t('per_month',GN(flt),money(PR[flt]))):t('all_st'),gs=fl?flt:'v';
   return `<h1>${t('tab_st')}</h1>
-<div class="card"><div class="stat"><div><div class="big">${all.length}</div><div class="mu">${t('n_students')}</div></div><div><div class="big" style="color:var(--rt)">${debt}</div><div class="mu">${t('unpaid')}</div></div><div><div class="big" style="color:var(--ot)">${soon}</div><div class="mu">${t('soon')}</div></div></div></div>
+${pushAsk()}<div class="card"><div class="stat"><div><div class="big">${all.length}</div><div class="mu">${t('n_students')}</div></div><div><div class="big" style="color:var(--rt)">${debt}</div><div class="mu">${t('unpaid')}</div></div><div><div class="big" style="color:var(--ot)">${soon}</div><div class="mu">${t('soon')}</div></div></div></div>
 ${flt==='ind'?'':topCard(ls)}
 ${adding?`<div class="card"><h2>${t('new_st')}</h2>
 <input class="q" id="nn" placeholder="${esc(t('fullname'))}">
@@ -427,6 +427,7 @@ function vCoach(){
 <div class="card"><input class="nm" data-cf="name" value="${esc(c.name)}">
 <div class="f"><select data-cf="belt" style="flex:2 1 170px">${BELTS.map(x=>`<option value="${x}" ${x===c.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select><label class="lb">${t('weight')}<input type="number" data-cf="w" value="${c.w}" step="any" inputmode="decimal"></label></div>
 <div class="mu" style="margin-top:8px">${t('titles',rtxt(c)||'—')}</div>${recBig(coachF())}</div>
+${pushCard()}
 ${c.cur?sesCard(c.cur):nextCard()}
 ${achCard(c)}
 ${bCard(coachF())}

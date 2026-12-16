@@ -197,7 +197,7 @@ const AX={
   a_forgot:()=>{const e=val('a_e');if(!e){authMsg=[t('e_fill')];return}authDo(async()=>{await BK.reset(e);authMsg=[t('forgot_ok'),'g']});return 0},
   a_vsend:()=>{authDo(async()=>{await BK.verify();authMsg=[t('verify_sent'),'g']});return 0},
   a_vdone:()=>{authDo(async()=>{const u=await BK.reload();if(u&&u.verified){ME=u;enterAs(u)}else authMsg=[t('verify_not')]});return 0},
-  a_out:()=>{BK.signOut();return 0},
+  a_out:()=>{(async()=>{const tk=PUSHTOK;PUSHTOK='';if(tk){try{await BK.batch([['del','ptok/'+tk]])}catch(e){}try{await BK.push.drop()}catch(e){}}BK.signOut()})();return 0},
   a_sel:b=>{pickSel=b.dataset.id},
   a_pprog:b=>{pickProg=b.dataset.v;pickSel=''},
   a_pick:()=>{if(!pickSel)return 0;const d={pid:pickSel,st:'pending',at:Date.now(),prog:pickProg||(UDOC&&UDOC.prog)||'grp'};
@@ -216,7 +216,7 @@ const AX={
 };
 let PENDING_PROFILE=null;
 function enterAs(u){
-  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
+  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';pushTried=false;{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
   if(!u){AUTHV='login';render();return}
   if(COACH_EMAIL&&u.email===COACH_EMAIL){if(!u.verified){AUTHV='verify';render();return}ROLE='coach';AUTHV='';page='st';startCoach();render();return}
   ROLE='student';AUTHV='loading';page='rank';render();
@@ -232,7 +232,7 @@ function enterAs(u){
 
 /* ---------- ученик: рейтинги, профиль, вызовы, события ---------- */
 const meS=()=>S.st.find(s=>s.id===MYPID);
-function vRank(){return `<h1>${t('tab_rank')}</h1>${payDueCard(meS())}${pollCard(meS())}${topCard(S.st.slice().sort(cmpN))}${hlpCard('att',t('hlp_att_t'),`<ol class="gd">${t('hlp_att').map(x=>`<li>${x}</li>`).join('')}</ol>`)}${rankCard()}`}
+function vRank(){return `<h1>${t('tab_rank')}</h1>${pushAsk()}${payDueCard(meS())}${pollCard(meS())}${topCard(S.st.slice().sort(cmpN))}${hlpCard('att',t('hlp_att_t'),`<ol class="gd">${t('hlp_att').map(x=>`<li>${x}</li>`).join('')}</ol>`)}${rankCard()}`}
 function calRO(s){
   const p=cm.split('-').map(Number),y=p[0],mo=p[1],n=new Date(y,mo,0).getDate(),off=(new Date(y,mo-1,1).getDay()+6)%7,td=today(),rec={};
   s.att.forEach(x=>{rec[x.d]=x});
@@ -265,7 +265,7 @@ function vMe(){
   const s=meS();if(!s)return `<p class="mu">${t('loading')}</p>`;
   if(!cm)cm=today().slice(0,7);
   return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${isInd(s)?'':recBig(s)}</div></div></div>
-${payDueCard(s)}${pollCard(s)}${todayCard(s)}
+${pushAsk()}${payDueCard(s)}${pollCard(s)}${todayCard(s)}
 ${isInd(s)?pkgCardS(s):payCardS(s)}
 ${calRO(s)}
 ${achRO(s)}
@@ -387,10 +387,9 @@ ${I.pays.length?`<div class="card"><h2>${t('in_pays')}</h2>${I.pays.map(r=>{cons
 ${I.wds.length?`<div class="card"><h2>${t('in_wd')}</h2>${I.wds.map(c=>{const op=c.from===c.by?c.to:c.from;return `<div class="li itm"><div>${t('wd_line','<b>'+esc(pname(c.by))+'</b>','<b>'+esc(pname(op))+'</b>')}<div class="mu">${esc(c.why?t('wd_why',c.why):t('wd_nowhy'))}</div><div class="mu">${t('wd_pts',WD_PEN,WD_BON)} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div></div>`}).join('')}</div>`:''}
 ${I.waitc.length?`<div class="card"><h2>${t('in_wait')}</h2>${I.waitc.map(waitRow).join('')}</div>`:''}
 ${I.ch.length?`<div class="card"><h2>${t('in_ch')}</h2>${I.ch.map(c=>c.to===COACH&&c.st==='sent'?`<div class="li itm"><div>${esc(t('ch_coach',pname(c.from)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('accept')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="declined">${t('decline')}</button></div></div>`:`<div class="li itm"><div>${esc(t('ch_acc',pname(c.from),pname(c.to)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('confirm')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('reject')}</button></div></div>`).join('')}</div>`:''}
-${'Notification' in window&&Notification.permission!=='granted'?`<div class="card"><div class="mu">${t('notif_note')}</div><div class="f"><button class="g" data-act="notif">${t('notif_on')}</button></div></div>`:''}`}
+`}
 function checkNotify(){
   const n=inboxCount();
-  if(lastInbox>=0&&n>lastInbox&&document.hidden&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('ESKBJJ',{body:t('notif_new',n),icon:'icon.png'})}catch(e){}}
   lastInbox=n;
   try{document.title=(n?'('+n+') ':'')+'ESKBJJ'}catch(e){}
 }
@@ -493,7 +492,7 @@ export function boot(make){
   try{if(!LG)LG='ru';document.documentElement.lang=LG}catch(e){}
   const fc=CFG.firebase||{};
   if(!fc.apiKey||/PASTE|ВСТАВ/.test(String(fc.apiKey))){AUTHV='nocfg';render();return}
-  BK=make(fc);
+  BK=make(fc);wrapNotify();
   BK.onAuth(u=>{ME=u;enterAs(u)});
 }
 /* результат схватки по вызову закрывает вызов */
@@ -583,6 +582,7 @@ function vSettings(){const s=meS()||{},u=UDOC||{};
 <div class="card"><h2>${t('sport_t')}</h2><div class="f"><label class="lb">${t('weight')}<input type="number" id="ac_w" value="${esc(s.w===undefined?'':s.w)}" step="any" inputmode="decimal"></label><label class="lb">${t('belt_l')}<select id="ac_b">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></label></div>
 <p class="mu" style="margin:8px 0 0">${t('auto_note')} <span id="savest">${esc(SAVEST)}</span></p><p class="mu" style="margin:4px 0 0">${t('set_note')}</p></div>
 ${achEdit(s)}
+${pushCard()}
 ${contactCard()}
 <div class="card"><div class="f" style="margin-top:0"><button class="g" data-act="guide_open">${t('guide_open')}</button><button class="g" data-act="a_out">${t('logout')}</button></div></div>`}
 function photoData(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();
@@ -687,6 +687,42 @@ async function trText(s,from,to){let res='';for(const c of trChunks(s)){if(c.nl)
   const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(c.t)+'&langpair='+from+'|'+to),j=await r.json(),x=j&&j.responseData&&j.responseData.translatedText;
   if(!r.ok||+j.responseStatus!==200||!x||/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(x))throw new Error('translate failed');res+=(res&&!res.endsWith('\n')?' ':'')+unEnt(x)}
   return res}
+/* ---------- уведомления на телефон, как у обычного приложения ---------- */
+let PUSHTOK='',PUSHSUP=null,PUSHBUSY=false,pushTried=false;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
+const perm=()=>'Notification' in window?Notification.permission:'none';
+async function pushCheck(){if(PUSHSUP!==null||!BK)return;PUSHSUP=await BK.push.supported();render()}
+/* сохраняем устройство: ptok/{token} = { uid, role, pid, lang } — по нему сервер находит, кому отправлять */
+async function pushSave(){if(!BK||!ME||!READY||perm()!=='granted')return false;if(ROLE==='student'&&!MYPID)return false;
+  try{const tk=await BK.push.token();if(!tk)return false;PUSHTOK=tk;await BK.batch([['set','ptok/'+tk,{uid:ME.uid,role:ROLE==='coach'?'c':'s',pid:ROLE==='coach'?'':MYPID,lang:LG||'ru',at:Date.now()}]]);return true}catch(e){console.error('push',e);return false}}
+/* вопрос «Разрешить уведомления?» — один раз; «Не сейчас» прячет на 3 дня */
+function pushAsk(){if(!READY||AUTHV)return '';const later=+lsGet('eskpushno_'+(ME?ME.uid:''))||0;if(Date.now()-later<3*864e5)return '';
+  if(PUSHSUP&&perm()==='default')return `<div class="card pask"><h2>${t('pu_t')}</h2><p style="margin:0">${t(ROLE==='coach'?'pu_q_c':'pu_q')}</p><div class="f"><button class="p" data-act="push_on" ${PUSHBUSY?'disabled':''}>${t('pu_yes')}</button><button class="g" data-act="push_later">${t('pu_later')}</button></div></div>`;
+  if(isIOS()&&!isStandalone()&&perm()==='none')return `<div class="card pask"><h2>${t('pu_t')}</h2><p style="margin:0">${t('pu_ios')}</p><div class="f"><button class="g" data-act="push_later">${t('pu_ok')}</button></div></div>`;
+  return ''}
+/* карточка в настройках ученика и во вкладке «Тренер» */
+function pushCard(){const p=perm();let st,btn='';
+  if(p==='granted'&&PUSHTOK)st=t('pu_on');else if(p==='granted'){st=t('pu_on');btn=`<button class="g" data-act="push_on">${t('pu_fix')}</button>`}
+  else if(p==='denied')st=t('pu_denied');else if(p==='none')st=isIOS()&&!isStandalone()?t('pu_ios'):t('pu_nosup');
+  else{st=t('pu_off');btn=`<button class="p" data-act="push_on" ${PUSHBUSY?'disabled':''}>${t('pu_yes')}</button>`}
+  return `<div class="card"><h2>${t('pu_t')}</h2><p class="mu" style="margin:0">${st}</p>${btn?`<div class="f">${btn}</div>`:''}</div>`}
+Object.assign(A,{
+  push_on:()=>{if(PUSHBUSY)return 0;PUSHBUSY=true;render();(async()=>{try{const r=perm()==='granted'?'granted':await Notification.requestPermission();
+      if(r==='granted'){const okk=await pushSave();toast(t(okk?'pu_done':'pu_err'))}else toast(t('pu_no'))}catch(e){console.error(e);toast(t('pu_err'))}finally{PUSHBUSY=false;render()}})();return 0},
+  push_later:()=>{lsSet('eskpushno_'+(ME?ME.uid:''),String(Date.now()))}
+});
+/* при входе: если уже разрешено — обновляем устройство молча; язык меняется — тоже */
+setInterval(()=>{if(READY&&!pushTried&&BK){pushTried=true;pushCheck();if(perm()==='granted')pushSave()}if(!READY)pushTried=false},1500);
+const _lang=A.lang;A.lang=b=>{const r=_lang(b);if(PUSHTOK&&READY)pushSave();return r};
+/* после записи в базу сообщаем отправщику уведомлений (Cloudflare), что произошло; он сам решает, кому и что отправить */
+const NK={msgs:'msg',bcast:'bcast',challenges:'chal',att:'att',users:'user',payreq:'pay',reqs:'req'};
+function autoNotify(path,data){const u=CFG.pushUrl;if(!u||!BK)return;const P=String(path).split('/'),kind=NK[P[0]],id=P[1];if(!kind||!id||P.length!==2)return;
+  if(kind==='att'){const d=data||{},recent=d.ct&&Date.now()-d.ct<120000;if(!(d.st==='pending'||((d.st==='ok'||d.st==='rejected')&&recent)))return}
+  BK.idToken().then(tok=>{if(!tok)return;return fetch(u.replace(/\/$/,'')+'/notify',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({kind,id}),keepalive:true})}).catch(()=>{})}
+function wrapNotify(){const B0=BK.batch,U0=BK.update;
+  BK.batch=async ops=>{const r=await B0(ops);try{ops.forEach(o=>{if(o[0]!=='del')autoNotify(o[1],o[2])})}catch(e){}return r};
+  BK.update=async(p,d)=>{const r=await U0(p,d);try{autoNotify(p,d)}catch(e){}return r}}
 /* в 9:00 опрос появляется сам, даже если приложение уже открыто */
 let pollWas=new Date().getHours()>=POLL_H;
 setInterval(()=>{const o=new Date().getHours()>=POLL_H;if(o!==pollWas){pollWas=o;if(READY)render()}},60000);

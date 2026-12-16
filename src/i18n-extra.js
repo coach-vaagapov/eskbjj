@@ -392,3 +392,23 @@ tr:{bc_t:'Herkese mesaj',bc_hint:'Tüm sporculara tek mesaj',bc_note:'Tüm sporc
 for(const l in DX15)Object.assign(D[l],DX15[l]);
 const DX16={ru:{sub_h:'Бразильское джиу-джитсу',ct_t:'Контакты'},en:{sub_h:'Brazilian Jiu-Jitsu',ct_t:'Contacts'},tr:{sub_h:'Brezilya Jiu-Jitsu',ct_t:'İletişim'}};
 for(const l in DX16)Object.assign(D[l],DX16[l]);
+const DX17={
+ru:{pu_t:'Уведомления',pu_q:'Разрешить уведомления? Будут приходить сообщения тренера, вызовы, утренний опрос и напоминания об оплате, даже когда приложение закрыто.',
+ pu_q_c:'Разрешить уведомления? Будут приходить сообщения учеников, вызовы, отметки, оплаты и анкеты, даже когда приложение закрыто.',
+ pu_yes:'Разрешить',pu_later:'Не сейчас',pu_ok:'Понятно',pu_on:'Уведомления включены на этом устройстве.',pu_off:'Уведомления выключены.',pu_fix:'Обновить',
+ pu_denied:'Уведомления запрещены в настройках браузера. Разрешите их для этого сайта в настройках телефона или браузера.',
+ pu_ios:'На iPhone уведомления работают, когда ESKBJJ добавлен на экран «Домой»: нажмите «Поделиться» → «На экран Домой» и откройте приложение оттуда.',
+ pu_nosup:'Этот браузер не поддерживает уведомления.',pu_done:'Уведомления включены.',pu_no:'Уведомления не разрешены.',pu_err:'Не получилось включить уведомления. Попробуйте ещё раз.'},
+en:{pu_t:'Notifications',pu_q:'Allow notifications? You will get the coach’s messages, challenges, the morning question and payment reminders, even when the app is closed.',
+ pu_q_c:'Allow notifications? You will get students’ messages, challenges, marks, payments and sign-up forms, even when the app is closed.',
+ pu_yes:'Allow',pu_later:'Not now',pu_ok:'Got it',pu_on:'Notifications are on for this device.',pu_off:'Notifications are off.',pu_fix:'Refresh',
+ pu_denied:'Notifications are blocked in the browser settings. Allow them for this site in your phone or browser settings.',
+ pu_ios:'On iPhone, notifications work when ESKBJJ is added to the Home Screen: tap “Share” → “Add to Home Screen” and open the app from there.',
+ pu_nosup:'This browser does not support notifications.',pu_done:'Notifications are on.',pu_no:'Notifications were not allowed.',pu_err:'Could not turn on notifications. Please try again.'},
+tr:{pu_t:'Bildirimler',pu_q:'Bildirimlere izin verilsin mi? Uygulama kapalıyken bile antrenörün mesajları, meydan okumalar, sabah sorusu ve ödeme hatırlatmaları gelir.',
+ pu_q_c:'Bildirimlere izin verilsin mi? Uygulama kapalıyken bile öğrencilerin mesajları, meydan okumalar, işaretler, ödemeler ve formlar gelir.',
+ pu_yes:'İzin ver',pu_later:'Şimdi değil',pu_ok:'Anladım',pu_on:'Bu cihazda bildirimler açık.',pu_off:'Bildirimler kapalı.',pu_fix:'Yenile',
+ pu_denied:'Bildirimler tarayıcı ayarlarında engellenmiş. Telefon veya tarayıcı ayarlarından bu siteye izin ver.',
+ pu_ios:'iPhone’da bildirimler ESKBJJ ana ekrana eklendiğinde çalışır: “Paylaş” → “Ana Ekrana Ekle”ye dokun ve uygulamayı oradan aç.',
+ pu_nosup:'Bu tarayıcı bildirimleri desteklemiyor.',pu_done:'Bildirimler açıldı.',pu_no:'Bildirimlere izin verilmedi.',pu_err:'Bildirimler açılamadı. Tekrar dene.'}};
+for(const l in DX17)Object.assign(D[l],DX17[l]);

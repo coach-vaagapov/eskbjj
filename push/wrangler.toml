@@ -1,0 +1,15 @@
+# Отправщик уведомлений ESKBJJ на бесплатном Cloudflare Workers.
+name = "eskbjj-push"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[triggers]
+# время UTC: 06:00 = 09:00 в Стамбуле (вт, чт, сб — утренний опрос), 09:00 = 12:00 (напоминание об оплате)
+crons = ["0 6 * * 2,4,6", "0 9 * * *"]
+
+[vars]
+PROJECT = "eskbjj"
+COACH_EMAIL = "hamzvu16@icloud.com"
+APP_URL = "https://coach-vaagapov.github.io/eskbjj/"
+ORIGINS = "https://coach-vaagapov.github.io"

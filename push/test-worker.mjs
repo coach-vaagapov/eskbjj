@@ -1,0 +1,68 @@
+// Проверка отправщика с поддельными Google, базой и FCM: node test-worker.mjs
+import { build } from '../node_modules/esbuild/lib/main.js';
+import { webcrypto } from 'node:crypto';
+let bad = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) bad++; };
+await build({ entryPoints: ['worker.js'], bundle: true, format: 'esm', outfile: '/tmp/claude-0/s/977200598434/scratchpad/w.mjs', logLevel: 'error' });
+const W = await import('/tmp/claude-0/s/977200598434/scratchpad/w.mjs?' + Date.now());
+const subtle = webcrypto.subtle, b64u = b => Buffer.from(b).toString('base64url');
+// ключ «Google» для токенов входа и служебный ключ
+const gk = await subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const jwk = Object.assign(await subtle.exportKey('jwk', gk.publicKey), { kid: 'k1', alg: 'RS256', use: 'sig' });
+const sk = await subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await subtle.exportKey('pkcs8', sk.privateKey)).toString('base64').replace(/(.{64})/g, '$1\n') + '\n-----END PRIVATE KEY-----\n';
+const env = { PROJECT: 'eskbjj', COACH_EMAIL: 'hamzvu16@icloud.com', APP_URL: 'https://coach-vaagapov.github.io/eskbjj/', ORIGINS: 'https://coach-vaagapov.github.io', FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'sa@eskbjj.iam.gserviceaccount.com', private_key: pem }) };
+async function idToken(claims, key) { const h = b64u(JSON.stringify({ alg: 'RS256', kid: 'k1' })), p = b64u(JSON.stringify(claims)); const s = await subtle.sign('RSASSA-PKCS1-v1_5', key || gk.privateKey, Buffer.from(h + '.' + p)); return h + '.' + p + '.' + b64u(s); }
+const now = Math.floor(Date.now() / 1000);
+const good = await idToken({ aud: 'eskbjj', iss: 'https://securetoken.google.com/eskbjj', sub: 'u1', email: 'ali@x.dev', email_verified: true, iat: now, exp: now + 3600 });
+const wrongAud = await idToken({ aud: 'other', iss: 'https://securetoken.google.com/other', sub: 'u1', iat: now, exp: now + 3600 });
+const forged = await idToken({ aud: 'eskbjj', iss: 'https://securetoken.google.com/eskbjj', sub: 'u1', iat: now, exp: now + 3600 }, sk.privateKey);
+// поддельная база
+const DB = {
+  'people/a': { name: 'Али', uid: 'u1' }, 'people/b': { name: 'Бек', uid: 'u2' }, 'people/i': { name: 'Инд', uid: 'u3', prog: 'ind' }, 'people/x': { name: 'Без аккаунта' },
+  'ptok/T1': { uid: 'u1', role: 's', pid: 'a', lang: 'ru' }, 'ptok/T2': { uid: 'u2', role: 's', pid: 'b', lang: 'tr' }, 'ptok/T3': { uid: 'u3', role: 's', pid: 'i', lang: 'en' }, 'ptok/TC': { uid: 'c', role: 'c', pid: '', lang: 'ru' }, 'ptok/DEAD': { uid: 'u1', role: 's', pid: 'a', lang: 'ru' },
+  'msgs/m1': { pid: 'a', from: 'c', tx: 'Привет, Али', at: 1 }, 'msgs/m2': { pid: 'b', from: 's', tx: 'Опоздаю', at: 2 },
+  'bcast/b1': { tx: { ru: 'Завтра в 19', en: 'Tomorrow 7pm', tr: 'Yarın 19' }, src: 'ru', at: 3 },
+  'challenges/c1': { from: 'a', to: 'b', st: 'sent', at: 4 },
+  'payreq/a': { pid: 'a', st: 'sent', at: 5 },
+  'private/a': { g: 'v', pays: [{ d: '2026-11-19', a: 2000 }] }, 'private/b': { g: 'o', pays: [{ d: '2026-12-15', a: 3500 }] }, 'private/i': { pays: [] },
+};
+const root = 'projects/eskbjj/databases/(default)/documents';
+const { encF, decF } = W._test; const fcm = [];
+globalThis.fetch = async (url, init = {}) => {
+  url = String(url); const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'content-type': 'application/json' } });
+  if (url.includes('securetoken@system')) return J({ keys: [jwk] });
+  if (url.includes('oauth2.googleapis.com/token')) { const a = new URLSearchParams(init.body).get('assertion').split('.'); const okSig = await subtle.verify('RSASSA-PKCS1-v1_5', sk.publicKey, Buffer.from(a[2], 'base64url'), Buffer.from(a[0] + '.' + a[1])); return okSig ? J({ access_token: 'gt', expires_in: 3600 }) : J({ error: 'invalid_grant' }, 400); }
+  if (url.includes('fcm.googleapis.com')) { const m = JSON.parse(init.body).message; fcm.push(m); return m.token === 'DEAD' ? J({ error: { status: 'NOT_FOUND', message: 'UNREGISTERED' } }, 404) : J({ name: 'x' }); }
+  const base = 'https://firestore.googleapis.com/v1/' + root;
+  if (url.startsWith(base + ':batchGet')) { const b = JSON.parse(init.body); return J(b.documents.map(n => { const p = n.slice(root.length + 1); return DB[p] ? { found: { name: n, fields: encF(DB[p]) } } : { missing: n }; })); }
+  if (url.startsWith(base + ':runQuery')) { const q = JSON.parse(init.body).structuredQuery, col = q.from[0].collectionId, w = q.where && q.where.fieldFilter;
+    return J(Object.keys(DB).filter(k => k.startsWith(col + '/') && k.split('/').length === 2 && (!w || DB[k][w.field.fieldPath] === decF({ v: w.value }).v)).map(k => ({ document: { name: root + '/' + k, fields: encF(DB[k]) } }))); }
+  if (url.startsWith(base + '/')) { const p = url.slice(base.length + 1); if (init.method === 'PATCH') { DB[p] = decF(JSON.parse(init.body).fields); return J({}); } if (init.method === 'DELETE') { delete DB[p]; return J({}); } return DB[p] ? J({ name: root + '/' + p, fields: encF(DB[p]) }) : J({ error: { code: 404 } }, 404); }
+  throw new Error('unexpected fetch ' + url);
+};
+const call = (kind, id, tok) => W.default.fetch(new Request('https://w.dev/notify', { method: 'POST', headers: { Authorization: 'Bearer ' + (tok || good), 'Content-Type': 'application/json', Origin: 'https://coach-vaagapov.github.io' }, body: JSON.stringify({ kind, id }) }), env);
+let r = await call('msg', 'm1', wrongAud); ok(r.status === 401, 'wrong project token refused');
+r = await call('msg', 'm1', forged); ok(r.status === 401, 'forged token refused');
+r = await call('msg', 'm1'); let j = await r.json(); ok(r.status === 200 && j.sent === 1 && fcm.length === 2 && fcm[0].webpush.notification.title === 'Сообщение от тренера' && fcm[0].webpush.notification.body === 'Привет, Али' && fcm[0].webpush.fcm_options.link === env.APP_URL, 'coach → student message ' + JSON.stringify(j));
+ok(r.headers.get('Access-Control-Allow-Origin') === 'https://coach-vaagapov.github.io', 'CORS for the site');
+ok(!DB['ptok/DEAD'], 'dead device removed');
+fcm.length = 0; r = await call('msg', 'm1'); j = await r.json(); ok(j.dup && fcm.length === 0, 'no duplicate on repeat');
+fcm.length = 0; await call('msg', 'm2'); ok(fcm.length === 1 && fcm[0].token === 'TC' && fcm[0].webpush.notification.title === 'Бек', 'student → coach');
+fcm.length = 0; await call('bcast', 'b1'); const by = Object.fromEntries(fcm.map(m => [m.token, m.webpush.notification.body])); ok(by.T1 === 'Завтра в 19' && by.T2 === 'Yarın 19' && by.T3 === 'Tomorrow 7pm' && !by.TC, 'broadcast in each language ' + JSON.stringify(by));
+fcm.length = 0; await call('chal', 'c1'); ok(fcm.length === 2 && fcm.some(m => m.token === 'T2' && m.webpush.notification.body === 'Али sana meydan okuyor') && fcm.some(m => m.token === 'TC' && m.webpush.notification.body === 'Али вызвал Бек'), 'challenge sent → Bek (TR) + coach');
+DB['challenges/c1'].st = 'accepted'; fcm.length = 0; await call('chal', 'c1'); ok(fcm.length === 2 && fcm.some(m => m.token === 'T1' && /Бек принял/.test(m.webpush.notification.body)), 'accepted → Ali + coach');
+fcm.length = 0; await call('chal', 'c1'); ok(fcm.length === 0, 'same state: nothing');
+fcm.length = 0; await call('pay', 'a'); ok(fcm.length === 1 && fcm[0].token === 'TC' && fcm[0].webpush.notification.body === 'Али отметил, что оплатил. Нужно подтвердить', 'payment note → coach');
+DB['payreq/a'].st = 'ok'; fcm.length = 0; await call('pay', 'a'); ok(fcm.length === 1 && fcm[0].token === 'T1' && fcm[0].webpush.notification.title === 'Оплата подтверждена', 'payment ok → Ali');
+r = await call('msg', '../x'); ok(r.status === 400, 'bad id refused');
+// утренний опрос: четверг, Бек уже ответил
+const realNow = Date.now; Date.now = () => new Date('2026-12-17T06:00:00Z').getTime();
+DB['plan/b_2026-12-17'] = { pid: 'b', a: 'gi' }; fcm.length = 0; let n = await W._test.morningPoll(env);
+ok(n === 2 && fcm.some(m => m.token === 'T1' && m.webpush.notification.title === 'Сегодня тренировка в 18:30') && fcm.some(m => m.token === 'T3' && m.webpush.notification.title === 'Training today at 20:00') && !fcm.some(m => m.token === 'T2'), 'poll: Ali RU, Ind EN 20:00, Bek answered');
+// напоминание об оплате: Али — до 19.12 (2 дня), но уже отметил «Я оплатил» → нет; индивидуальный без пакета → да
+DB['payreq/a'].st = 'sent'; fcm.length = 0; n = await W._test.payReminder(env);
+ok(n === 1 && fcm[0].token === 'T3' && /package is used up/.test(fcm[0].webpush.notification.body), 'pay reminder: only Ind (Ali already claimed) ' + JSON.stringify(fcm.map(m => [m.token, m.webpush.notification.body])));
+DB['payreq/a'].st = 'ok'; fcm.length = 0; n = await W._test.payReminder(env); ok(fcm.some(m => m.token === 'T1' && m.webpush.notification.body === 'Абонемент заканчивается через 2 дня (19.12). Нужно оплатить'), 'pay reminder Ali 2 days');
+Date.now = realNow;
+r = await W.default.fetch(new Request('https://w.dev/notify', { method: 'OPTIONS', headers: { Origin: 'https://coach-vaagapov.github.io' } }), env); ok(r.status === 204 && r.headers.get('Access-Control-Allow-Headers').includes('Authorization'), 'preflight');
+process.exit(bad ? 1 : 0);

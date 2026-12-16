@@ -150,6 +150,23 @@ service cloud.firestore {
       allow write: if isCoach();
     }
 
+    // Устройства для уведомлений на телефон: ptok/{token}. Читает только сервер (функции Firebase).
+    // Ученик регистрирует устройство только на свой профиль, роль тренера — только тренер.
+    match /ptok/{token} {
+      allow read: if false;
+      allow create, update: if signed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'role', 'pid', 'lang', 'at'])
+        && request.resource.data.lang in ['ru', 'en', 'tr']
+        && ((request.resource.data.role == 'c' && isCoach() && request.resource.data.pid == '')
+            || (request.resource.data.role == 's' && approved() && !isCoach() && request.resource.data.pid == myPid()));
+      allow delete: if signed() && (resource.data.uid == request.auth.uid || isCoach());
+    }
+
+    // Пометки отправщика уведомлений «что уже отправлено» — только для сервера
+    match /ntf/{id} {
+      allow read, write: if false;
+    }
+
     // Вызовы на схватку: соперник принимает, тренер подтверждает
     match /challenges/{id} {
       allow read: if approved();

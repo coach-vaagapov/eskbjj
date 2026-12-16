@@ -1,0 +1,6 @@
+{
+  "name": "eskbjj-push",
+  "description": "Отправщик уведомлений ESKBJJ (Cloudflare Worker, бесплатно)",
+  "private": true,
+  "type": "commonjs"
+}

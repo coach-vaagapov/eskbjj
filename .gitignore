@@ -7,3 +7,6 @@ test/imp.json
 test/dbg.js
 src/app-core.js
 test/exp5.json
+push/.wrangler
+push/node_modules
+push/deploy.log
