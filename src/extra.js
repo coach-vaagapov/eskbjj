@@ -424,14 +424,14 @@ function render(){
   $('#tabs').className='tabs'+(tabs.length>4?' t5':'');
   $('#tabs').innerHTML=tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0;return `<button class="tab ${k===page&&!SETV?'on':''}" data-act="pg" data-v="${k}">${t(st&&k==='inbox'?'tab_ev':'tab_'+k)}${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('');
   const html=ROLE==='coach'?(page==='fight'?(bout?vBout():vFight()):page==='coach'?vCoach():page==='inbox'?vInbox():cur?vProf():vList()):(SETV?vSettings():!guideSeen()?vGuide():page==='rank'?vRank():page==='me'?vMe():page==='duel'?vDuel():page==='chat'?vChat(MYPID):vInboxS());
-  const keep=(()=>{const a=document.activeElement;return a&&a.id&&v.contains(a)&&'value' in a?{id:a.id,v:a.value,s:a.selectionStart,e:a.selectionEnd}:null})();
+  const keep=(()=>{const a=document.activeElement,q=a&&fieldSel(a);if(!q||!v.contains(a)||!('value' in a))return null;let s0=null,e0=null;try{s0=a.selectionStart;e0=a.selectionEnd}catch(e){}return{q,v:a.value,s:s0,e:e0}})();
   const m=nav;nav='';
   const y=m==='pop'?(mem[page]||0):0;
   if(!m){v.innerHTML=html}
   else if(RM()){v.innerHTML=html;scrollTo(0,y)}
   else if(m==='tr'||m==='tl'){document.querySelectorAll('.ghost').forEach(g=>g.remove());v.innerHTML=html;v.className='';void v.offsetWidth;v.className='a-'+m;scrollTo(0,0);clearTimeout(aT);aT=setTimeout(()=>{v.className=''},300)}
   else slide(v,html,m,y);
-  if(keep){const el=document.getElementById(keep.id);if(el&&'value' in el){el.value=keep.v;try{el.focus({preventScroll:true});if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
+  if(keep){const el=v.querySelector(keep.q);if(el&&'value' in el){el.value=keep.v;try{el.focus({preventScroll:true});if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
   const cb=$('#chatbox');if(cb){cb.scrollTop=cb.scrollHeight;markChatRead()}
   $('#st').textContent=ME?t('signed_as',ME.email):'';
   renderSheet();drawInst();
@@ -477,15 +477,32 @@ function achEdit(o){const a=o.ach||[];
   return `<div class="card"><h2>${t('ach')}</h2>${a.length?a.map(x=>`<div class="li"><span class="pl">${medal(x.p)}</span><div class="sp"><b>${esc(x.t)}</b>${x.y?`<div class="mu">${esc(x.y)}</div>`:''}</div><button class="x" data-act="s_delAch" data-id="${esc(x.id)}">×</button></div>`).join(''):`<p class="mu" style="margin:0">${t('nothing')}</p>`}
 <div class="f"><input type="text" id="sa_t" placeholder="${esc(t('tourn_ph'))}"><select id="sa_p">${['1','2','3','0'].map(p=>`<option value="${p}">${medal(p)}</option>`).join('')}</select><input type="text" id="sa_y" placeholder="${esc(t('year'))}" style="max-width:90px"></div>
 <div class="f"><button class="p" data-act="s_addAch">${t('add')}</button></div></div>`}
+/* настройки ученика сохраняются сами: во время ввода (с паузой) и при выходе из поля */
+let SAVEST='',sT=0;const cT={};
+/* как найти поле после перерисовки экрана: по id или по data-f / data-cf */
+function fieldSel(a){if(!a||!a.getAttribute)return null;if(a.id)return '#'+CSS.escape(a.id);if(a.dataset&&a.dataset.f)return '[data-f="'+a.dataset.f+'"]';if(a.dataset&&a.dataset.cf)return '[data-cf="'+a.dataset.cf+'"]';return null}
+function autoSaveS(){if(ROLE!=='student'||!ME||!MYPID)return;const s=meS()||{},u=UDOC||{},U={},P={};
+  const f=val('ac_f'),l=val('ac_l'),un=val('ac_u').replace(/^@/,''),wv=val('ac_w'),b=$('#ac_b')?$('#ac_b').value:'';
+  if($('#ac_f')&&f&&f!==u.first)U.first=f;if($('#ac_l')&&l&&l!==u.last)U.last=l;if($('#ac_u')&&un&&un!==u.un){U.un=un;P.un=un}
+  if($('#ac_w')){const w=wv===''?'':+wv;if((wv===''||(w>=20&&w<=300))&&w!==s.w)P.w=w}
+  if(b&&BELTS.includes(b)&&b!==s.belt)P.belt=b;
+  const ops=[];if(Object.keys(U).length)ops.push(['upd','users/'+ME.uid,U]);if(Object.keys(P).length)ops.push(['upd','people/'+MYPID,P]);if(!ops.length)return;
+  SAVEST=t('saving');const st=$('#savest');if(st)st.textContent=SAVEST;
+  BK.batch(ops).then(()=>{SAVEST=t('saved');const e=$('#savest');if(e)e.textContent=SAVEST},bad)}
+document.addEventListener('input',e=>{const el=e.target;if(!el)return;
+  if(el.id&&['ac_f','ac_l','ac_u','ac_w'].includes(el.id)){clearTimeout(sT);sT=setTimeout(autoSaveS,700);return}
+  /* тренер: имя, вес, возраст в профилях и в карточке тренера сохраняются во время ввода */
+  if(ROLE==='coach'&&el.tagName==='INPUT'&&(el.dataset.f||el.dataset.cf)){const q=fieldSel(el);clearTimeout(cT[q]);cT[q]=setTimeout(()=>{const cur=$('#view '+q);if(!cur||((cur.dataset.f==='name'||cur.dataset.cf==='name')&&!cur.value.trim()))return;cur.dispatchEvent(new Event('change',{bubbles:true}))},700)}});
+document.addEventListener('change',e=>{const el=e.target;if(el&&['ac_f','ac_l','ac_u','ac_w','ac_b'].includes(el.id)){clearTimeout(sT);autoSaveS()}});
 function vSettings(){const s=meS()||{},u=UDOC||{};
   return `<div class="row"><button class="g" data-act="set_back">${t('back')}</button><h1 class="sp" style="margin:0 0 0 8px">${t('set_t')}</h1></div>
 <div class="card" style="margin-top:12px"><h2>${t('photo_t')}</h2><div class="row" style="gap:14px"><label class="avw">${av(s,84)}<span class="mu" style="font-size:12px">${s.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="phs" class="vh"></label>${s.ph?`<button class="lnk2" data-act="s_phdel">${t('del_ph')}</button>`:''}</div></div>
 <div class="card"><h2>${t('account_t')}</h2>
 <div class="f"><label class="lb">${t('first')}<input id="ac_f" value="${esc(u.first||'')}"></label><label class="lb">${t('last')}<input id="ac_l" value="${esc(u.last||'')}"></label></div>
 <label class="lb" style="margin-top:8px">${t('uname')}<input id="ac_u" value="${esc(u.un||'')}" autocapitalize="off"></label>
-<div class="mu" style="margin-top:6px">${esc(ME?ME.email:'')}</div></div>
+<div class="mu" style="margin-top:6px">${esc(ME?ME.email:'')}</div><p class="mu" style="margin:6px 0 0">${t('auto_note')}</p></div>
 <div class="card"><h2>${t('sport_t')}</h2><div class="f"><label class="lb">${t('weight')}<input type="number" id="ac_w" value="${esc(s.w===undefined?'':s.w)}" step="any" inputmode="decimal"></label><label class="lb">${t('belt_l')}<select id="ac_b">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></label></div>
-<div class="f"><button class="p" data-act="s_save">${t('save')}</button></div><p class="mu" style="margin:8px 0 0">${t('set_note')}</p></div>
+<p class="mu" style="margin:8px 0 0">${t('auto_note')} <span id="savest">${esc(SAVEST)}</span></p><p class="mu" style="margin:4px 0 0">${t('set_note')}</p></div>
 ${achEdit(s)}
 <div class="card"><div class="f" style="margin-top:0"><button class="g" data-act="guide_open">${t('guide_open')}</button><button class="g" data-act="a_out">${t('logout')}</button></div></div>`}
 function photoData(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();
@@ -508,9 +525,7 @@ Object.assign(A,{
   send:()=>{const el=$('#msg');if(!el||SENDING)return 0;const tx=el.value.trim().slice(0,2000);if(!tx)return 0;
     const pid=ROLE==='coach'?chatPid:MYPID;if(!pid)return 0;SENDING=true;
     BK.batch([['set','msgs/'+Date.now().toString(36)+uid(),{pid,from:ROLE==='coach'?'c':'s',tx,at:Date.now()}]]).then(()=>{el.value=''},bad).finally(()=>{SENDING=false});return 0},
-  s_save:()=>{const f=val('ac_f'),l=val('ac_l'),u=val('ac_u').replace(/^@/,''),wv=val('ac_w'),b=$('#ac_b')?$('#ac_b').value:'';
-    if(!f||!l||!u){toast(t('e_fill'));return 0}const w=wv===''?'':+wv;if(wv!==''&&!(w>0&&w<300)){toast(t('e_fill'));return 0}
-    BK.batch([['upd','users/'+ME.uid,{first:f,last:l,un:u}],['upd','people/'+MYPID,{un:u,w,belt:b}]]).then(()=>toast(t('saved')),bad);return 0},
+  s_save:()=>{autoSaveS();return 0},
   s_addAch:()=>{const s=meS(),v=val('sa_t');if(!s||!v)return 0;const ach=(s.ach||[]).concat([{id:uid(),t:v,p:$('#sa_p').value,y:val('sa_y')}]);
     BK.batch([['upd','people/'+MYPID,{ach}]]).catch(bad);return 0},
   s_delAch:b=>{const s=meS();if(!s)return 0;BK.batch([['upd','people/'+MYPID,{ach:(s.ach||[]).filter(x=>x.id!==b.dataset.id)}]]).catch(bad);return 0},

@@ -36,7 +36,15 @@ t=await txt();ok(t.includes('Завтра не смогу прийти'),'messag
 let d=await pg.evaluate(()=>Object.values(__mock.dump().docs).filter(x=>x.tx));ok(d.length===1&&d[0].from==='s'&&d[0].pid==='a','message doc');
 // настройки
 await pg.click('[data-act=set_open]');await W();t=await txt();ok(t.includes('Настройки')&&t.toLowerCase().includes('фото профиля'),'settings open');
-await pg.fill('#ac_u','ali_k');await pg.fill('#ac_w','71.5');await pg.selectOption('#ac_b','Синий');await pg.click('[data-act=s_save]');await W(400);
+ok(!(await pg.$('[data-act=s_save]')),'no save button');
+await pg.click('#ac_u');await pg.keyboard.press('End');await pg.keyboard.type('_k');await W(1200);
+let d0=await pg.evaluate(()=>__mock.dump().docs);ok(d0['people/a'].un==='ali_k'&&Object.values(d0).some(x=>x.email==='ali@test.dev'&&x.un==='ali_k'),'username saved while typing (no blur)');
+await pg.fill('#ac_w','71.5');await W(1200);d0=await pg.evaluate(()=>__mock.dump().docs);ok(d0['people/a'].w===71.5,'weight saved while typing');
+await pg.fill('#ac_w','7');await W(1200);d0=await pg.evaluate(()=>__mock.dump().docs);ok(d0['people/a'].w===71.5,'unfinished weight 7 not saved');
+await pg.fill('#ac_w','71.5');await pg.selectOption('#ac_b','Синий');await W(500);
+await pg.fill('#ac_f','');await pg.press('#ac_f','Tab');await W(500);d0=await pg.evaluate(()=>__mock.dump().docs);ok(Object.values(d0).some(x=>x.email==='ali@test.dev'&&x.first==='Али'),'empty first name not saved');
+await pg.fill('#ac_f','Али');await pg.press('#ac_f','Tab');await W(400);
+let stt=await pg.evaluate(()=>document.body.innerText);ok(stt.includes('Изменения сохраняются сами'),'auto note');
 await pg.fill('#sa_t','Открытый чемпионат Анкары');await pg.selectOption('#sa_p','2');await pg.fill('#sa_y','2026');await pg.click('[data-act=s_addAch]');await W(400);
 await pg.setInputFiles('#phs','/tmp/claude-0/s/977200598434/scratchpad/face.jpg');await W(800);
 d=await pg.evaluate(()=>__mock.dump().docs);const pa=d['people/a'];

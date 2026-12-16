@@ -1,0 +1,24 @@
+# Публикует правила базы (firestore.rules) в Firebase сам, без ручной вставки.
+name: Правила базы Firestore
+on:
+  push:
+    branches: [main]
+    paths: ['firestore.rules', '.github/deploy-rules.cjs', '.github/workflows/firestore-rules.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Установить firebase-admin
+        run: mkdir -p /tmp/fa && cd /tmp/fa && npm init -y >/dev/null && npm install --silent firebase-admin
+      - name: Опубликовать правила
+        run: node .github/deploy-rules.cjs
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NODE_PATH: /tmp/fa/node_modules

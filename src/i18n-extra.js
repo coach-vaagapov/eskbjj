@@ -289,3 +289,5 @@ tr:{verified:'Onaylı hesap',how_pts:'Puanlar nasıl hesaplanır',age:'Yaş',yea
  join_pick_g:'Önce öğrenci için grup seçin.',join_done:n=>n+' öğrenci listesine eklendi.',
  start_steps:['Kaydol: ad, soyad, kullanıcı adı, e-posta ve şifre.','Öğrenci listesinde kendini seç. Listede yoksan formu doldur.','Antrenör onaylayana kadar bekle. Sonra uygulama açılır.']}};
 for(const l in DX5)Object.assign(D[l],DX5[l]);
+const DX6={ru:{auto_note:'Изменения сохраняются сами.',saving:'Сохраняю…'},en:{auto_note:'Changes are saved automatically.',saving:'Saving…'},tr:{auto_note:'Değişiklikler otomatik kaydedilir.',saving:'Kaydediliyor…'}};
+for(const l in DX6)Object.assign(D[l],DX6[l]);

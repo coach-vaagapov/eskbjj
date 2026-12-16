@@ -61,6 +61,8 @@ await pg.click('.tab:nth-child(1)');await W();
 const lt=await pg.evaluate(()=>document.querySelectorAll('#view .si svg.vt').length);ok(lt===3,'ticks in list rows: '+lt);
 await pg.click(`[data-act=open][data-id="${npid}"]`);await W();t=await txt();ok(t.includes('Аккаунт подтверждён')&&t.includes('19 лет'),'profile shows verified + age');
 await pg.fill('[data-f=age]','20');await pg.press('[data-f=age]','Tab');await W(400);d=await dump();ok(d['private/'+npid].age===20,'coach edits age');
+await pg.fill('[data-f=w]','76');await W(1300);d=await dump();ok(d['people/'+npid].w===76,'coach weight saved while typing');
+await pg.fill('.nm[data-f=name]','');await W(1300);d=await dump();ok(d['people/'+npid].name==='Новый Новиков','empty name not saved');await pg.fill('.nm[data-f=name]','Новый Новиков');await W(1300);
 await pg.click('[data-act=back]');await W();
 // рейтинг схваток: правила за «?»
 await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(!t.includes('Победа: болевой 5'),'fight rules hidden');
