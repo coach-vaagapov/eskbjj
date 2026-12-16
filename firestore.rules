@@ -134,6 +134,16 @@ service cloud.firestore {
       allow delete: if isCoach();
     }
 
+    // Отметка ученика «Я оплатил»: тренер подтверждает (записывает оплату) или отклоняет
+    match /payreq/{pid} {
+      allow read: if isCoach() || (approved() && myPid() == pid);
+      allow create, update: if isCoach() || (approved() && myPid() == pid
+        && request.resource.data.keys().hasOnly(['pid', 'st', 'at', 'd'])
+        && request.resource.data.pid == pid
+        && request.resource.data.st in ['sent', 'cancelled']);
+      allow delete: if isCoach();
+    }
+
     // Вызовы на схватку: соперник принимает, тренер подтверждает
     match /challenges/{id} {
       allow read: if approved();

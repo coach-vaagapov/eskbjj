@@ -325,3 +325,24 @@ tr:{poll_t:h=>'Bugün antrenman saat '+h,poll_q:'Bugün salona gelecek misin? Ha
  poll_grp:h=>'Grup, '+h,poll_ind:h=>'Bireysel, '+h,poll_not:'Gelmeyecek',poll_none:'Cevap yok',
  vt_note:'sporcu kendi hesabında',call_note:'Herkese meydan okuyabilirsin. Önce rakip kabul eder (henüz uygulamada değilse, meydan okuma girişini bekler), sonra antrenör maçı onaylar.'}};
 for(const l in DX11)Object.assign(D[l],DX11[l]);
+const dnRu=n=>{n=Math.abs(+n);const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'день':a>=2&&a<=4&&(b<12||b>14)?'дня':'дней')};
+const DX12={
+ru:{pd_t:'Оплата абонемента',pd_soon:(n,d)=>'Абонемент заканчивается через '+dnRu(n)+' ('+d+'). Нужно оплатить.',pd_today:'Абонемент заканчивается сегодня. Нужно оплатить.',
+ pd_over:n=>'Абонемент закончился '+dnRu(n)+' назад. Нужно оплатить.',pd_none:'Оплаты ещё не было. Нужно оплатить абонемент.',
+ pd_ind_soon:n=>'В пакете осталось занятий: '+n+'. Нужно оплатить новый пакет.',pd_ind_end:'Пакет занятий закончился. Нужно оплатить новый пакет.',
+ pd_btn:'Я оплатил',pd_pend:'Ждёт подтверждения тренера.',pd_cancel:'Отменить',pd_rej:'Тренер не подтвердил оплату. Если вы оплатили, напишите ему в чат.',
+ pd_sent:'Тренер получил отметку об оплате.',pd_ev_ok:'Тренер подтвердил оплату.',pd_ok_c:n=>'Оплата записана: '+n+'.',
+ in_pays:'Оплаты на подтверждение',pay_line:(n,w)=>n+' отметил, что оплатил: '+w,pay_what_m:(g,p)=>'абонемент '+g+', '+p,pay_what_i:p=>'пакет 10 занятий, '+p},
+en:{pd_t:'Membership payment',pd_soon:(n,d)=>'Your membership ends in '+n+' day'+(n===1?'':'s')+' ('+d+'). Please pay.',pd_today:'Your membership ends today. Please pay.',
+ pd_over:n=>'Your membership ended '+n+' day'+(n===1?'':'s')+' ago. Please pay.',pd_none:'No payment yet. Please pay for your membership.',
+ pd_ind_soon:n=>'Sessions left in your package: '+n+'. Please pay for a new package.',pd_ind_end:'Your session package is used up. Please pay for a new package.',
+ pd_btn:'I have paid',pd_pend:'Waiting for the coach to confirm.',pd_cancel:'Cancel',pd_rej:'The coach did not confirm the payment. If you have paid, write to him in the chat.',
+ pd_sent:'The coach got your payment note.',pd_ev_ok:'The coach confirmed your payment.',pd_ok_c:n=>'Payment recorded: '+n+'.',
+ in_pays:'Payments to confirm',pay_line:(n,w)=>n+' says they paid: '+w,pay_what_m:(g,p)=>'membership '+g+', '+p,pay_what_i:p=>'package of 10 sessions, '+p},
+tr:{pd_t:'Üyelik ödemesi',pd_soon:(n,d)=>'Üyeliğin '+n+' gün sonra bitiyor ('+d+'). Ödeme yapman gerekiyor.',pd_today:'Üyeliğin bugün bitiyor. Ödeme yapman gerekiyor.',
+ pd_over:n=>'Üyeliğin '+n+' gün önce bitti. Ödeme yapman gerekiyor.',pd_none:'Henüz ödeme yok. Üyelik ödemesi yapman gerekiyor.',
+ pd_ind_soon:n=>'Paketinde kalan ders: '+n+'. Yeni paket için ödeme yapman gerekiyor.',pd_ind_end:'Ders paketin bitti. Yeni paket için ödeme yapman gerekiyor.',
+ pd_btn:'Ödedim',pd_pend:'Antrenörün onayı bekleniyor.',pd_cancel:'İptal',pd_rej:'Antrenör ödemeyi onaylamadı. Ödediysen sohbetten ona yaz.',
+ pd_sent:'Antrenör ödeme bildirimini aldı.',pd_ev_ok:'Antrenör ödemeni onayladı.',pd_ok_c:n=>'Ödeme kaydedildi: '+n+'.',
+ in_pays:'Onay bekleyen ödemeler',pay_line:(n,w)=>n+' ödediğini bildirdi: '+w,pay_what_m:(g,p)=>'üyelik '+g+', '+p,pay_what_i:p=>'10 derslik paket, '+p}};
+for(const l in DX12)Object.assign(D[l],DX12[l]);
