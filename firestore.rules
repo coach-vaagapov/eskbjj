@@ -1,0 +1,88 @@
+rules_version = '2';
+// Правила доступа к базе журнала ESKBJJ.
+// Тренер: полный доступ (почта COACH_EMAIL, подтверждённая).
+// Ученик: видит рейтинги и публичные карточки, свою оплату и свои отметки;
+//         сам отмечается (ждёт подтверждения) и бросает вызовы.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function isCoach() {
+      return signed() && request.auth.token.email == 'hamzvu16@icloud.com' && request.auth.token.email_verified == true;
+    }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function approved() {
+      return isCoach() || (signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && userDoc().data.st == 'ok');
+    }
+    function myPid() { return userDoc().data.pid; }
+
+    // Список имён для выбора своего профиля при регистрации
+    match /roster/{id} {
+      allow read: if signed();
+      allow write: if isCoach();
+    }
+    // Карточки спортсменов, фото, результаты, пары, сводка посещаемости
+    match /people/{id} { allow read: if approved(); allow write: if isCoach(); }
+    match /photos/{id} { allow read: if approved(); allow write: if isCoach(); }
+    match /results/{id} { allow read: if approved(); allow write: if isCoach(); }
+    match /fights/{id} { allow read: if approved(); allow write: if isCoach(); }
+    match /stats/{id} { allow read: if approved(); allow write: if isCoach(); }
+    // Оплата и группа: только тренер и сам ученик
+    match /private/{pid} {
+      allow read: if isCoach() || (approved() && myPid() == pid);
+      allow write: if isCoach();
+    }
+    // Личные тренировки тренера в зале
+    match /coach/{id} { allow read, write: if isCoach(); }
+
+    // Аккаунты учеников
+    match /users/{uid} {
+      allow read: if isCoach() || (signed() && request.auth.uid == uid);
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.st in ['new', 'pending']
+        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at']);
+      allow update: if isCoach() || (signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['first', 'last', 'un', 'email', 'pid', 'st', 'at'])
+        && ((request.resource.data.st == resource.data.st && request.resource.data.pid == resource.data.pid)
+            || (request.resource.data.st == 'pending' && request.resource.data.pid is string && request.resource.data.pid != '')));
+      allow delete: if isCoach();
+    }
+
+    // Отметки посещений: ученик отмечается сам, тренер подтверждает
+    match /att/{id} {
+      allow read: if approved();
+      allow create, update: if isCoach() || (approved()
+        && request.resource.data.pid == myPid()
+        && id == myPid() + '_' + request.resource.data.d
+        && request.resource.data.st == 'pending'
+        && request.resource.data.by == 'student'
+        && request.resource.data.keys().hasOnly(['pid', 'd', 's', 't', 'st', 'by', 'at'])
+        && (resource == null || resource.data.st == 'pending'));
+      allow delete: if isCoach();
+    }
+    // Причины пропусков: видят только тренер и сам ученик
+    match /attNote/{id} {
+      allow read: if isCoach() || (approved() && resource.data.pid == myPid());
+      allow create, update: if isCoach() || (approved()
+        && request.resource.data.pid == myPid()
+        && id == myPid() + '_' + request.resource.data.d
+        && request.resource.data.keys().hasOnly(['pid', 'd', 'r'])
+        && getAfter(/databases/$(database)/documents/att/$(id)).data.st == 'pending');
+      allow delete: if isCoach();
+    }
+
+    // Вызовы на схватку: соперник принимает, тренер подтверждает
+    match /challenges/{id} {
+      allow read: if approved();
+      allow create: if approved() && !isCoach()
+        && request.resource.data.from == myPid()
+        && request.resource.data.to != myPid()
+        && request.resource.data.st == 'sent'
+        && request.resource.data.keys().hasOnly(['from', 'to', 'st', 'd', 'at']);
+      allow update: if isCoach() || (approved()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at'])
+        && ((resource.data.to == myPid() && resource.data.st == 'sent' && request.resource.data.st in ['accepted', 'declined'])
+            || (resource.data.from == myPid() && resource.data.st in ['sent', 'accepted'] && request.resource.data.st == 'cancelled')));
+      allow delete: if isCoach();
+    }
+  }
+}

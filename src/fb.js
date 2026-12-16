@@ -1,0 +1,28 @@
+// Слой работы с Firebase: вход по почте и паролю + база Firestore.
+import {initializeApp} from 'firebase/app';
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,sendEmailVerification} from 'firebase/auth';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,doc,collection,onSnapshot,query,where,writeBatch,getDoc,updateDoc} from 'firebase/firestore';
+
+export function makeBackend(cfg){
+  const app=initializeApp(cfg),auth=getAuth(app);
+  let db;
+  try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}
+  catch(e){db=initializeFirestore(app,{localCache:memoryLocalCache()})}
+  const ref=p=>doc(db,...p.split('/'));
+  const q=(col,wh)=>{const c=collection(db,col);return wh&&wh.length?query(c,...wh.map(w=>where(w[0],w[1],w[2]))):c};
+  const pub=u=>u?{uid:u.uid,email:(u.email||'').toLowerCase(),verified:!!u.emailVerified}:null;
+  return{
+    onAuth:cb=>onAuthStateChanged(auth,u=>cb(pub(u))),
+    reload:async()=>{if(auth.currentUser){await auth.currentUser.reload();await auth.currentUser.getIdToken(true)}return pub(auth.currentUser)},
+    signUp:(e,p)=>createUserWithEmailAndPassword(auth,e,p).then(r=>pub(r.user)),
+    signIn:(e,p)=>signInWithEmailAndPassword(auth,e,p).then(r=>pub(r.user)),
+    signOut:()=>signOut(auth),
+    reset:e=>sendPasswordResetEmail(auth,e),
+    verify:()=>auth.currentUser?sendEmailVerification(auth.currentUser):Promise.resolve(),
+    subDoc:(p,cb,err)=>onSnapshot(ref(p),s=>cb(s.exists()?s.data():null),err),
+    subCol:(col,wh,cb,err)=>onSnapshot(q(col,wh),s=>{const o={};s.docs.forEach(d=>{o[d.id]=d.data()});cb(o)},err),
+    get:async p=>{const s=await getDoc(ref(p));return s.exists()?s.data():null},
+    update:(p,d)=>updateDoc(ref(p),d),
+    batch:async ops=>{for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(o=>{if(o[0]==='del')b.delete(ref(o[1]));else b.set(ref(o[1]),o[2])});await b.commit()}}
+  };
+}

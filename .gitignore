@@ -1,0 +1,8 @@
+node_modules/
+test/app.js
+test/index.html
+test/*.png
+test/*.webmanifest
+test/imp.json
+test/dbg.js
+src/app-core.js

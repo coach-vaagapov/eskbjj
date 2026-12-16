@@ -1,0 +1,30 @@
+// Тестовая база в памяти браузера (только для проверки, на сайт не попадает).
+export function makeBackend(){
+  const K='eskmock';
+  const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{docs:{},users:{},cur:null}}catch(e){return{docs:{},users:{},cur:null}}};
+  let st=load();
+  const persist=()=>localStorage.setItem(K,JSON.stringify(st));
+  const L=new Set(),A=new Set();
+  const clone=x=>x==null?x:JSON.parse(JSON.stringify(x));
+  const match=(v,op,x)=>op==='=='?v===x:op==='>='?v>=x:op==='<='?v<=x:op==='in'?x.includes(v):false;
+  const fire=()=>setTimeout(()=>L.forEach(l=>l()),0);
+  const colOf=p=>p.split('/').slice(0,-1).join('/');
+  const pub=u=>u?{uid:u.uid,email:u.email,verified:!!u.verified}:null;
+  const authFire=()=>setTimeout(()=>{const u=st.cur?st.users[st.cur]:null;A.forEach(cb=>cb(pub(u)))},0);
+  const err=c=>{const e=new Error(c);e.code=c;return e};
+  window.__mock={dump:()=>clone(st),verify:e=>{st.users[e].verified=true;persist()},reset:()=>{st={docs:{},users:{},cur:null};persist()},setDoc:(p,d)=>{st.docs[p]=d;persist();fire()}};
+  return{
+    onAuth:cb=>{A.add(cb);authFire();return()=>A.delete(cb)},
+    reload:async()=>pub(st.cur?st.users[st.cur]:null),
+    signUp:async(e,p)=>{e=e.toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e))throw err('auth/invalid-email');if(st.users[e])throw err('auth/email-already-in-use');if(p.length<6)throw err('auth/weak-password');st.users[e]={uid:'u_'+Math.random().toString(36).slice(2,8),email:e,pass:p,verified:false};st.cur=e;persist();authFire();return pub(st.users[e])},
+    signIn:async(e,p)=>{e=e.toLowerCase();const u=st.users[e];if(!u||u.pass!==p)throw err('auth/invalid-credential');st.cur=e;persist();authFire();return pub(u)},
+    signOut:async()=>{st.cur=null;persist();authFire()},
+    reset:async e=>{},
+    verify:async()=>{},
+    subDoc:(p,cb)=>{const f=()=>cb(clone(st.docs[p]||null));L.add(f);setTimeout(f,0);return()=>L.delete(f)},
+    subCol:(col,wh,cb)=>{const f=()=>{const o={};Object.keys(st.docs).forEach(p=>{if(colOf(p)!==col)return;const d=st.docs[p];if((wh||[]).every(w=>match(d[w[0]],w[1],w[2])))o[p.split('/').pop()]=clone(d)});cb(o)};L.add(f);setTimeout(f,0);return()=>L.delete(f)},
+    get:async p=>clone(st.docs[p]||null),
+    update:async(p,d)=>{if(!st.docs[p])throw err('not-found');Object.assign(st.docs[p],clone(d));persist();fire()},
+    batch:async ops=>{ops.forEach(o=>{if(o[0]==='del')delete st.docs[o[1]];else st.docs[o[1]]=clone(o[2])});persist();fire()}
+  };
+}
