@@ -77,7 +77,7 @@ await pg.screenshot({path:'test/s_duel.png',fullPage:true});
 await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500);
 // --- Бек принимает вызов
 await login('bek@test.dev','secret1');await pg.click('[data-act=guide_ok]');await W(300);
-t=await txt();ok(/События\s*1/.test(t),'bek inbox badge');
+t=await txt();ok(/События\s*2/.test(t),'bek inbox badge (challenge + morning poll)');
 await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('вызывает тебя'),'bek sees challenge');
 await pg.click('[data-act=c_resp][data-v=accepted]');await W(400);
 await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500);

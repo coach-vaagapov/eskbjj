@@ -47,8 +47,8 @@ await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();
 await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(/1-0-0/.test(t)&&t.toLowerCase().includes('победы-поражения-ничьи'),'student own profile record');
 await pg.click('.tab:nth-child(1)');await W();
 await pg.click('.tab:nth-child(3)');await W();t=await txt();
-ok(t.includes('нет в приложении')&&t.includes('есть в своём аккаунте'),'no-app label + tick legend');
-const callable=await pg.evaluate(()=>[...document.querySelectorAll('[data-act=c_new]')].map(b=>b.dataset.id));ok(JSON.stringify(callable)==='["coach"]','only coach callable now '+JSON.stringify(callable));
+ok(!t.includes('нет в приложении')&&t.includes('уже в своём аккаунте')&&t.includes('Вызвать можно любого'),'anyone callable + tick legend');
+const callable=await pg.evaluate(()=>[...document.querySelectorAll('[data-act=c_new]')].map(b=>b.dataset.id));ok(callable.length===3&&['b','c','coach'].every(x=>callable.includes(x)),'all callable '+JSON.stringify(callable));
 await pg.screenshot({path:'test/r_duel.png',fullPage:true});
 // сообщения тренеру
 await pg.click('.tab:nth-child(4)');await W();ok(!(await pg.$('[data-act=chat_del]')),'student has no delete');

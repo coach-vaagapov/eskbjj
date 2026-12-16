@@ -311,3 +311,17 @@ const DX9={ru:{in_wait:'Вызовы между учениками',wait_line:(a
 en:{in_wait:'Challenges between students',wait_line:(a,b)=>a+' challenged '+b,wait_st:n=>'waiting for '+n,ch_cancel_c:'Cancel challenge',ch_ok_l:'Confirmed'},
 tr:{in_wait:'Öğrenciler arası meydan okumalar',wait_line:(a,b)=>a+', '+b+' adlı sporcuya meydan okudu',wait_st:n=>'yanıt bekleniyor: '+n,ch_cancel_c:'Meydan okumayı iptal et',ch_ok_l:'Onaylananlar'}};
 for(const l in DX9)Object.assign(D[l],DX9[l]);
+const DX11={
+ru:{poll_t:h=>'Сегодня тренировка в '+h,poll_q:'Будешь сегодня в зале? В каком стиле?',poll_no:'Не приду',poll_saved:'Ответ сохранён. Его можно изменить до тренировки.',
+ poll_ev:'Тренер спрашивает: будешь сегодня на тренировке? Gi или No-Gi?',poll_ct:d=>'Сегодня на тренировке · '+d,poll_wait:'Ученики увидят вопрос в 9:00.',
+ poll_grp:h=>'Групповая, '+h,poll_ind:h=>'Индивидуальные, '+h,poll_not:'Не придут',poll_none:'Не ответили',
+ vt_note:'спортсмен уже в своём аккаунте',call_note:'Вызвать можно любого. Сначала вызов принимает соперник (если он ещё не в приложении, вызов дождётся его входа), потом схватку подтверждает тренер.'},
+en:{poll_t:h=>'Training today at '+h,poll_q:'Will you come today? Which style?',poll_no:'Not coming',poll_saved:'Answer saved. You can change it before training.',
+ poll_ev:'The coach asks: are you coming to training today? Gi or No-Gi?',poll_ct:d=>'Training today · '+d,poll_wait:'Students will see the question at 9:00.',
+ poll_grp:h=>'Group, '+h,poll_ind:h=>'Individual, '+h,poll_not:'Not coming',poll_none:'No answer',
+ vt_note:'the athlete is in their account',call_note:'You can challenge anyone. The opponent accepts first (if they are not in the app yet, the challenge waits until they sign in), then the coach confirms the fight.'},
+tr:{poll_t:h=>'Bugün antrenman saat '+h,poll_q:'Bugün salona gelecek misin? Hangi stil?',poll_no:'Gelmeyeceğim',poll_saved:'Cevap kaydedildi. Antrenmandan önce değiştirebilirsin.',
+ poll_ev:'Antrenör soruyor: bugün antrenmana gelecek misin? Gi mi No-Gi mi?',poll_ct:d=>'Bugün antrenmanda · '+d,poll_wait:'Öğrenciler soruyu saat 9:00\'da görecek.',
+ poll_grp:h=>'Grup, '+h,poll_ind:h=>'Bireysel, '+h,poll_not:'Gelmeyecek',poll_none:'Cevap yok',
+ vt_note:'sporcu kendi hesabında',call_note:'Herkese meydan okuyabilirsin. Önce rakip kabul eder (henüz uygulamada değilse, meydan okuma girişini bekler), sonra antrenör maçı onaylar.'}};
+for(const l in DX11)Object.assign(D[l],DX11[l]);

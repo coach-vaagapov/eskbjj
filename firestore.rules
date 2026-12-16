@@ -123,6 +123,17 @@ service cloud.firestore {
       allow delete: if isCoach();
     }
 
+    // Утренний опрос в день тренировки: ученик отвечает за себя (Gi, No-Gi или не придёт), тренер видит все ответы
+    match /plan/{id} {
+      allow read: if isCoach() || (approved() && resource.data.pid == myPid());
+      allow create, update: if isCoach() || (approved()
+        && request.resource.data.pid == myPid()
+        && id == myPid() + '_' + request.resource.data.d
+        && request.resource.data.keys().hasOnly(['pid', 'd', 'a', 'at'])
+        && request.resource.data.a in ['gi', 'nogi', 'no']);
+      allow delete: if isCoach();
+    }
+
     // Вызовы на схватку: соперник принимает, тренер подтверждает
     match /challenges/{id} {
       allow read: if approved();
