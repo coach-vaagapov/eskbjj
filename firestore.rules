@@ -181,12 +181,14 @@ service cloud.firestore {
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at'])
           && ((resource.data.to == myPid() && resource.data.st == 'sent' && request.resource.data.st in ['accepted', 'declined'])
               || (resource.data.from == myPid() && resource.data.st == 'sent' && request.resource.data.st == 'cancelled')))
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'by', 'why'])
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'by', 'why', 'wst'])
           && resource.data.st in ['accepted', 'approved']
           && (resource.data.from == myPid() || resource.data.to == myPid())
           && request.resource.data.st == 'withdrawn'
           && request.resource.data.by == myPid()
-          && request.resource.data.why is string && request.resource.data.why.size() <= 300)));
+          && request.resource.data.wst == resource.data.st
+          && request.resource.data.why is string
+          && request.resource.data.why.size() > 0 && request.resource.data.why.size() <= 300)));
       allow delete: if isCoach();
     }
   }

@@ -1,4 +1,4 @@
-// Отказ от договорённой схватки: причина обязательна, отказавшемуся −3, сопернику +1.
+// Отказ от договорённой схватки: причина обязательна; после согласия соперника −2, после подтверждения тренером −3; сопернику +1.
 const {chromium}=require('playwright');
 (async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
 await pg.clock.install({time:new Date('2026-12-17T08:00:00')});
@@ -27,33 +27,39 @@ await pg.click('[data-act=c_new][data-id=b]');await W(400);await sOut();
 await login('bek@test.dev');await pg.click('[data-act=guide_ok]');await W();await pg.click('.tab:nth-child(3)');await W();
 await pg.click('[data-act=c_resp][data-v=accepted]');await W(500);let t=await txt();
 ok(t.toLowerCase().includes('мои схватки')&&t.includes('Али Алиев — Бек Беков')&&!!(await pg.$('[data-act=wd_open]')),'agreed fight with withdraw button');
-await pg.click('[data-act=wd_open]');await W();t=await txt();ok(t.includes('потеряешь 3 очка')&&t.includes('+1 за готовность'),'warning shown');
+await pg.click('[data-act=wd_open]');await W();t=await txt();ok(t.includes('Соперник уже согласился, тренер ещё не подтвердил.')&&t.includes('потеряешь 2 очка')&&t.includes('+1 за готовность')&&t.includes('(обязательно)'),'warning shown (−2 before coach)');
 await pg.screenshot({path:'test/wd_form.png',fullPage:true});
+await pg.click('[data-act=c_wd]');await W(500);C=await chal();t=await txt();ok(!C.some(c=>c.st==='withdrawn')&&t.includes('Напиши причину отказа.'),'empty reason blocked');
+await pg.fill('#wd_r','   ');await pg.click('[data-act=c_wd]');await W(500);C=await chal();ok(!C.some(c=>c.st==='withdrawn'),'spaces-only reason blocked');
 await pg.fill('#wd_r','травма колена');await pg.click('[data-act=c_wd]');await W(600);
-C=await chal();const w=C.find(c=>c.st==='withdrawn');ok(w&&w.by==='b'&&w.why==='травма колена','withdrawn with reason');
+C=await chal();const w=C.find(c=>c.st==='withdrawn');ok(w&&w.by==='b'&&w.why==='травма колена'&&w.wst==='accepted','withdrawn with reason, wst=accepted');
+t=await txt();ok(t.includes('Схватка отменена: −2 очка'),'toast −2');
 await pg.click('.tab:nth-child(1)');await W();let r=await rankTxt();
-ok(/Али Алиев \| 1-0-0 · болевым 1 · за готовность \+1 \| 7/.test(r)&&/Бек Беков \| 0-1-0 · отказов 1 \(−3\) \| −2/.test(r),'rank: Ali 6+1=7, Bek 1−3=−2 :: '+r);
-await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(t.includes('отказ от схватки с Али Алиев')&&t.includes('−3'),'Bek profile shows withdrawal');
-await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Ты отказался от схватки с Али Алиев: −3'),'Bek event');
+ok(/Али Алиев \| 1-0-0 · болевым 1 · за готовность \+1 \| 7/.test(r)&&/Бек Беков \| 0-1-0 · отказов 1 \(−2\) \| −1/.test(r),'rank: Ali 6+1=7, Bek 1−2=−1 :: '+r);
+await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(t.includes('отказ от схватки с Али Алиев')&&t.includes('−2'),'Bek profile shows withdrawal −2');
+await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Ты отказался от схватки с Али Алиев: −2'),'Bek event −2');
 await sOut();
 await login('ali@test.dev');await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Бек Беков отказался от схватки с тобой. Причина: травма колена. Тебе +1'),'Ali event');await sOut();
 // 3) тренер видит отказ
 await login('coach@test.dev');t=await txt();ok(/Входящие\s*1/.test(t),'coach badge');
-await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.toLowerCase().includes('отказы от схваток')&&t.includes('Бек Беков отказался от схватки с Али Алиев')&&t.includes('Причина: травма колена'),'coach sees withdrawal');
+await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.toLowerCase().includes('отказы от схваток')&&t.includes('Бек Беков отказался от схватки с Али Алиев')&&t.includes('Причина: травма колена')&&t.includes('ему −2, сопернику +1'),'coach sees withdrawal −2');
 await pg.screenshot({path:'test/wd_coach.png',fullPage:true});
 // 4) отказ после подтверждения тренером — отказывается вызвавший
 await cOut();await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_new][data-id=b]');await W(400);await sOut();
 await login('bek@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_resp][data-v=accepted]');await W(400);await sOut();
 await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();await pg.click('[data-act=ch_set][data-v=approved]');await W(400);await cOut();
 await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(t.includes('подтверждена тренером'),'approved shown');
-await pg.click('[data-act=wd_open]');await W();await pg.click('[data-act=c_wd]');await W(600);C=await chal();ok(C.filter(c=>c.st==='withdrawn').length===2&&C.some(c=>c.st==='withdrawn'&&c.by==='a'&&c.why===''),'withdraw without reason works');
-await pg.click('.tab:nth-child(1)');await W();r=await rankTxt();ok(/Али Алиев \| 1-0-0 · болевым 1 · отказов 1 \(−3\) · за готовность \+1 \| 4/.test(r)&&/Бек Беков .*\| −1/.test(r),'after 2nd: Ali 7−3=4, Bek −2+1=−1 :: '+r);
-await pg.click('[data-act=rkq]');await W();t=await txt();ok(t.includes('Отказ от уже принятой схватки: −3 очка'),'rule text');
-await sOut();await login('bek@test.dev');await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Али Алиев отказался от схватки с тобой. Тебе +1'),'event without reason');await sOut();
+await pg.click('[data-act=wd_open]');await W();t=await txt();ok(t.includes('Схватку подтвердили и соперник, и тренер.')&&t.includes('потеряешь 3 очка'),'warning shown (−3 after coach)');
+await pg.click('[data-act=c_wd]');await W(500);C=await chal();ok(C.filter(c=>c.st==='withdrawn').length===1,'approved: empty reason blocked');
+await pg.fill('#wd_r','семейные обстоятельства');await pg.click('[data-act=c_wd]');await W(600);C=await chal();ok(C.filter(c=>c.st==='withdrawn').length===2&&C.some(c=>c.st==='withdrawn'&&c.by==='a'&&c.why==='семейные обстоятельства'&&c.wst==='approved'),'withdraw after approval with reason, wst=approved');
+t=await txt();ok(t.includes('Схватка отменена: −3 очка'),'toast −3');
+await pg.click('.tab:nth-child(1)');await W();r=await rankTxt();ok(/Али Алиев \| 1-0-0 · болевым 1 · отказов 1 \(−3\) · за готовность \+1 \| 4/.test(r)&&/Бек Беков \| 0-1-0 · отказов 1 \(−2\) · за готовность \+1 \| 0/.test(r),'after 2nd: Ali 7−3=4, Bek −1+1=0 :: '+r);
+await pg.click('[data-act=rkq]');await W();t=await txt();ok(t.includes('Отказ от схватки после согласия соперника: −2 очка. Если схватку уже подтвердил и тренер: −3. Причина обязательна.'),'rule text');
+await sOut();await login('bek@test.dev');await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Али Алиев отказался от схватки с тобой. Причина: семейные обстоятельства. Тебе +1'),'Bek event with reason');await sOut();
 // 5) неявка: договорились, тренер подтвердил, Бек не пришёл
 await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_new][data-id=b]');await W(400);await sOut();
 await login('bek@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_resp][data-v=accepted]');await W(400);await sOut();
-await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('Причину не указал'),'coach: no reason note');
+await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('Причина: семейные обстоятельства')&&t.includes('ему −3, сопернику +1')&&t.includes('ему −2, сопернику +1'),'coach: both withdrawals with −3 and −2');
 await pg.click('[data-act=ch_set][data-v=approved]');await W(400);
 await pg.click('.tab:nth-child(2)');await W();await pg.click('[data-act=bout][data-k="a|b"]');await W();
 await pg.click('[data-act=bns][data-id=b]');await W(500);let D=await dump();let R2=Object.values(D).filter(x=>x&&x.k==='a|b'&&x.m==='ns');
@@ -63,6 +69,6 @@ C=await chal();ok(C.some(c=>c.st==='done'),'challenge closed');
 await pg.click('[data-act=bns][data-id=b]');await W(400);D=await dump();ok(!Object.values(D).some(x=>x&&x.k==='a|b'&&x.m==='ns'),'no-show undone');
 await pg.click('[data-act=bns][data-id=b]');await W(400);
 await pg.click('[data-act=bback]');await W();r=await rankTxt();
-ok(/Али Алиев \| 2-0-0 .*\| 6/.test(r)&&/Бек Беков \| 0-2-0 .*\| −5/.test(r),'rank after no-show: Ali 4+2=6, Bek −1−4=−5 :: '+r);
+ok(/Али Алиев \| 2-0-0 .*\| 6/.test(r)&&/Бек Беков \| 0-2-0 .*\| −4/.test(r),'rank after no-show: Ali 4+2=6, Bek 0−4=−4 :: '+r);
 await pg.click('.tab:nth-child(1)');await W();await pg.click('[data-act=open][data-id=b]');await W();t=await txt();ok(t.includes('Неявка')&&t.includes('−4'),'Bek profile shows no-show −4');
 console.log('ERRORS',JSON.stringify(errs));await br.close()})();

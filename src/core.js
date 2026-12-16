@@ -170,7 +170,9 @@ function achCard(o){const a=o.ach||[];
 const BASE={sub:5,pts:3,dq:2},GIB=1,BON={sub:3,pts:2,dq:0},MINW=2,LOSS=1,MTH=['sub','pts','dq'];
 const mOf=r=>BASE[r.m]?r.m:r.m==='ns'?'ns':'pts';
 /* ничья: результат без победителя, каждому DRAWP очков */
-const DRAWP=2,isDraw=r=>!!r&&r.m==='draw',WD_PEN=3,WD_BON=1;
+const DRAWP=2,isDraw=r=>!!r&&r.m==='draw',WD_PEN=3,WD_PEN_ACC=2,WD_BON=1;
+/* штраф за отказ: после согласия соперника (до тренера) −2, после подтверждения тренером −3; старые записи без wst считаются как −3 */
+const wdPen=c=>c&&c.wst==='accepted'?WD_PEN_ACC:WD_PEN;
 /* неявка без предупреждения: сопернику победа и NS_WIN, не пришедшему −NS_PEN */
 const NS_WIN=2,NS_PEN=4,isNS=r=>!!r&&r.m==='ns',fp=n=>n<0?'−'+(-n):'+'+n;
 const ptsFor=(r,id)=>isDraw(r)?DRAWP:r.w===id?winPts(r):isNS(r)?-NS_PEN:LOSS;
@@ -187,18 +189,18 @@ const pname=id=>{const o=fgt(id);return o?o.name:t('deleted')};
 function bCard(s){
   const rs=bRecs(s.id),R=recOf(s.id);
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('fights')}</h2>${rs.length?`<span class="mu">${t('rec_s',R.txt)}</span>`:''}</div>
-${rs.length?rs.slice(0,15).map(r=>{const me=r.a===s.id,op=me?r.b:r.a,ms=me?r.ta:r.tb,os=me?r.tb:r.ta,win=r.w===s.id,dr=isDraw(r);return `<div class="li"><div class="sp"><b>${fmt(r.d)}</b> · ${esc(t('vs','',pname(op)).replace(/^ · /,''))}<div class="mu">${t('score',ms,os)}${r.f?' · '+fmtN(r.f):''}</div></div><b class="gain">${fp(ptsFor(r,s.id))}</b><span class="pill ${dr?'n':win?'g':'r'}">${dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r))}</span></div>`}).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_fights')}</p>`}${wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li"><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${c.why?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+WD_PEN:'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`}).join('')}</div>`}
+${rs.length?rs.slice(0,15).map(r=>{const me=r.a===s.id,op=me?r.b:r.a,ms=me?r.ta:r.tb,os=me?r.tb:r.ta,win=r.w===s.id,dr=isDraw(r);return `<div class="li"><div class="sp"><b>${fmt(r.d)}</b> · ${esc(t('vs','',pname(op)).replace(/^ · /,''))}<div class="mu">${t('score',ms,os)}${r.f?' · '+fmtN(r.f):''}</div></div><b class="gain">${fp(ptsFor(r,s.id))}</b><span class="pill ${dr?'n':win?'g':'r'}">${dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r))}</span></div>`}).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_fights')}</p>`}${wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li"><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${c.why?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`}).join('')}</div>`}
 function fRank(){
   const F=FG(),m={};fighters().forEach(s=>{m[s.id]={s,w:0,l:0,d:0,ws:0,pts:0}});
   F.res.forEach(r=>{if(isDraw(r)){[r.a,r.b].forEach(id=>{if(m[id]){m[id].d++;m[id].pts+=DRAWP}});return}const lo=r.w===r.a?r.b:r.a,k=mOf(r);if(m[r.w]){m[r.w].w++;m[r.w].pts+=winPts(r);if(k==='sub')m[r.w].ws++}if(m[lo]){m[lo].l++;m[lo].pts+=isNS(r)?-NS_PEN:LOSS}});
-  /* отказ от договорённой схватки: отказавшемуся −WD_PEN, сопернику +WD_BON */
-  wdList().forEach(c=>{const op=c.from===c.by?c.to:c.from;if(m[c.by]){m[c.by].pts-=WD_PEN;m[c.by].wd=(m[c.by].wd||0)+1}if(m[op]){m[op].pts+=WD_BON;m[op].br=(m[op].br||0)+1}});
+  /* отказ от договорённой схватки: отказавшемуся −2 или −3 (wdPen), сопернику +WD_BON */
+  wdList().forEach(c=>{const op=c.from===c.by?c.to:c.from;if(m[c.by]){const p=wdPen(c);m[c.by].pts-=p;m[c.by].wd=(m[c.by].wd||0)+1;m[c.by].wdp=(m[c.by].wdp||0)+p}if(m[op]){m[op].pts+=WD_BON;m[op].br=(m[op].br||0)+1}});
   return Object.values(m).filter(x=>x.w+x.l+x.d>0||x.wd||x.br).map(x=>({...x,n:x.w+x.l+x.d})).sort((a,b)=>b.pts-a.pts||b.ws-a.ws||b.w-a.w||b.n-a.n||cmpN(a.s,b.s))}
 function rankCard(){
   const rows=fRank(),shown=frOpen?rows:rows.slice(0,3),more=rows.length>3;
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('f_rank')}</h2><button class="qb ${rkQ?'on':''}" data-act="rkq" aria-label="${esc(t('how_pts'))}" title="${esc(t('how_pts'))}">?</button></div>
 ${rkQ?`<div class="qa"><b>${t('how_pts')}</b><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:6px 0 0;font-size:13px">${t('hlp_ex')}</p></div>`:''}
-<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li"><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${vt(r.s)}${r.s.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}${r.wd?' · '+t('wd_row',r.wd,r.wd*WD_PEN):''}${r.br?' · '+t('br_row',r.br*WD_BON):''}</div></div><b>${r.pts<0?'−'+(-r.pts):r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
+<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li"><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${vt(r.s)}${r.s.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}${r.wd?' · '+t('wd_row',r.wd,r.wdp):''}${r.br?' · '+t('br_row',r.br*WD_BON):''}</div></div><b>${r.pts<0?'−'+(-r.pts):r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
 ${more?`<button class="lnk" data-act="frt">${frOpen?t('collapse'):t('show_all',rows.length)}</button>`:''}</div>`}
 
 /* ---------- подбор пар: 1) вес (до 3 кг считается равным), 2) пояс, 3) регалии ---------- */
