@@ -177,7 +177,9 @@ const wdPen=c=>c&&c.wst==='accepted'?WD_PEN_ACC:WD_PEN;
 const NS_WIN=2,NS_PEN=4,isNS=r=>!!r&&r.m==='ns',fp=n=>n<0?'−'+(-n):'+'+n;
 const ptsFor=(r,id)=>isDraw(r)?DRAWP:r.w===id?winPts(r):isNS(r)?-NS_PEN:LOSS;
 /* серия «победы-поражения-ничьи», как 29-0-0 */
-function recOf(id){let w=0,l=0,d=0;FG().res.forEach(r=>{if(r.a!==id&&r.b!==id)return;if(isDraw(r))d++;else if(r.w===id)w++;else l++});return{w,l,d,n:w+l+d,txt:w+'-'+l+'-'+d}}
+function recOf(id){let w=0,l=0,d=0;FG().res.forEach(r=>{if(r.a!==id&&r.b!==id)return;if(isDraw(r))d++;else if(r.w===id)w++;else l++});
+  /* отказ от схватки в рекорде: отказавшемуся поражение, сопернику победа */
+  wdList().forEach(c=>{if(c.by===id)l++;else if(c.from===id||c.to===id)w++});return{w,l,d,n:w+l+d,txt:w+'-'+l+'-'+d}}
 const recBig=o=>`<div class="rec"><b>${recOf(o.id).txt}</b><span>${t('rec_l')}</span></div>`;
 const fmtN=f=>f==='gi'?'Gi':'No-Gi';
 const bIdx=(id,st)=>st!=null?st:BI((fgt(id)||{}).belt);
@@ -188,13 +190,17 @@ function bRecs(id){return FG().res.map((r,i)=>({r,i})).filter(x=>x.r.a===id||x.r
 const pname=id=>{const o=fgt(id);return o?o.name:t('deleted')};
 function bCard(s){
   const rs=bRecs(s.id),R=recOf(s.id);
-  return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('fights')}</h2>${rs.length?`<span class="mu">${t('rec_s',R.txt)}</span>`:''}</div>
-${rs.length?rs.slice(0,15).map(r=>{const me=r.a===s.id,op=me?r.b:r.a,ms=me?r.ta:r.tb,os=me?r.tb:r.ta,win=r.w===s.id,dr=isDraw(r);return `<div class="li"><div class="sp"><b>${fmt(r.d)}</b> · ${esc(t('vs','',pname(op)).replace(/^ · /,''))}<div class="mu">${t('score',ms,os)}${r.f?' · '+fmtN(r.f):''}</div></div><b class="gain">${fp(ptsFor(r,s.id))}</b><span class="pill ${dr?'n':win?'g':'r'}">${dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r))}</span></div>`}).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_fights')}</p>`}${wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li"><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${c.why?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`}).join('')}</div>`}
+  return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('fights')}</h2>${R.n?`<span class="mu">${t('rec_s',R.txt)}</span>`:''}</div>
+${(()=>{/* обычные схватки и отказы вместе, по дате (новые сверху) */
+  const L=rs.map((r,i)=>({d:r.d,o:0,i,h:(()=>{const me=r.a===s.id,op=me?r.b:r.a,ms=me?r.ta:r.tb,os=me?r.tb:r.ta,win=r.w===s.id,dr=isDraw(r);return `<div class="li"><div class="sp"><b>${fmt(r.d)}</b> · ${esc(t('vs','',pname(op)).replace(/^ · /,''))}<div class="mu">${t('score',ms,os)}${r.f?' · '+fmtN(r.f):''}</div></div><b class="gain">${fp(ptsFor(r,s.id))}</b><span class="pill ${dr?'n':win?'g':'r'}">${dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r))}</span></div>`})()}))
+  .concat(wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>({d:c.at?dkey(new Date(c.at)):'',o:c.at||0,i:0,h:(()=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li"><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${c.why?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`})()})))
+  .sort((x,y)=>y.d.localeCompare(x.d)||y.o-x.o||x.i-y.i);
+  return L.length?L.slice(0,15).map(x=>x.h).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_fights')}</p>`})()}</div>`}
 function fRank(){
   const F=FG(),m={};fighters().forEach(s=>{m[s.id]={s,w:0,l:0,d:0,ws:0,pts:0}});
   F.res.forEach(r=>{if(isDraw(r)){[r.a,r.b].forEach(id=>{if(m[id]){m[id].d++;m[id].pts+=DRAWP}});return}const lo=r.w===r.a?r.b:r.a,k=mOf(r);if(m[r.w]){m[r.w].w++;m[r.w].pts+=winPts(r);if(k==='sub')m[r.w].ws++}if(m[lo]){m[lo].l++;m[lo].pts+=isNS(r)?-NS_PEN:LOSS}});
   /* отказ от договорённой схватки: отказавшемуся −2 или −3 (wdPen), сопернику +WD_BON */
-  wdList().forEach(c=>{const op=c.from===c.by?c.to:c.from;if(m[c.by]){const p=wdPen(c);m[c.by].pts-=p;m[c.by].wd=(m[c.by].wd||0)+1;m[c.by].wdp=(m[c.by].wdp||0)+p}if(m[op]){m[op].pts+=WD_BON;m[op].br=(m[op].br||0)+1}});
+  wdList().forEach(c=>{const op=c.from===c.by?c.to:c.from;if(m[c.by]){const p=wdPen(c);m[c.by].pts-=p;m[c.by].l++;m[c.by].wd=(m[c.by].wd||0)+1;m[c.by].wdp=(m[c.by].wdp||0)+p}if(m[op]){m[op].pts+=WD_BON;m[op].w++;m[op].br=(m[op].br||0)+1}});
   return Object.values(m).filter(x=>x.w+x.l+x.d>0||x.wd||x.br).map(x=>({...x,n:x.w+x.l+x.d})).sort((a,b)=>b.pts-a.pts||b.ws-a.ws||b.w-a.w||b.n-a.n||cmpN(a.s,b.s))}
 function rankCard(){
   const rows=fRank(),shown=frOpen?rows:rows.slice(0,3),more=rows.length>3;
@@ -506,7 +512,7 @@ async function drawProfile(s,o){
       F(400,24);const yw=q.y?x.measureText(q.y).width+20:0;if(q.y){x.textAlign='right';T(q.y,R,yy+44,SCL.mu);x.textAlign='left'}
       F(600,30);T(clipT(x,q.t,R-L-tw-24-yw),L+tw+20,yy+45)}})):[txt(t('nothing'),28,SCL.mu)])])}
   if(o.fit&&!isInd(s)){const rs=bRecs(s.id),w=rs.filter(r=>r.w===s.id).length,RC=recOf(s.id);
-    block([ttl(t('fights')),txt(rs.length?t('rec_s',RC.txt):t('no_fights'),rs.length?32:28,rs.length?SCL.tx:SCL.mu,58),
+    block([ttl(t('fights')),txt(RC.n?t('rec_s',RC.txt):t('no_fights'),RC.n?32:28,RC.n?SCL.tx:SCL.mu,58),
       ...rs.slice(0,8).map(r=>({h:90,d:yy=>{const me=r.a===s.id,win=r.w===s.id,dr=isDraw(r);sep(yy+4);const pw=pill(dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r)),dr?'k':win?'g':'r',R,yy+46);
         F(600,30);T(clipT(x,t('vs',fmt(r.d),pname(me?r.b:r.a)),R-L-pw-20),L,yy+42);F(400,26);T(t('score',me?r.ta:r.tb,me?r.tb:r.ta)+(r.f?' · '+fmtN(r.f):'')+' · '+fp(ptsFor(r,s.id)),L,yy+78,SCL.mu)}}))])}
   if(o.pay&&isInd(s)){const I=pkgInfo(s),b=pkgBadge(s);

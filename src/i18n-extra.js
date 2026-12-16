@@ -366,7 +366,7 @@ tr:{ag_t:'Maçlarım',ag_acc:'anlaşıldı, antrenör onayı bekleniyor',ag_ok:'
  in_wd:'Maçtan vazgeçenler',wd_line:(a,b)=>a+', '+b+' ile maçtan vazgeçti',wd_why:r=>'Neden: '+r,wd_pts:(p,b)=>'ona −'+p+', rakibe +'+b,
  wd_row:(n,p)=>'vazgeçme '+n+' (−'+p+')',br_row:b=>'hazırlık +'+b,wd_l:n=>n+' ile maçtan vazgeçti',br_l:n=>n+' maçtan vazgeçti',wd_p:'Vazgeçme',br_p:'Hazırlık'}};
 for(const l in DX13)Object.assign(D[l],DX13[l]);
-D.ru.rules=D.ru.rules.concat(['Отказ от схватки после согласия соперника: −2 очка. Если схватку уже подтвердил и тренер: −3. Причина обязательна. Сопернику +1 за готовность бороться.']);D.en.rules=D.en.rules.concat(['Withdrawing after the opponent agreed: −2 points. If the coach has also confirmed: −3. A reason is required. The opponent gets +1 for being ready.']);D.tr.rules=D.tr.rules.concat(['Rakip kabul ettikten sonra vazgeçmek: −2 puan. Antrenör de onayladıysa: −3. Neden yazmak zorunlu. Rakibe hazır olduğu için +1.']);
+D.ru.rules=D.ru.rules.concat(['Отказ от схватки после согласия соперника: −2 очка. Если схватку уже подтвердил и тренер: −3. Причина обязательна. Сопернику +1 за готовность бороться. В рекорде отказ считается поражением, а сопернику — победой.']);D.en.rules=D.en.rules.concat(['Withdrawing after the opponent agreed: −2 points. If the coach has also confirmed: −3. A reason is required. The opponent gets +1 for being ready. In the record a withdrawal counts as a loss, and as a win for the opponent.']);D.tr.rules=D.tr.rules.concat(['Rakip kabul ettikten sonra vazgeçmek: −2 puan. Antrenör de onayladıysa: −3. Neden yazmak zorunlu. Rakibe hazır olduğu için +1. Rekorda vazgeçme yenilgi, rakip için galibiyet sayılır.']);
 const DX14={
 ru:{wd_warn:(p,b)=>(p===2?'Соперник уже согласился, тренер ещё не подтвердил.':'Схватку подтвердили и соперник, и тренер.')+' Если откажешься, потеряешь '+p+' очка в рейтинге схваток, а сопернику дадут +'+b+' за готовность бороться. Напиши причину (обязательно):',wd_ph:'Причина (обязательно)',
  ev_wd_op0:(n,b)=>n+' отказался от схватки с тобой. Тебе +'+b+' очко за готовность бороться.',wd_nowhy:'Причину не указал.',
@@ -412,3 +412,8 @@ tr:{pu_t:'Bildirimler',pu_q:'Bildirimlere izin verilsin mi? Uygulama kapalıyken
  pu_ios:'iPhone’da bildirimler ESKBJJ ana ekrana eklendiğinde çalışır: “Paylaş” → “Ana Ekrana Ekle”ye dokun ve uygulamayı oradan aç.',
  pu_nosup:'Bu tarayıcı bildirimleri desteklemiyor.',pu_done:'Bildirimler açıldı.',pu_no:'Bildirimlere izin verilmedi.',pu_err:'Bildirimler açılamadı. Tekrar dene.'}};
 for(const l in DX17)Object.assign(D[l],DX17[l]);
+const DX18={
+ru:{wd_p:'Поражение · отказ',br_p:'Победа · отказ соперника'},
+en:{wd_p:'Loss · withdrawal',br_p:'Win · opponent withdrew'},
+tr:{wd_p:'Mağlubiyet · vazgeçme',br_p:'Galibiyet · rakip vazgeçti'}};
+for(const l in DX18)Object.assign(D[l],DX18[l]);
