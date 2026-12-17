@@ -1,6 +1,6 @@
 // Оплата: за 3 дня до конца абонемента красное напоминание, «Я оплатил» → тренер подтверждает → напоминание пропадает.
 const {chromium}=require('playwright');
-(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T08:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);
@@ -20,11 +20,11 @@ await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();for(
 // Али: до конца 2 дня
 await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();let t=await txt();
 ok(t.includes('Абонемент заканчивается через 2 дня (19.12.26). Нужно оплатить.'),'red card 2 days before');
-ok(/События\s*1/.test(t),'red badge');
+ok(/1\s*События/.test(t),'red badge');
 await pg.screenshot({path:'test/pay_due.png',fullPage:true});
-await pg.click('.tab:nth-child(5)');await W(2200);await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(/События\s*1/.test(t),'badge stays after viewing events');
+await pg.click('.tab:nth-child(5)');await W(2200);await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(/1\s*События/.test(t),'badge stays after viewing events');
 await pg.click('.card.due [data-act=pay_claim]');await W(500);let d=await dump();ok(d['payreq/a']&&d['payreq/a'].st==='sent','claim saved');
-t=await txt();ok(t.includes('Ждёт подтверждения тренера')&&/События\s*1/.test(t),'pending, badge still red');
+t=await txt();ok(t.includes('Ждёт подтверждения тренера')&&/1\s*События/.test(t),'pending, badge still red');
 await sOut();
 // Бек: просрочено на 7 дней, отметит оплату, тренер отклонит
 await login('bek@test.dev');await pg.click('[data-act=guide_ok]');await W();t=await txt();ok(t.includes('Абонемент закончился 7 дней назад'),'overdue text');

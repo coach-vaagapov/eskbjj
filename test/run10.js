@@ -1,6 +1,6 @@
 // Утренний опрос в день тренировки (с 9:00): Gi / No-Gi / Не приду, сводка у тренера во «Входящих».
 const {chromium}=require('playwright');
-(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T08:30:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);
@@ -23,11 +23,11 @@ await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();t=aw
 // 10:00 — опрос появился сам
 await pg.clock.fastForward('01:31:00');await W(800);t=await txt();
 ok(t.toLowerCase().includes('сегодня тренировка в 18:30')&&t.includes('Будешь сегодня в зале'),'poll appears at 9:00 by itself');
-ok(/События\s*1/.test(t),'events badge while unanswered');
+ok(/1\s*События/.test(t),'events badge while unanswered');
 await pg.screenshot({path:'test/p_poll.png',fullPage:true});
 await pg.click('.poll [data-act=poll][data-v=gi]');await W(500);
 let d=await dump();ok(d['plan/a_2026-12-17']&&d['plan/a_2026-12-17'].a==='gi','answer saved');
-t=await txt();ok(t.includes('Ответ сохранён')&&!/События\s*1/.test(t),'saved, badge gone');
+t=await txt();ok(t.includes('Ответ сохранён')&&!/1\s*События/.test(t),'saved, badge gone');
 await sOut();
 await login('bek@test.dev');await pg.click('[data-act=guide_ok]');await W();await pg.click('.tab:nth-child(5)');await W();t=await txt();
 ok(t.includes('Тренер спрашивает'),'poll in events');await pg.click('.li [data-act=poll][data-v=nogi]');await W(500);

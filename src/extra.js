@@ -3,14 +3,14 @@
    ===================================================================== */
 const CFG=window.ESK||{};
 const COACH_EMAIL=String(CFG.coachEmail||'').trim().toLowerCase();
-const TABS_S=['rank','me','duel','chat','inbox'];
+const TABS_S=['inbox','duel','rank','chat','me'];
 let FIRSTLANG=(()=>{try{return !localStorage.getItem('bjjlang')}catch(e){return false}})(),SETV=false,chatPid='',SENDING=false;
 let BK=null,ME=null,ROLE='',AUTHV='loading',UDOC=null,MYPID='',READY=false,UNS=[],DOCS={},RDY={},ATTR=null,attKey='',SUBS=0,authMsg='',authBusy=false,pickSel='',impAsk=false,lastInbox=-1,DEFER=null;
 const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,kk)=>(o[kk]=v[kk],o),{}):v);
 const clean=x=>x===undefined?null:JSON.parse(JSON.stringify(x,(k,v)=>k.charAt(0)==='_'?undefined:v));
 const pj=(s,d)=>{try{return s?JSON.parse(s):d}catch(e){return d}};
 const TABS_C=['st','fight','coach','inbox'];
-const TABS_I=['me','chat','inbox'];
+const TABS_I=['inbox','chat','me'];
 const curTabs=()=>ROLE==='coach'?TABS_C:(isInd(meS())?TABS_I:TABS_S);
 let IAU={},indOpen=false,pickProg='',regProg='grp',joinProg='',JF={},duelQ=false,wdOpen='';
 
@@ -34,7 +34,7 @@ function ensureAtt(){
 }
 function startCoach(){
   ['people','private','photos','results','stats','users','challenges'].forEach(c=>subC(c==='challenges'?'chal':c,c));
-  subC('pend','att',[['st','==','pending']]);subC('reqs','reqs');subC('payreq','payreq');
+  subC('pend','att',[['st','==','pending']]);subC('reqs','reqs');subC('payreq','payreq');subC('gone','gone');
   subD('fights','fights/state');subD('gym','coach/gym');subD('roster','roster/main');
   subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);subC('chat','chat');subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);
   ensureAtt();
@@ -216,7 +216,7 @@ const AX={
 };
 let PENDING_PROFILE=null;
 function enterAs(u){
-  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';pushTried=false;CALL={id:'',f:'',rm:false};PEER='';PSTK=[];CSTK=[];BSTK=[];{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
+  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';pushTried=false;SETS=false;SSEC='';DELOPEN=false;DELB=false;CALL={id:'',f:'',rm:false};PEER='';PSTK=[];CSTK=[];BSTK=[];{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
   if(!u){AUTHV='login';render();return}
   if(COACH_EMAIL&&u.email===COACH_EMAIL){if(!u.verified){AUTHV='verify';render();return}ROLE='coach';AUTHV='';page='st';startCoach();render();return}
   ROLE='student';AUTHV='loading';page='rank';render();
@@ -264,14 +264,54 @@ function payCardS(s){
 function vMe(){
   const s=meS();if(!s)return `<p class="mu">${t('loading')}</p>`;
   if(!cm)cm=today().slice(0,7);
-  return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${isInd(s)?'':recBig(s)}</div></div></div>
+  return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${isInd(s)?'':recBig(s)}</div></div><div class="f"><button class="g" data-act="set_open">${t('edit_t')}</button></div></div>
 ${pushAsk()}${payDueCard(s)}${pollCard(s)}${todayCard(s)}
 ${isInd(s)?pkgCardS(s):payCardS(s)}
 ${calRO(s)}
 ${achRO(s)}
 ${isInd(s)?'':bCard(s)}
 ${isInd(s)?'':indCard()}
-<div class="card"><div class="row"><div class="sp mu">${t('set_note')}</div><button class="g" data-act="set_open">${t('set_t')}</button></div></div>`}
+${accDelCard()}`}
+/* выход и удаление учётной записи (удаляется только вход; карточка у тренера и переписка остаются) */
+let DELOPEN=false,DELB=false;
+function accDelCard(){return `<div class="card"><h2>${t('accs_t')}</h2><div class="mu">${esc(ME?ME.email:'')}</div>
+<div class="f"><button class="g" data-act="a_out">${t('logout')}</button></div>
+${DELOPEN?`<div class="wdf"><p class="pill r" style="white-space:normal;display:block;margin:12px 0 8px">${t('del_warn')}</p><label class="lb">${t('del_pw')}<input type="password" id="del_p" autocomplete="current-password"></label>
+<div class="f"><button class="bad" data-act="del_go" ${DELB?'disabled':''}>${t(DELB?'del_busy':'del_go')}</button><button class="g" data-act="del_close">${t('cs_cancel')}</button></div></div>`:`<button class="delacc" data-act="del_open">${t('del_b')}</button>`}</div>`}
+/* нижнее меню ученика, как в WhatsApp: значок и подпись */
+const TAB_IC={
+ inbox:'<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>',
+ duel:'<svg viewBox="0 0 24 24"><path d="M14.5 17.5L3.5 6.5v-3h3l11 11"/><path d="M13 19l6-6M16 16l3.5 3.5M18.5 20.5l2-2"/><path d="M9.5 17.5l11-11v-3h-3l-11 11"/><path d="M11 19l-6-6M8 16l-3.5 3.5M5.5 20.5l-2-2"/></svg>',
+ rank:'<svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M9 20V8h6v12"/><path d="M3.5 20v-7H9M15 15h5.5v5"/><path d="M12 3.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg>',
+ chat:'<svg viewBox="0 0 24 24"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20.5l1.6-4.4A7.5 7.5 0 1 1 20 12.5z"/></svg>',
+ me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>'};
+function renderBnav(tabs,ic,cc){let el=$('#bnav');if(!el){el=document.createElement('nav');el.id='bnav';el.className='bnav';document.body.appendChild(el)}
+  const on=ROLE==='student'&&READY&&!AUTHV&&!FIRSTLANG&&tabs.length>0;document.body.classList.toggle('hasbn',on);
+  if(!on){if(el.innerHTML)el.innerHTML='';return}
+  el.innerHTML=`<div class="bin">${tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0,l=t(k==='inbox'?'tab_ev':'tab_'+k);
+    return `<button class="bt ${k===page?'on':''}" data-act="pg" data-v="${k}" aria-label="${esc(l)}"${k===page?' aria-current="page"':''}><span class="bi">${TAB_IC[k]||''}${n?`<span class="cnt">${n>99?'99+':n}</span>`:''}</span><span class="bl">${esc(l)}</span></button>`}).join('')}</div>`}
+/* настройки ученика: окно на полстраницы по шестерёнке */
+let SETS=false,SSEC='',SETFRESH=0;
+const S_IC={lang:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>',
+ push:'<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>',
+ guide:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.7-.9 1.3v.6"/><path d="M12 16.8v.2"/></svg>',
+ ct:'<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>'};
+const LNAME={ru:'Русский',en:'English',tr:'Türkçe'},CHK='<svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function renderSetSheet(){let el=$('#ssheet');if(!el){el=document.createElement('div');el.id='ssheet';document.body.appendChild(el)}
+  const on=SETS&&ROLE==='student'&&READY&&!AUTHV;
+  if(!on){SETS=false;if(el.innerHTML){el.innerHTML='';const cs=$('#csheet');if(!shr&&!(cs&&cs.innerHTML))document.body.classList.remove('lock')}return}
+  const row=(k,lbl,val,act)=>`<button class="srow ${SSEC===k?'open':''}" data-act="${act||'ssec'}" data-v="${k}"><span class="sic">${S_IC[k]}</span><span class="sp">${lbl}</span>${val?`<span class="mu">${esc(val)}</span>`:''}<span class="chev">›</span></button>`;
+  const ps=pushState();
+  el.innerHTML=`<div class="ov" data-act="sset_close"></div><div class="sh half${SETFRESH?' up':''}" role="dialog" aria-label="${esc(t('set_t'))}">
+<div class="row"><b class="sp" style="font-size:18px">${t('set_t')}</b><button class="x" data-act="sset_close" aria-label="${esc(t('close'))}">×</button></div>
+<div class="sgrp">${row('lang',t('lang_row'),LNAME[LG])}
+${SSEC==='lang'?`<div class="ssub">${['ru','en','tr'].map(l=>`<button class="sopt ${l===LG?'on':''}" data-act="lang" data-v="${l}" lang="${l}"><span class="sp">${LNAME[l]}</span>${l===LG?CHK:''}</button>`).join('')}</div>`:''}
+${row('push',t('pu_t'),'')}
+${SSEC==='push'?`<div class="ssub"><p class="mu" style="margin:4px 0">${ps.st}</p>${ps.btn?`<div class="f" style="margin-top:6px">${ps.btn}</div>`:''}</div>`:''}
+${row('guide',t('guide_open'),'','guide_open')}</div>
+<div class="sgrp sct">${row('ct',t('ct_t'),'')}
+${SSEC==='ct'?`<div class="ssub"><button class="li ct" data-act="sl_chat"><div class="sp"><b>${t('chat_coach_t')}</b><div class="mu">${esc(coachF().name||'')}</div></div><span class="mu">›</span></button><a class="li ct" href="https://instagram.com/${CONTACTS.ig}" target="_blank" rel="noopener"><div class="sp"><b>Instagram</b><div class="mu">@${CONTACTS.ig}</div></div><span class="mu">›</span></a><a class="li ct" href="https://wa.me/${CONTACTS.wa.replace(/\D/g,'')}" target="_blank" rel="noopener"><div class="sp"><b>WhatsApp</b><div class="mu">${CONTACTS.wa}</div></div><span class="mu">›</span></a></div>`:''}</div>
+</div>`;SETFRESH=0;document.body.classList.add('lock')}
 function pkgCardS(s){const I=pkgInfo(s),b=pkgBadge(s);
   return `<div class="card"><h2>${t('pkg_t')}</h2><div class="row"><div class="sp"><div class="big">${t('pkg_left',I.left)}</div><div class="mu">${t('pkg_stat',I.att,I.miss,I.charged,I.gift)}</div></div><span class="pill ${b[1]}">${b[0]}</span></div>
 <div class="mu" style="margin-top:8px">${t('ind_sched')}. ${t('pkg_price_s')}. ${t('pkg_rule')}</div></div>`}
@@ -440,7 +480,8 @@ function coachInbox(){
   const waitc=chList().filter(c=>c.st==='sent'&&c.to!==COACH&&c.from!==COACH).sort((a,b)=>(b.at||0)-(a.at||0)),seenW=+lsGet(seenWKey())||0,newW=waitc.filter(c=>(c.at||0)>seenW).length;
   const wds=wdList().filter(c=>(c.at||0)>Date.now()-30*864e5).sort((a,b)=>(b.at||0)-(a.at||0)),seenD=+lsGet(seenDKey())||0,newD=wds.filter(c=>(c.at||0)>seenD).length;
   const pays=Object.entries(DOCS.payreq||{}).filter(([,r])=>r&&r.st==='sent').map(([pid,r])=>Object.assign({},r,{pid})).sort((a,b)=>(a.at||0)-(b.at||0));
-  return{marks,links,ch,un,reqs,joins,waitc,newW,pays,wds,newD,n:marks.length+links.length+ch.length+un+reqs.length+joins.length+newW+pays.length+newD}}
+  const gone=Object.entries(DOCS.gone||{}).map(([uid,g])=>Object.assign({uid},g)).sort((a,b)=>(a.at||0)-(b.at||0));
+  return{marks,links,ch,un,reqs,joins,waitc,newW,pays,wds,newD,gone,n:marks.length+links.length+ch.length+un+reqs.length+joins.length+newW+pays.length+newD+gone.length}}
 const seenDKey=()=>'eskseend_'+(ME?ME.uid:'');
 const seenWKey=()=>'eskseenw_'+(ME?ME.uid:'');
 const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.from))+'</b>','<b>'+esc(pname(c.to))+'</b>')}${chTag(c)}<div class="mu">${esc(chMeta(c))}</div><div class="mu">${t('wait_st',esc(pname(c.to)))} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(c.d||today())}</div></div><div class="f"><button class="g" data-act="ch_set" data-id="${esc(c.id)}" data-v="rejected">${t('ch_cancel_c')}</button></div></div>`;
@@ -453,6 +494,7 @@ function vInbox(){
   const PS=pollSummary();
   return `<h1>${t('inbox_t')}</h1>
 ${PS}
+${I.gone.length?`<div class="card"><h2>${t('gone_t')}</h2>${I.gone.map(g=>`<div class="li"><div class="sp">${esc(t('gone_line',g.name||'—'))}<div class="mu">${g.at?new Date(g.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div><button class="g" data-act="gone_ok" data-id="${esc(g.uid)}">${t('gone_ok')}</button></div>`).join('')}</div>`:''}
 ${I.n||I.waitc.length||I.wds.length||PS?'':`<div class="card"><p class="mu" style="margin:0">${t('inbox_empty')}</p></div>`}
 ${`<div class="card"><h2>${t('in_chats')}</h2>${bcRow()}${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${isTyping(x.pid)?`<span class="typl">${t('typing')}</span>`:esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`}
 ${I.marks.length?`<div class="card"><h2>${t('in_marks')}</h2>${I.marks.map(a=>{const n=notes[a.id];return `<div class="li itm"><div><b>${nm(a.pid)}</b> · ${fmt(a.d)}<div class="mu">${t(a.s?'mark_was':'mark_wasnt')}${a.t?' · '+(a.t==='gi'?'Gi':'No-Gi'):''}${n&&n.r?' · '+esc(n.r):''}</div></div><div class="f"><button class="p" data-act="apr" data-id="${a.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${a.id}" data-v="rejected">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
@@ -555,17 +597,18 @@ document.addEventListener('change',e=>{const el=e.target;if(el.id==='impf'){cons
 /* ---------- отрисовка ---------- */
 function render(){
   $('#t1').textContent='ESKBJJ';$('#t2').textContent=t('sub_h');
-  $('#lang').innerHTML=LANGS.map(l=>`<button class="${l[0]===LG?'on':''}" data-act="lang" data-v="${l[0]}" lang="${l[0]}">${l[1]}</button>`).join('');
+  const STU=ROLE==='student'&&READY&&!AUTHV&&!FIRSTLANG;
+  $('#lang').innerHTML=STU?'':LANGS.map(l=>`<button class="${l[0]===LG?'on':''}" data-act="lang" data-v="${l[0]}" lang="${l[0]}">${l[1]}</button>`).join('');
   const v=$('#view');
-  $('#gear').innerHTML=ROLE==='student'&&READY&&!AUTHV&&!FIRSTLANG?`<button class="gear ${SETV?'on':''}" data-act="set_open" aria-label="${esc(t('set_t'))}" title="${esc(t('set_t'))}">${GEAR}</button>`:'';
-  if(FIRSTLANG){$('#tabs').innerHTML='';v.className='';v.innerHTML=vLang();return}
-  if(AUTHV||!READY){$('#tabs').innerHTML='';v.className='';v.innerHTML=AUTHV?vAuth():`<p class="mu" style="text-align:center;margin-top:40px">${t('loading')}</p>`;$('#st').textContent=ME?t('signed_as',ME.email):'';renderSheet();drawInst();return}
+  $('#gear').innerHTML=STU?`<button class="gear ${SETS?'on':''}" data-act="sset" aria-label="${esc(t('set_t'))}" title="${esc(t('set_t'))}">${GEAR}</button>`:'';
+  if(FIRSTLANG){$('#tabs').innerHTML='';renderBnav([],0,0);v.className='';v.innerHTML=vLang();return}
+  if(AUTHV||!READY){$('#tabs').innerHTML='';renderBnav([],0,0);renderSetSheet();v.className='';v.innerHTML=AUTHV?vAuth():`<p class="mu" style="text-align:center;margin-top:40px">${t('loading')}</p>`;$('#st').textContent=ME?t('signed_as',ME.email):'';renderSheet();drawInst();return}
   if(ROLE==='coach'){ensureAtt();ensurePlan()}
-  const tabs=curTabs();if(!tabs.includes(page))page=tabs[0];
+  const tabs=curTabs();if(!tabs.includes(page))page=ROLE==='student'?(tabs.includes('rank')?'rank':'me'):tabs[0];
   if((ROLE==='student'&&page==='chat'&&!SETV&&guideSeen())||(ROLE==='coach'&&page==='inbox'&&chatPid))markChatRead();
   const ic=inboxCount(),cc=chatCountS(),st=ROLE==='student';
-  $('#tabs').className='tabs'+(tabs.length>4?' t5':'');
-  $('#tabs').innerHTML=tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0;return `<button class="tab ${k===page&&!SETV?'on':''}" data-act="pg" data-v="${k}">${t(st&&k==='inbox'?'tab_ev':'tab_'+k)}${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('');
+  $('#tabs').className='tabs'+(tabs.length>4?' t5':'');renderBnav(tabs,ic,cc);
+  $('#tabs').innerHTML=st?'':tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0;return `<button class="tab ${k===page&&!SETV?'on':''}" data-act="pg" data-v="${k}">${t(st&&k==='inbox'?'tab_ev':'tab_'+k)}${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('');
   const html=ROLE==='coach'?(page==='fight'?(bout?vBout():vFight()):page==='coach'?vCoach():page==='inbox'?vInbox():cur?vProf():vList()):(SETV?vSettings():!guideSeen()?vGuide():PEER?vPeer():page==='rank'?vRank():page==='me'?vMe():page==='duel'?vDuel():page==='chat'?vChat(MYPID):vInboxS());
   const cb0=$('#chatbox'),cbs=cb0?{bottom:cb0.scrollHeight-cb0.scrollTop-cb0.clientHeight<60,top:cb0.scrollTop,n:+cb0.dataset.n||0}:null;
   const keep=(()=>{const a=document.activeElement,q=a&&fieldSel(a);if(!q||!v.contains(a)||!('value' in a))return null;let s0=null,e0=null;try{s0=a.selectionStart;e0=a.selectionEnd}catch(e){}return{q,v:a.value,s:s0,e:e0}})();
@@ -582,7 +625,7 @@ function render(){
   if(keep){const el=v.querySelector(keep.q);if(el&&'value' in el){el.value=keep.v;try{el.focus({preventScroll:true});if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
   const cb=$('#chatbox');if(cb){if(!cbs||cbs.bottom||(+cb.dataset.n||0)>cbs.n)cb.scrollTop=cb.scrollHeight;else cb.scrollTop=cbs.top;markChatRead()}
   $('#st').textContent=ME?t('signed_as',ME.email):'';
-  renderSheet();renderCallSheet();drawInst();
+  renderSheet();renderCallSheet();renderSetSheet();drawInst();
 }
 export function boot(make){
   $('#logo').src='icon.png';
@@ -673,7 +716,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el)return;
   if(ROLE==='coach'&&el.tagName==='INPUT'&&(el.dataset.f||el.dataset.cf)){const q=fieldSel(el);clearTimeout(cT[q]);cT[q]=setTimeout(()=>{const cur=$('#view '+q);if(!cur||((cur.dataset.f==='name'||cur.dataset.cf==='name')&&!cur.value.trim()))return;cur.dispatchEvent(new Event('change',{bubbles:true}))},700)}});
 document.addEventListener('change',e=>{const el=e.target;if(el&&['ac_f','ac_l','ac_u','ac_w','ac_b'].includes(el.id)){clearTimeout(sT);autoSaveS()}});
 function vSettings(){const s=meS()||{},u=UDOC||{};
-  return `<div class="row"><button class="g" data-act="set_back">${t('back')}</button><h1 class="sp" style="margin:0 0 0 8px">${t('set_t')}</h1></div>
+  return `<div class="row"><button class="g" data-act="set_back">${t('back')}</button><h1 class="sp" style="margin:0 0 0 8px">${t('edit_t')}</h1></div>
 <div class="card" style="margin-top:12px"><h2>${t('photo_t')}</h2><div class="row" style="gap:14px"><label class="avw">${av(s,84)}<span class="mu" style="font-size:12px">${s.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="phs" class="vh"></label>${s.ph?`<button class="lnk2" data-act="s_phdel">${t('del_ph')}</button>`:''}</div></div>
 <div class="card"><h2>${t('account_t')}</h2>
 <div class="f"><label class="lb">${t('first')}<input id="ac_f" value="${esc(u.first||'')}"></label><label class="lb">${t('last')}<input id="ac_l" value="${esc(u.last||'')}"></label></div>
@@ -681,10 +724,7 @@ function vSettings(){const s=meS()||{},u=UDOC||{};
 <div class="mu" style="margin-top:6px">${esc(ME?ME.email:'')}</div><p class="mu" style="margin:6px 0 0">${t('auto_note')}</p></div>
 <div class="card"><h2>${t('sport_t')}</h2><div class="f"><label class="lb">${t('weight')}<input type="number" id="ac_w" value="${esc(s.w===undefined?'':s.w)}" step="any" inputmode="decimal"></label><label class="lb">${t('belt_l')}<select id="ac_b">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></label></div>
 <p class="mu" style="margin:8px 0 0">${t('auto_note')} <span id="savest">${esc(SAVEST)}</span></p><p class="mu" style="margin:4px 0 0">${t('set_note')}</p></div>
-${achEdit(s)}
-${pushCard()}
-${contactCard()}
-<div class="card"><div class="f" style="margin-top:0"><button class="g" data-act="guide_open">${t('guide_open')}</button><button class="g" data-act="a_out">${t('logout')}</button></div></div>`}
+${achEdit(s)}`}
 function photoData(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();
   i.onload=()=>{try{const w=i.naturalWidth,h=i.naturalHeight,k=Math.min(w,h),N=360,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,N,N);x.drawImage(i,(w-k)/2,h>w?(h-k)*.2:(h-k)/2,k,k,0,0,N,N);res(c.toDataURL('image/jpeg',.84))}catch(e){rej(e)}finally{URL.revokeObjectURL(url)}};
   i.onerror=e=>{URL.revokeObjectURL(url);rej(e)};i.src=url})}
@@ -693,11 +733,29 @@ const _pg=A.pg;
 Object.assign(A,{
   pick_lang:b=>{const v=b.dataset.v;lsSet('bjjlang',v);if(v!==LG)setLang(v);FIRSTLANG=false},
   guide_ok:()=>{lsSet('eskguide_'+(ME?ME.uid:''),'1');scrollTo(0,0)},
-  guide_open:()=>{lsSet('eskguide_'+(ME?ME.uid:''),'');SETV=false;scrollTo(0,0)},
+  guide_open:()=>{lsSet('eskguide_'+(ME?ME.uid:''),'');SETV=false;SETS=false;scrollTo(0,0)},
+  sset:()=>{if(SETS){SETS=false;return}SETS=true;SSEC='';SETFRESH=1},
+  sset_close:()=>{SETS=false},
+  ssec:b=>{SSEC=SSEC===b.dataset.v?'':b.dataset.v},
+  sl_chat:()=>{SETS=false;SETV=false;PEER='';PSTK=[];CALL={id:'',f:'',rm:false};if(page!=='chat'){go('tr');page='chat'}},
+  del_open:()=>{DELOPEN=true;DELB=false;setTimeout(()=>{const x=$('#del_p');if(x)x.focus()},50)},
+  del_close:()=>{DELOPEN=false;DELB=false},
+  del_go:()=>{if(DELB)return 0;const pw=val('del_p');if(!pw){toast(t('del_need'));return 0}const uid=ME&&ME.uid;if(!uid)return 0;DELB=true;render();
+    (async()=>{try{await BK.reauth(pw)}catch(e){DELB=false;const c=String(e&&e.code||'');toast(t(/password|credential|invalid/.test(c)?'del_badpw':'sync_err'));render();return}
+      try{const pid=MYPID,u=UDOC||{},nm=((u.first||'')+' '+(u.last||'')).trim()||(pid&&pname(pid))||(ME.email||'');
+        const ops=[['set','gone/'+uid,{pid:pid||'',name:nm.slice(0,120),at:Date.now()}]];
+        if(pid&&u.st==='ok')ops.push(['upd','people/'+pid,{uid:null,un:'',hp:false}]);
+        const tk=PUSHTOK;PUSHTOK='';if(tk)ops.push(['del','ptok/'+tk]);ops.push(['del','users/'+uid]);
+        await BK.batch(ops);try{await BK.push.drop()}catch(e){}
+        await new Promise(r=>setTimeout(r,400));
+        try{lsSet('eskguide_'+uid,'');lsSet('eskpushno_'+uid,'')}catch(e){}
+        DELOPEN=false;DELB=false;await BK.delUser();setTimeout(()=>toast(t('del_done')),700)}
+      catch(e){console.error(e);DELB=false;toast(t('sync_err'));render()}})();return 0},
+  gone_ok:b=>{BK.batch([['del','gone/'+b.dataset.id]]).catch(bad);return 0},
   hlp:b=>{const k='eskhlp_'+b.dataset.v;lsSet(k,lsGet(k)==='0'?'1':'0')},
   set_open:()=>{if(SETV)return 0;SETV=true;mem.set=scrollY;go('push')},
   set_back:()=>{SETV=false;go('pop')},
-  pg:b=>{chatDelAsk='';PEER='';PSTK=[];CSTK=[];CALL={id:'',f:'',rm:false};if(SETV){SETV=false;if(b.dataset.v===page){go('pop');return}}
+  pg:b=>{chatDelAsk='';SETS=false;DELOPEN=false;CALL={id:'',f:'',rm:false};const hadPeer=!!PEER;PEER='';PSTK=[];CSTK=[];if(SETV||hadPeer){SETV=false;if(b.dataset.v===page){go('pop');return}}
     if(ROLE==='coach'&&b.dataset.v==='inbox'&&page==='inbox'&&chatPid){chatPid='';go('pop');return}
     if(b.dataset.v!=='inbox')chatPid='';return _pg(b)},
   chat_open:b=>{mem[page]=scrollY;chatPid=b.dataset.id;page='inbox';go('push')},
@@ -804,6 +862,11 @@ function pushAsk(){if(!READY||AUTHV)return '';const later=+lsGet('eskpushno_'+(M
   if(isIOS()&&!isStandalone()&&perm()==='none')return `<div class="card pask"><h2>${t('pu_t')}</h2><p style="margin:0">${t('pu_ios')}</p><div class="f"><button class="g" data-act="push_later">${t('pu_ok')}</button></div></div>`;
   return ''}
 /* карточка в настройках ученика и во вкладке «Тренер» */
+function pushState(){const p=perm();let st,btn='';
+  if(p==='granted'&&PUSHTOK)st=t('pu_on');else if(p==='granted'){st=t('pu_on');btn=`<button class="g" data-act="push_on">${t('pu_fix')}</button>`}
+  else if(p==='denied')st=t('pu_denied');else if(p==='none')st=isIOS()&&!isStandalone()?t('pu_ios'):t('pu_nosup');
+  else{st=t('pu_off');btn=`<button class="p" data-act="push_on" ${PUSHBUSY?'disabled':''}>${t('pu_yes')}</button>`}
+  return{st,btn}}
 function pushCard(){const p=perm();let st,btn='';
   if(p==='granted'&&PUSHTOK)st=t('pu_on');else if(p==='granted'){st=t('pu_on');btn=`<button class="g" data-act="push_on">${t('pu_fix')}</button>`}
   else if(p==='denied')st=t('pu_denied');else if(p==='none')st=isIOS()&&!isStandalone()?t('pu_ios'):t('pu_nosup');
@@ -818,7 +881,7 @@ Object.assign(A,{
 setInterval(()=>{if(READY&&!pushTried&&BK){pushTried=true;pushCheck();if(perm()==='granted')pushSave()}if(!READY)pushTried=false},1500);
 const _lang=A.lang;A.lang=b=>{const r=_lang(b);if(PUSHTOK&&READY)pushSave();return r};
 /* после записи в базу сообщаем отправщику уведомлений (Cloudflare), что произошло; он сам решает, кому и что отправить */
-const NK={msgs:'msg',bcast:'bcast',challenges:'chal',att:'att',users:'user',payreq:'pay',reqs:'req'};
+const NK={msgs:'msg',bcast:'bcast',challenges:'chal',att:'att',users:'user',payreq:'pay',reqs:'req',gone:'gone'};
 function autoNotify(path,data){const u=CFG.pushUrl;if(!u||!BK)return;const P=String(path).split('/'),kind=NK[P[0]],id=P[1];if(!kind||!id||P.length!==2)return;
   if(kind==='att'){const d=data||{},recent=d.ct&&Date.now()-d.ct<120000;if(!(d.st==='pending'||((d.st==='ok'||d.st==='rejected')&&recent)))return}
   BK.idToken().then(tok=>{if(!tok)return;return fetch(u.replace(/\/$/,'')+'/notify',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({kind,id}),keepalive:true})}).catch(()=>{})}

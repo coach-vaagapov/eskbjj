@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:420,height:900}});const pg=await ctx.newPage();
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:420,height:900}});const pg=await ctx.newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T16:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);

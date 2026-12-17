@@ -3,7 +3,7 @@ const URL0='http://localhost:8766/index.html';
 (async()=>{
 const br=await chromium.launch();const errs=[];
 const ctx=await br.newContext({viewport:{width:420,height:900},acceptDownloads:true});
-const pg=await ctx.newPage();
+const pg=await ctx.newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T16:00:00')}); // четверг
 pg.on('pageerror',e=>errs.push('pageerror '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};
@@ -77,7 +77,7 @@ await pg.screenshot({path:'test/s_duel.png',fullPage:true});
 await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500);
 // --- Бек принимает вызов
 await login('bek@test.dev','secret1');await pg.click('[data-act=guide_ok]');await W(300);
-t=await txt();ok(/События\s*2/.test(t),'bek inbox badge (challenge + morning poll)');
+t=await txt();ok(/2\s*События/.test(t),'bek inbox badge (challenge + morning poll)');
 await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('вызывает тебя'),'bek sees challenge');
 await pg.click('[data-act=c_resp][data-v=accepted]');await W(400);
 await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500);

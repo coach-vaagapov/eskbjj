@@ -24,6 +24,8 @@ export function makeBackend(){
     signUp:async(e,p)=>{e=e.toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e))throw err('auth/invalid-email');if(st.users[e])throw err('auth/email-already-in-use');if(p.length<6)throw err('auth/weak-password');st.users[e]={uid:'u_'+Math.random().toString(36).slice(2,8),email:e,pass:p,verified:false};setCur(e);persist();authFire();return pub(st.users[e])},
     signIn:async(e,p)=>{e=e.toLowerCase();const u=st.users[e];if(!u||u.pass!==p)throw err('auth/invalid-credential');setCur(e);persist();authFire();return pub(u)},
     signOut:async()=>{setCur(null);authFire()},
+    reauth:async p=>{const u=cur&&st.users[cur];if(!u)throw err('auth/no-user');if(u.pass!==p)throw err('auth/wrong-password')},
+    delUser:async()=>{if(cur){delete st.users[cur];setCur(null);persist();authFire()}},
     remember:async on=>{window.__mock.rm=on},
     reset:async e=>{},
     verify:async()=>{},

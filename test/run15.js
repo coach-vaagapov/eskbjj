@@ -1,6 +1,6 @@
 // Приложение сообщает отправщику уведомлений о нужных событиях (и не сообщает о лишних).
 const {chromium}=require('playwright');
-(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T08:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 await pg.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:"window.ESK={coachEmail:'coach@test.dev',firebase:{apiKey:'mock'},pushUrl:'https://push.test/'};"}));

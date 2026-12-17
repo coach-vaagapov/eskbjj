@@ -20,6 +20,8 @@ const forged = await idToken({ aud: 'eskbjj', iss: 'https://securetoken.google.c
 const DB = {
   'people/a': { name: 'Али', uid: 'u1' }, 'people/b': { name: 'Бек', uid: 'u2' }, 'people/i': { name: 'Инд', uid: 'u3', prog: 'ind' }, 'people/x': { name: 'Без аккаунта' },
   'ptok/T1': { uid: 'u1', role: 's', pid: 'a', lang: 'ru' }, 'ptok/T2': { uid: 'u2', role: 's', pid: 'b', lang: 'tr' }, 'ptok/T3': { uid: 'u3', role: 's', pid: 'i', lang: 'en' }, 'ptok/TC': { uid: 'c', role: 'c', pid: '', lang: 'ru' }, 'ptok/DEAD': { uid: 'u1', role: 's', pid: 'a', lang: 'ru' },
+  'users/u1': { pid: 'a', st: 'ok' }, 'users/u2': { pid: 'b', st: 'ok' }, 'users/u3': { pid: 'i', st: 'ok' },
+  'ptok/GONE': { uid: 'u9', role: 's', pid: 'a', lang: 'ru' }, 'gone/u9': { pid: 'a', name: 'Старый Али', at: 9 },
   'msgs/m1': { pid: 'a', from: 'c', tx: 'Привет, Али', at: 1 }, 'msgs/m2': { pid: 'b', from: 's', tx: 'Опоздаю', at: 2 },
   'bcast/b1': { tx: { ru: 'Завтра в 19', en: 'Tomorrow 7pm', tr: 'Yarın 19' }, src: 'ru', at: 3 },
   'challenges/c1': { from: 'a', to: 'b', st: 'sent', at: 4 },
@@ -46,6 +48,9 @@ r = await call('msg', 'm1', forged); ok(r.status === 401, 'forged token refused'
 r = await call('msg', 'm1'); let j = await r.json(); ok(r.status === 200 && j.sent === 1 && fcm.length === 2 && fcm[0].webpush.notification.title === 'Сообщение от тренера' && fcm[0].webpush.notification.body === 'Привет, Али' && fcm[0].webpush.fcm_options.link === env.APP_URL, 'coach → student message ' + JSON.stringify(j));
 ok(r.headers.get('Access-Control-Allow-Origin') === 'https://coach-vaagapov.github.io', 'CORS for the site');
 ok(!DB['ptok/DEAD'], 'dead device removed');
+ok(!DB['ptok/GONE'] && !fcm.some(m => m.token === 'GONE'), 'device of a deleted account skipped and removed');
+fcm.length = 0; await call('gone', 'u9'); ok(fcm.length === 1 && fcm[0].token === 'TC' && fcm[0].webpush.notification.body === 'Старый Али удалил свою учётную запись. Карточка и история остались в журнале', 'deleted account → coach');
+fcm.length = 0; await call('gone', 'u9'); ok(fcm.length === 0, 'deleted account: no repeat');
 fcm.length = 0; r = await call('msg', 'm1'); j = await r.json(); ok(j.dup && fcm.length === 0, 'no duplicate on repeat');
 fcm.length = 0; await call('msg', 'm2'); ok(fcm.length === 1 && fcm[0].token === 'TC' && fcm[0].webpush.notification.title === 'Бек', 'student → coach');
 fcm.length = 0; await call('bcast', 'b1'); const by = Object.fromEntries(fcm.map(m => [m.token, m.webpush.notification.body])); ok(by.T1 === 'Завтра в 19' && by.T2 === 'Yarın 19' && by.T3 === 'Tomorrow 7pm' && !by.TC, 'broadcast in each language ' + JSON.stringify(by));

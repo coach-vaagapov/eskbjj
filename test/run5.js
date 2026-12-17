@@ -1,6 +1,6 @@
 // Выгрузка данных: посещения и причины пропусков за всё время, а не только за загруженные месяцы.
 const {chromium}=require('playwright');const fs=require('fs');
-(async()=>{const br=await chromium.launch();const errs=[];const pg=await (await br.newContext({viewport:{width:390,height:844},acceptDownloads:true})).newPage();
+(async()=>{const br=await chromium.launch();const errs=[];const pg=await (await br.newContext({viewport:{width:390,height:844},acceptDownloads:true})).newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T16:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);

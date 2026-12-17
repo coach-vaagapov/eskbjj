@@ -1,7 +1,7 @@
 // Чат как в WhatsApp: «печатает…», часы → одна галочка → две серые (доставлено) → две синие (прочитано).
 const {chromium}=require('playwright');
 (async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});
-const A=await ctx.newPage(),B=await ctx.newPage();
+const A=await ctx.newPage(),B=await ctx.newPage();require('./compat')(A);
 for(const [n,p] of [['coach',A],['student',B]]){p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(n+' console '+m.text())})}
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=(p,ms)=>p.waitForTimeout(ms||400);
 const txt=p=>p.evaluate(()=>document.body.innerText.replace(/\u00a0/g,' '));

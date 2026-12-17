@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T16:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);const txt=()=>pg.evaluate(()=>document.body.innerText.replace(/\u00a0/g," "));
@@ -35,7 +35,7 @@ await pg.fill('#msg','Здравствуйте, тренер! Завтра не 
 t=await txt();ok(t.includes('Завтра не смогу прийти'),'message shown');
 let d=await pg.evaluate(()=>Object.values(__mock.dump().docs).filter(x=>x.tx));ok(d.length===1&&d[0].from==='s'&&d[0].pid==='a','message doc');
 // настройки
-await pg.click('[data-act=set_open]');await W();t=await txt();ok(t.includes('Настройки')&&t.toLowerCase().includes('фото профиля'),'settings open');
+await pg.click('[data-act=set_open]');await W();t=await txt();ok(t.includes('Изменить профиль')&&t.toLowerCase().includes('фото профиля'),'edit profile open');
 ok(!(await pg.$('[data-act=s_save]')),'no save button');
 await pg.click('#ac_u');await pg.keyboard.press('End');await pg.keyboard.type('_k');await W(1200);
 let d0=await pg.evaluate(()=>__mock.dump().docs);ok(d0['people/a'].un==='ali_k'&&Object.values(d0).some(x=>x.email==='ali@test.dev'&&x.un==='ali_k'),'username saved while typing (no blur)');
@@ -67,8 +67,8 @@ t=await txt();ok(t.includes('Чат: Али Алиев'),'write from profile');
 await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(500);
 // --- ученик видит ответ
 await login('ali@test.dev','secret1',false);ok(await pg.evaluate(()=>window.__mock.rm)===false,'remember off');
-t=await txt();ok(/Чат\s*1/.test(t),'student chat badge');
+t=await txt();ok(/1\s*Чат/.test(t),'student chat badge');
 await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('выздоравливай'),'student sees reply');
 await pg.screenshot({path:'test/u_chat_student.png',fullPage:true});
-await pg.click('.tab:nth-child(1)');await W();t=await txt();ok(!/Чат\s*1/.test(t),'student badge cleared');
+await pg.click('.tab:nth-child(1)');await W();t=await txt();ok(!/1\s*Чат/.test(t),'student badge cleared');
 console.log('ERRORS',errs);await br.close()})();

@@ -1,6 +1,6 @@
 // Рассылка тренера всем: перевод на язык сайта каждого спортсмена, отметка «рассылка», прочитали N из M.
 const {chromium}=require('playwright');
-(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T08:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 let failTr=false;
@@ -30,7 +30,7 @@ t=await txt();ok(t.includes('прочитали 0 из 2')&&t.includes('EN [en]'
 await pg.screenshot({path:'test/bc_coach.png',fullPage:true});
 await pg.click('[data-act=chat_back]');await W();await cOut();
 // Али (RU)
-await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();t=await txt();ok(/Чат\s*1/.test(t),'student chat badge');
+await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();t=await txt();ok(/1\s*Чат/.test(t),'student chat badge');
 await pg.click('.tab:nth-child(4)');await W(600);t=await txt();
 ok(t.toLowerCase().includes('рассылка для всех спортсменов')&&t.includes('Завтра тренировка в 19:00. Возьмите кимоно.')&&!t.includes('[en]'),'Ali sees broadcast in RU with label');
 await pg.screenshot({path:'test/bc_student.png',fullPage:true});

@@ -1,6 +1,6 @@
 // Индивидуальные тренировки: раздел при добавлении и регистрации, пакет занятий, подарок за пропуски подряд, заявка на переход.
 const {chromium}=require('playwright');
-(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();require('./compat')(pg);
 await pg.clock.install({time:new Date('2026-12-17T16:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);const txt=()=>pg.evaluate(()=>document.body.innerText.replace(/\u00a0/g," "));
@@ -9,7 +9,7 @@ const signup=async(f,l,u,e,p,prog)=>{await pg.click('[data-act=a_view][data-v=si
 const login=async(e,p)=>{await pg.fill('#a_e',e);await pg.fill('#a_p',p);await pg.click('[data-act=a_login]');await W(700)};
 const cOut=async()=>{await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(500)};
 const sOut=async()=>{await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500)};
-const tabs=()=>pg.evaluate(()=>[...document.querySelectorAll('#tabs .tab')].map(b=>b.dataset.v));
+const tabs=()=>pg.evaluate(()=>[...document.querySelectorAll('#tabs .tab, #bnav .bt')].map(b=>b.dataset.v));
 await pg.goto('http://localhost:8766/index.html');await pg.evaluate(()=>{localStorage.clear();localStorage.setItem('bjjlang','ru')});await pg.reload();await W();
 // --- тренер: импорт и новый индивидуальный ученик
 await signup('K','V','k','coach@test.dev','secret1');await pg.evaluate(()=>__mock.verify('coach@test.dev'));await pg.click('[data-act=a_vdone]');await W(700);
@@ -62,7 +62,7 @@ await pg.click('[data-act=lnk_ok]');await W(400);await pg.click('[data-act=lnk_o
 // --- индивидуальный ученик внутри
 await login('ind@test.dev','secret1');t=await txt();ok(t.includes('Пакет')&&t.includes('Два пропуска подряд'),'individual guide');
 await pg.click('[data-act=guide_ok]');await W();
-ok(JSON.stringify(await tabs())==='["me","chat","inbox"]','individual tabs');
+ok(JSON.stringify(await tabs())==='["inbox","chat","me"]','individual tabs');
 t=await txt();ok(t.includes('Осталось занятий: 3')&&t.includes('Я был на тренировке')&&!t.includes('Индивидуальные занятия')&&!t.toLowerCase().includes('схватки'),'individual profile');
 await pg.screenshot({path:'test/i_student_me.png',fullPage:true});
 await pg.click('[data-act=smark][data-v="1"]');await W(400);d=await dump();ok(d['att/'+pid+'_2026-12-17']&&d['att/'+pid+'_2026-12-17'].st==='pending','individual self mark');
@@ -89,8 +89,8 @@ ok(d['people/a'].prog==='ind'&&d['private/a'].ps==='2026-12-17'&&d['reqs/a'].st=
 await pg.click('.tab:nth-child(1)');await W();await pg.click('[data-act=open][data-id=a]');await W();t=await txt();
 ok(t.toLowerCase().includes('пакет занятий')&&t.includes('Пакетов ещё не было'),'coach sees package card for switched');
 await cOut();
-await login('ali@test.dev','secret1');ok(JSON.stringify(await tabs())==='["me","chat","inbox"]','switched student tabs');
-await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(t.includes('перевёл тебя на индивидуальные'),'student event');
+await login('ali@test.dev','secret1');ok(JSON.stringify(await tabs())==='["inbox","chat","me"]','switched student tabs');
+await pg.click('.bt[data-v=inbox]');await W();t=await txt();ok(t.includes('перевёл тебя на индивидуальные'),'student event');
 await sOut();
 // --- тренер возвращает в группу
 await login('coach@test.dev','secret1');await pg.click('[data-act=open][data-id=a]');await W();

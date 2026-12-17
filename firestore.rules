@@ -26,8 +26,11 @@ service cloud.firestore {
       allow write: if isCoach();
       // ученик сам меняет у себя вес, пояс, достижения, фото и юзернейм
       allow update: if approved() && !isCoach() && id == myPid()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['w', 'belt', 'ach', 'ph', 'un', 'hp'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['w', 'belt', 'ach', 'ph', 'un', 'hp', 'uid'])
         && (!('hp' in request.resource.data) || request.resource.data.hp is bool)
+        // при удалении своей учётной записи ученик отвязывает её от карточки
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid'])
+            || (resource.data.uid == request.auth.uid && request.resource.data.uid == null))
         && request.resource.data.belt in ['Белый', 'Синий', 'Фиолетовый', 'Коричневый', 'Чёрный', '']
         && (request.resource.data.w is number || request.resource.data.w == '')
         && request.resource.data.ach is list && request.resource.data.ach.size() <= 50
@@ -65,7 +68,16 @@ service cloud.firestore {
         && ((request.resource.data.st == resource.data.st && request.resource.data.pid == resource.data.pid)
             || (request.resource.data.st == 'pending' && request.resource.data.pid is string && request.resource.data.pid != '')
             || (request.resource.data.st == 'join' && request.resource.data.pid == '')));
-      allow delete: if isCoach();
+      // ученик может сам удалить свою учётную запись
+      allow delete: if isCoach() || (signed() && request.auth.uid == uid);
+    }
+    // отметка «ученик удалил учётную запись» для входящих тренера
+    match /gone/{uid} {
+      allow read, delete: if isCoach();
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pid', 'name', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.pid is string && request.resource.data.pid.size() <= 60;
     }
 
     // Отметки посещений: ученик отмечается сам, тренер подтверждает

@@ -74,7 +74,21 @@ function fs(env) {
 }
 
 /* ---------- отправка уведомлений ---------- */
-async function devices(db, to) { return (to === 'coach' ? await db.where('ptok', 'role', 'c') : await db.where('ptok', 'pid', to)).map(d => ({ token: d._id, lang: d.lang || 'ru' })); }
+/* устройства учеников: только тех, чья учётная запись жива и привязана к этой карточке.
+   Если ученик удалил учётную запись, его старые устройства убираются и больше ничего не получают. */
+async function aliveToks(db, list) {
+  const ok = [], seen = {};
+  for (const d of list) {
+    const k = (d.uid || '') + '|' + (d.pid || '');
+    if (!(k in seen)) { const u = d.uid ? await db.get('users/' + d.uid) : null; seen[k] = !!(u && u.pid === d.pid && u.st === 'ok'); }
+    if (seen[k]) ok.push(d); else { try { await db.del('ptok/' + d._id); } catch (e) {} }
+  }
+  return ok;
+}
+async function devices(db, to) {
+  const list = to === 'coach' ? await db.where('ptok', 'role', 'c') : await aliveToks(db, await db.where('ptok', 'pid', to));
+  return list.map(d => ({ token: d._id, lang: d.lang || 'ru' }));
+}
 async function send(env, db, list, make) {
   let n = 0;
   for (const d of list) {
@@ -94,12 +108,17 @@ const toCoach = async (env, db, key, ...a) => send(env, db, await devices(db, 'c
 async function nameOf(db, pid, cache) { if (cache[pid]) return cache[pid]; if (pid === 'coach') { const c = await db.get('people/coach'); return (cache[pid] = (c && c.name) || 'Тренер'); } const p = await db.get('people/' + pid); return (cache[pid] = (p && p.name) || '—'); }
 
 /* что отправить по документу: kind — какой это документ, id — его номер */
-const KINDS = { msg: 'msgs', bcast: 'bcast', chal: 'challenges', att: 'att', user: 'users', pay: 'payreq', req: 'reqs' };
+const KINDS = { msg: 'msgs', bcast: 'bcast', chal: 'challenges', att: 'att', user: 'users', pay: 'payreq', req: 'reqs', gone: 'gone' };
 async function handle(env, kind, id) {
   const col = KINDS[kind]; if (!col || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return { err: 'bad request' };
   const db = fs(env), doc = await db.get(col + '/' + id); if (!doc) return { err: 'no doc' };
   const mk = 'ntf/' + kind + '_' + id, mark = (await db.get(mk)) || {}, cache = {};
   let n = 0;
+  if (kind === 'gone') {
+    if (mark.done) return { sent: 0, dup: true };
+    await db.set(mk, { done: 1, at: Date.now() });
+    return { sent: await toCoach(env, db, 'c_gone', doc.name || '—') };
+  }
   if (kind === 'msg' || kind === 'bcast') {
     if (mark.done) return { sent: 0, dup: true };
     await db.set(mk, { done: 1, at: Date.now() });
@@ -107,7 +126,7 @@ async function handle(env, kind, id) {
       if (doc.from === 'c') n = await send(env, db, await devices(db, doc.pid), lang => [L.tr(lang, 'msg_c'), doc.tx, 'chat']);
       else { const nm = await nameOf(db, doc.pid, cache); n = await send(env, db, await devices(db, 'coach'), () => [nm, doc.tx, 'chat-' + doc.pid]); }
     } else {
-      const list = (await db.where('ptok', 'role', 's')).map(d => ({ token: d._id, lang: d.lang || 'ru' }));
+      const list = (await aliveToks(db, await db.where('ptok', 'role', 's'))).map(d => ({ token: d._id, lang: d.lang || 'ru' }));
       n = await send(env, db, list, lang => [L.tr(lang, 'bc'), (doc.tx || {})[lang] || (doc.tx || {})[doc.src] || '', 'bcast']);
     }
     return { sent: n };
@@ -142,7 +161,7 @@ async function handle(env, kind, id) {
 async function morningPoll(env) {
   const db = fs(env), now = L.nowIst(), ppl = (await db.where('people')).filter(p => p._id !== 'coach' && p.uid && L.isTrainDay(p, now.wd));
   if (!ppl.length) return 0;
-  const ans = await db.getMany(ppl.map(p => 'plan/' + p._id + '_' + now.date)), toks = await db.where('ptok', 'role', 's');
+  const ans = await db.getMany(ppl.map(p => 'plan/' + p._id + '_' + now.date)), toks = await aliveToks(db, await db.where('ptok', 'role', 's'));
   let n = 0;
   for (const p of ppl) {
     if (ans['plan/' + p._id + '_' + now.date]) continue;
@@ -153,7 +172,7 @@ async function morningPoll(env) {
 async function payReminder(env) {
   const db = fs(env), now = L.nowIst(), ppl = (await db.where('people')).filter(p => p._id !== 'coach' && p.uid);
   if (!ppl.length) return 0;
-  const priv = await db.getMany(ppl.map(p => 'private/' + p._id)), req = await db.getMany(ppl.map(p => 'payreq/' + p._id)), toks = await db.where('ptok', 'role', 's');
+  const priv = await db.getMany(ppl.map(p => 'private/' + p._id)), req = await db.getMany(ppl.map(p => 'payreq/' + p._id)), toks = await aliveToks(db, await db.where('ptok', 'role', 's'));
   let n = 0;
   for (const p of ppl) {
     const pr = priv['private/' + p._id]; if (!pr) continue;

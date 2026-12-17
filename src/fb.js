@@ -1,6 +1,6 @@
 // Слой работы с Firebase: вход по почте и паролю + база Firestore.
 import {initializeApp} from 'firebase/app';
-import {getAuth,setPersistence,browserLocalPersistence,browserSessionPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,sendEmailVerification} from 'firebase/auth';
+import {getAuth,setPersistence,browserLocalPersistence,browserSessionPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,sendEmailVerification,reauthenticateWithCredential,EmailAuthProvider,deleteUser} from 'firebase/auth';
 import {getMessaging,getToken,deleteToken,isSupported} from 'firebase/messaging';
 import {initializeFirestore,memoryLocalCache,doc,collection,onSnapshot,query,where,writeBatch,getDoc,getDocsFromServer,updateDoc} from 'firebase/firestore';
 
@@ -18,6 +18,9 @@ export function makeBackend(cfg){
     signUp:(e,p)=>createUserWithEmailAndPassword(auth,e,p).then(r=>pub(r.user)),
     signIn:(e,p)=>signInWithEmailAndPassword(auth,e,p).then(r=>pub(r.user)),
     signOut:()=>signOut(auth),
+    // удаление учётной записи: сначала пароль ещё раз (так требует Firebase), потом удаление входа
+    reauth:p=>{const u=auth.currentUser;if(!u)return Promise.reject(new Error('no user'));return reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,p))},
+    delUser:()=>auth.currentUser?deleteUser(auth.currentUser):Promise.resolve(),
     remember:on=>setPersistence(auth,on?browserLocalPersistence:browserSessionPersistence).catch(()=>{}),
     reset:e=>sendPasswordResetEmail(auth,e),
     verify:()=>auth.currentUser?sendEmailVerification(auth.currentUser):Promise.resolve(),

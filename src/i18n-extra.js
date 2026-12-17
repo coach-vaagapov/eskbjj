@@ -469,3 +469,17 @@ tr:{rest_me_c:(d,f)=>d+' tarihinde süper maç yaptınız. Sonraki 2 antrenman d
  in_calls_c:'Size meydan okundu',cd_call:'Süper maça çağır',cd_rest:f=>'Süper maç sonrası dinleniyorsunuz: '+f+' tarihinden itibaren meydan okuyabilirsiniz.',coach_tag:'antrenör'}};
 for(const l in DX21)Object.assign(D[l],DX21[l]);
 D.ru.cs_q_c='Как хотите провести схватку?';D.en.cs_q_c='How do you want to fight?';D.tr.cs_q_c='Maçı nasıl yapmak istersiniz?';
+const DX22={
+ru:{edit_t:'Изменить профиль',lang_row:'Язык',accs_t:'Учётная запись',del_b:'Удалить учётную запись навсегда',
+ del_warn:'Учётная запись удалится навсегда: вход в приложение, настройки и уведомления. Твоя карточка у тренера (посещения, оплаты, схватки, рейтинг) и переписка с тренером останутся. Чтобы снова пользоваться приложением, нужно будет зарегистрироваться заново. Для подтверждения введи пароль.',
+ del_pw:'Пароль',del_go:'Удалить навсегда',del_busy:'Удаляю…',del_need:'Введи пароль, чтобы подтвердить удаление.',del_badpw:'Неверный пароль.',del_done:'Учётная запись удалена.',
+ gone_t:'Удалённые аккаунты',gone_line:n=>n+' удалил свою учётную запись. Карточка и история остались в журнале.',gone_ok:'Понятно'},
+en:{edit_t:'Edit profile',lang_row:'Language',accs_t:'Account',del_b:'Delete account permanently',
+ del_warn:'Your account will be deleted permanently: sign-in, settings and notifications. Your card with the coach (attendance, payments, fights, ranking) and your chat with the coach will stay. To use the app again you will need to sign up again. Enter your password to confirm.',
+ del_pw:'Password',del_go:'Delete permanently',del_busy:'Deleting…',del_need:'Enter your password to confirm.',del_badpw:'Wrong password.',del_done:'Account deleted.',
+ gone_t:'Deleted accounts',gone_line:n=>n+' deleted their account. The card and history stay in the journal.',gone_ok:'OK'},
+tr:{edit_t:'Profili düzenle',lang_row:'Dil',accs_t:'Hesap',del_b:'Hesabı kalıcı olarak sil',
+ del_warn:'Hesabın kalıcı olarak silinecek: giriş, ayarlar ve bildirimler. Antrenördeki kartın (devam, ödemeler, maçlar, sıralama) ve antrenörle yazışman kalacak. Uygulamayı yeniden kullanmak için tekrar kayıt olman gerekecek. Onaylamak için şifreni gir.',
+ del_pw:'Şifre',del_go:'Kalıcı olarak sil',del_busy:'Siliniyor…',del_need:'Onaylamak için şifreni gir.',del_badpw:'Şifre yanlış.',del_done:'Hesap silindi.',
+ gone_t:'Silinen hesaplar',gone_line:n=>n+' hesabını sildi. Kart ve geçmiş dergide kaldı.',gone_ok:'Tamam'}};
+for(const l in DX22)Object.assign(D[l],DX22[l]);

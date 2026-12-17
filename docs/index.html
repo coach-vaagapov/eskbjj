@@ -169,6 +169,40 @@ button.dim{opacity:.45}
 /* значок «тренер» */
 .ctag{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 7px 3px 6px;border-radius:5px;background:var(--ac);color:var(--onac);font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;line-height:1;vertical-align:middle;white-space:nowrap}
 .ctag svg{flex:none}
+/* нижнее меню ученика (как в WhatsApp) */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bnav:empty{display:none}
+.bnav .bin{max-width:720px;margin:0 auto;display:flex}
+.bt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:8px 2px 7px;color:var(--mu);font:inherit}
+.bt .bi{position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:30px;border-radius:15px;transition:background .15s}
+.bt svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bt .bl{font-size:11.5px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bt.on{color:var(--tx)}
+.bt.on .bi{background:var(--ac2)}
+.bt.on svg{stroke-width:2.2}
+.bt.on .bl{font-weight:800}
+.bt .cnt{position:absolute;top:-2px;left:34px;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--ra);color:#fff;font-size:10.5px;font-weight:700;padding:0 5px;text-align:center;border:2px solid var(--card);box-sizing:content-box}
+body.hasbn .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+body.hasbn #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.hasbn .chatin{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+/* окно настроек ученика */
+.sh.half{min-height:50vh;max-height:88vh;overflow-y:auto}
+.sgrp{margin-top:12px;border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--card)}
+.sgrp.sct{margin-top:16px}
+.srow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--bd);padding:13px 14px;font:inherit;color:var(--tx);text-align:left}
+.sgrp>.srow:first-child{border-top:0}
+.srow .sic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.srow .chev{color:var(--mu);font-size:20px;line-height:1;transition:transform .15s}
+.srow.open .chev{transform:rotate(90deg)}
+.ssub{padding:2px 14px 10px 48px;border-top:1px solid var(--bd)}
+.sopt{display:flex;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--bd);padding:11px 0;font:inherit;color:var(--tx);text-align:left}
+.sopt:last-child{border-bottom:0}
+.sopt.on{font-weight:700}
+.ssub .li.ct{border:0;border-bottom:1px solid var(--bd);border-radius:0;width:100%;background:none;font:inherit;color:var(--tx);text-align:left;padding-left:0;padding-right:0}
+#lang:empty{display:none}
+.ssub .li.ct:last-child{border-bottom:0}
+/* удаление учётной записи */
+.delacc{display:block;margin:14px 0 0;background:none;border:0;padding:0;color:var(--ra);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 /* смахивание назад */
 #view.swp{position:relative;z-index:2;background:var(--bg);box-shadow:-10px 0 28px var(--sh);min-height:100vh;will-change:transform}
 .ghost.swu{z-index:1;will-change:transform}

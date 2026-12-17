@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 (async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844}});
 await ctx.addInitScript(()=>{window.__pushOK=true;try{Object.defineProperty(Notification,'permission',{get:()=>sessionStorage.getItem('perm')||'default',configurable:true});Notification.requestPermission=async()=>{sessionStorage.setItem('perm','granted');return 'granted'}}catch(e){}});
-const pg=await ctx.newPage();await pg.clock.install({time:new Date('2026-12-17T08:00:00')});
+const pg=await ctx.newPage();require('./compat')(pg);await pg.clock.install({time:new Date('2026-12-17T08:00:00')});
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||400);
 const txt=()=>pg.evaluate(()=>document.body.innerText.replace(/\u00a0/g,' '));const dump=()=>pg.evaluate(()=>__mock.dump().docs);
@@ -34,7 +34,7 @@ await pg.click('.pask [data-act=push_on]');await W(800);T=await toks();ok(T.leng
 t=await txt();ok(!t.includes('Разрешить уведомления?'),'ask hidden after allow');
 await pg.click('[data-act=lang][data-v=tr]');await W(800);T=await toks();ok(T[0].lang==='tr','language follows');
 await pg.click('[data-act=lang][data-v=ru]');await W(600);
-await pg.click('[data-act=set_open]');await W();t=await txt();ok(t.includes('Уведомления включены на этом устройстве'),'settings show on');
+await pg.click('[data-act=sset]');await W();await pg.click('[data-act=ssec][data-v=push]');await W();t=await txt();ok(t.includes('Уведомления включены на этом устройстве'),'settings sheet shows on');await pg.click('.sh button.x[data-act=sset_close]');await W();
 await pg.click('[data-act=a_out]');await W(800);T=await toks();ok(T.length===0,'student device removed on logout');
 // уже разрешено — при входе устройство обновляется само
 await login('ali@test.dev');await W(2000);T=await toks();ok(T.length===1&&T[0].pid==='a','re-registered silently on login');
