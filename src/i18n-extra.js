@@ -497,3 +497,4 @@ tr:{g_members:n=>'Üye: '+n,g_note:'Kulübün ortak sohbeti: tüm sporcular ve a
  g_del:'Sil',g_del2:'Emin misin?',g_rule:'Özel olarak sadece antrenörle yazışabilirsin. Diğer herkesle FIRTINA GYM BJJ ortak sohbetinde.',you:'Sen',
  rec_t:'Önerilen',rec_note:'kilo, yaş ve kuşak olarak sana en yakın',all_t:'Diğer tüm sporcular'}};
 for(const l in DX23)Object.assign(D[l],DX23[l]);
+D.ru.mark_from=h=>'Отметиться «был» или «не был» можно сегодня с '+h+'.';D.en.mark_from=h=>'You can mark “I was there” or “I wasn’t” today from '+h+'.';D.tr.mark_from=h=>'“Geldim” veya “Gelmedim” işaretini bugün '+h+' itibaren yapabilirsin.';

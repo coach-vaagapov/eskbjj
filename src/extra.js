@@ -254,12 +254,16 @@ function calRO(s){
 <div class="mu" style="text-align:center;margin:6px 0 10px">${t('att_sum',st.ok,st.M,st.no)}</div>
 <div class="cal ro">${wdShort().map((x,i)=>`<div class="h ${hdIdx(s).includes(i)?'tr':''}">${x}</div>`).join('')}${c}</div>
 <div class="mu" style="margin-top:8px;font-size:13px">${t('legend')}</div></div>`}
+/* отметиться «был / не был» можно только в день тренировки с 20:00 (по времени Турции) */
+const MARK_H=20;let markWas=new Date().getHours()>=MARK_H;
+setInterval(()=>{const o=new Date().getHours()>=MARK_H;if(o!==markWas){markWas=o;if(READY)render()}},30000);
 function todayCard(s){
   const td=today(),isT=daysOf(s).includes(new Date().getDay()),r=s.att.find(a=>a.d===td);
   if(!isT)return `<div class="card"><h2>${t('today_t').split(' ')[0]}</h2><p class="mu" style="margin:0">${t(isInd(s)?'no_train_today_ind':'no_train_today')}</p></div>`;
   let body='';
   if(r&&r.by==='coach')body=`<p style="margin:0">${t('coach_marked',r.s)}</p>`;
   else if(r&&r.st!=='pending')body=`<p class="pill ${r.st==='ok'?'g':'r'}" style="margin:0">${t(r.st==='ok'?'mark_ok':'mark_rej')}</p>`;
+  else if(new Date().getHours()<MARK_H)body=`<p class="mu" style="margin:0">${t('mark_from',MARK_H+':00')}</p>`;
   else{const pend=r&&r.st==='pending';
     body=`${pend?`<p class="pill o" style="white-space:normal;display:block;margin:0 0 8px">${t('mark_pending')}</p>`:''}
 <input class="q" id="sm_r" placeholder="${esc(t('reason_opt'))}" value="${esc(r&&r.r||'')}">
@@ -600,7 +604,7 @@ async function importData(file){
 
 /* ---------- действия новой части ---------- */
 Object.assign(A,AX,{
-  smark:b=>{const s=meS();if(!s)return 0;const td=today(),v=+b.dataset.v,r=val('sm_r'),k=MYPID+'_'+td;
+  smark:b=>{const s=meS();if(!s)return 0;if(new Date().getHours()<MARK_H){toast(t('mark_from',MARK_H+':00'));render();return 0}const td=today(),v=+b.dataset.v,r=val('sm_r'),k=MYPID+'_'+td;
     const ops=[['set','att/'+k,{pid:MYPID,d:td,s:v,t:$('#sm_t')?$('#sm_t').value:'',st:'pending',by:'student',at:Date.now()}]];
     if(r)ops.push(['set','attNote/'+k,{pid:MYPID,d:td,r}]);
     BK.batch(ops).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},

@@ -61,7 +61,7 @@ ok(t.includes('Раздел: Индивидуальные')&&t.includes('Раз�
 await pg.click('[data-act=lnk_ok]');await W(400);await pg.click('[data-act=lnk_ok]');await W(400);await cOut();
 // --- индивидуальный ученик внутри
 await login('ind@test.dev','secret1');t=await txt();ok(t.includes('Пакет')&&t.includes('Два пропуска подряд'),'individual guide');
-await pg.click('[data-act=guide_ok]');await W();
+await pg.clock.setSystemTime(new Date('2026-12-17T20:30:00'));await pg.click('[data-act=guide_ok]');await W();await pg.clock.fastForward(31000);await W();
 ok(JSON.stringify(await tabs())==='["inbox","chat","me"]','individual tabs');
 t=await txt();ok(t.includes('Осталось занятий: 3')&&t.includes('Я был на тренировке')&&!t.includes('Индивидуальные занятия')&&!t.toLowerCase().includes('схватки'),'individual profile');
 await pg.screenshot({path:'test/i_student_me.png',fullPage:true});

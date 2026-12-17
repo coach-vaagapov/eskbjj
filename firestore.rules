@@ -100,6 +100,8 @@ service cloud.firestore {
         && request.resource.data.st == 'pending'
         && request.resource.data.by == 'student'
         && request.resource.data.keys().hasOnly(['pid', 'd', 's', 't', 'st', 'by', 'at'])
+        // отметка только с 20:00 до конца дня по времени Турции (UTC+3): 17:00–23:59 по UTC
+        && request.time.hours() >= 17 && request.time.hours() < 21
         && (resource == null || resource.data.st == 'pending'));
       allow delete: if isCoach();
     }
