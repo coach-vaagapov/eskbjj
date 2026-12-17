@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ESKBJJ</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -15,6 +15,28 @@
 :root{--bg:#f2f2f2;--card:#fff;--tx:#111;--mu:#6b6b6b;--ac:#111;--onac:#fff;--ac2:#ececec;--bd:#dcdcdc;--gb:#e5f0e9;--gt:#23663f;--ob:#f6eed9;--ot:#7a5a10;--rb:#f7e4e2;--rt:#a3271f;--ra:#c62828;--rp:#1f5fd1;--sh:rgba(0,0,0,.14)}
 @media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--card:#161616;--tx:#ededed;--mu:#9a9a9a;--ac:#f2f2f2;--onac:#0b0b0b;--ac2:#232323;--bd:#2c2c2c;--gb:#14251b;--gt:#7cc597;--ob:#2a2310;--ot:#d9b35a;--rb:#2d1513;--rt:#ec8a83;--ra:#d64535;--rp:#4a86e8;--sh:rgba(0,0,0,.6)}}
 *{box-sizing:border-box}
+/* как в приложении: без увеличения двойным нажатием и щипком, без подсветки и меню при долгом нажатии на кнопки */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent}
+button,a,.bt,.si,.li[data-act],[data-act],img,.tabs,.bnav,header.top{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.msg .bb,input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+/* заставка при входе */
+#splash{position:fixed;inset:0;z-index:200;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease,visibility .4s;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#splash.out{opacity:0;visibility:hidden}
+#splash .spc{display:flex;flex-direction:column;align-items:center;gap:18px}
+#splash .spr{position:relative;width:148px;height:148px}
+#splash .spr svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#splash .spr circle{fill:none;stroke-width:3}
+#splash .spr .bg{stroke:#262626}
+#splash .spr .fg{stroke:#fff;stroke-linecap:round;stroke-dasharray:452;stroke-dashoffset:452;animation:spfill var(--spms,3000ms) linear forwards}
+#splash .spr img{position:absolute;left:14px;top:14px;width:120px;height:120px;border-radius:50%;background:#fff;animation:sppop .7s cubic-bezier(.2,.8,.2,1) both}
+#splash .spt{font-size:26px;font-weight:800;letter-spacing:.14em;animation:spup .7s .15s cubic-bezier(.2,.8,.2,1) both}
+#splash .sps{font-size:11px;color:#8a8a8a;letter-spacing:.22em;text-transform:uppercase;margin-top:-10px;animation:spup .7s .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spfill{to{stroke-dashoffset:0}}
+@keyframes sppop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes spup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+body.spl{overflow:hidden}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 body.lock{overflow:hidden}
 .in{max-width:720px;margin:0 auto;padding:0 16px}
@@ -297,7 +319,9 @@ ol.gd li{margin:0 0 6px}
 @media (max-width:440px){.t2{display:none}.t1{font-size:20px}.hl{gap:8px}.logo{width:38px;height:38px}}
 </style>
 </head>
-<body>
+<body class="spl">
+<div id="splash" role="status" aria-label="ESKBJJ"><div class="spc"><div class="spr"><svg viewBox="0 0 148 148"><circle class="bg" cx="74" cy="74" r="72"/><circle class="fg" cx="74" cy="74" r="72"/></svg><img src="icon.png" alt=""></div><div class="spt">ESKBJJ</div><div class="sps">Brazilian Jiu-Jitsu</div></div></div>
+<script>try{var L=localStorage.getItem('bjjlang')||'ru',T={ru:'Бразильское джиу-джитсу',en:'Brazilian Jiu-Jitsu',tr:'Brezilya Jiu-Jitsu'};document.querySelector('#splash .sps').textContent=T[L]||T.ru}catch(e){}</script>
 <header class="top"><div class="in"><div class="hl"><img class="logo" id="logo" alt=""><div class="sp"><div class="t1" id="t1"></div><div class="t2" id="t2"></div></div><div id="inst"></div><div id="gear"></div><div class="lang" id="lang" role="group" aria-label="Language"></div></div><nav class="tabs" id="tabs"></nav></div></header>
 <div class="wrap"><div id="view"></div><p class="mu" id="st" style="text-align:center;margin-top:20px"></p></div>
 <div id="sheet"></div>

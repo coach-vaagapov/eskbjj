@@ -2,6 +2,15 @@
    Новая часть: вход по паролю, база Firebase, ученики, входящие, вызовы
    ===================================================================== */
 const CFG=window.ESK||{};
+/* заставка: эмблема ESKBJJ минимум 3 секунды; за это время приложение загружает данные и рисует первый экран.
+   Если загрузка дольше — заставка ждёт, но не больше 12 секунд. */
+const SPLASH_MS=typeof CFG.splash==='number'?CFG.splash:3000;let splashGone=false;
+(()=>{const e=document.getElementById('splash');if(e)e.style.setProperty('--spms',SPLASH_MS+'ms')})();
+function splashCheck(){if(splashGone)return;const e=document.getElementById('splash');if(!e){splashGone=true;return}
+  const t=performance.now(),settled=FIRSTLANG||(AUTHV&&AUTHV!=='loading')||READY;
+  if((t>=SPLASH_MS&&settled)||t>=Math.max(SPLASH_MS,12000)){splashGone=true;e.classList.add('out');document.body.classList.remove('spl');setTimeout(()=>e.remove(),450)}}
+const splashT=setInterval(()=>{splashCheck();if(splashGone)clearInterval(splashT)},100);
+document.addEventListener('gesturestart',e=>e.preventDefault());
 const COACH_EMAIL=String(CFG.coachEmail||'').trim().toLowerCase();
 const TABS_S=['inbox','duel','rank','chat','me'];
 let FIRSTLANG=(()=>{try{return !localStorage.getItem('bjjlang')}catch(e){return false}})(),SETV=false,chatPid='',SENDING=false;
