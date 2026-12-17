@@ -316,27 +316,74 @@ function pollSummary(){const d=today(),now=new Date(),P=Object.values(DOCS.plan|
 const wdList=()=>chList().filter(c=>c.st==='withdrawn'&&c.by);
 const chList=()=>Object.entries(DOCS.chal||{}).map(([id,c])=>Object.assign({id},c));
 const openCh=(a,b)=>chList().some(c=>['sent','accepted','approved'].includes(c.st)&&((c.from===a&&c.to===b)||(c.from===b&&c.to===a)));
+/* ---------- суперсхватки: дата, отдых 2 тренировки, не больше 2 в день, реванш ----------
+   Тренировки: вт, чт, сб (GRP_DAYS). Вызов до 17:00 в день тренировки может быть на этот же вечер.
+   Официальная суперсхватка = вызов, по которому тренер записал результат (кроме неявки).
+   Победа за отказ соперника или неявку отдыха не требует. */
+const SF_MAX=2,SF_REST=2,SF_CUT=17;
+const tdNext=(k,incl)=>{const d=parse(k);if(!incl)d.setDate(d.getDate()+1);for(let i=0;i<8;i++){if(GRP_DAYS.includes(d.getDay()))break;d.setDate(d.getDate()+1)}return dkey(d)};
+const tdAdd=(k,n)=>{let x=k;for(let i=0;i<n;i++)x=tdNext(x,false);return x};
+const sfFirst=()=>{const n=new Date(),k=today();return GRP_DAYS.includes(n.getDay())&&n.getHours()<SF_CUT?k:tdNext(k,false)};
+const chRes=c=>c&&c.st==='done'&&c.rid?FG().res.find(r=>r.id===c.rid)||null:null;
+const sfDone=id=>chList().filter(c=>c.from===id||c.to===id).map(c=>({c,r:chRes(c)})).filter(x=>x.r&&!isNS(x.r)).sort((x,y)=>y.r.d.localeCompare(x.r.d)||(y.c.at||0)-(x.c.at||0));
+const sfLast=id=>{const x=sfDone(id)[0];return x?x.r.d:''};
+const sfFree=id=>{const l=sfLast(id);return l?tdAdd(l,SF_REST+1):''};
+const sfResting=id=>{const f=sfFree(id);return !!f&&f>sfFirst()};
+const sfSched=(id,ex)=>chList().filter(c=>c.id!==ex&&['accepted','approved'].includes(c.st)&&c.fd&&(c.from===id||c.to===id)).map(c=>c.fd);
+const sfLoad=(d,ex)=>chList().filter(c=>c.id!==ex&&c.fd===d&&['accepted','approved','done'].includes(c.st)).length;
+const kMax=(...a)=>a.filter(Boolean).sort().pop();
+/* самая ранняя дата для спортсмена: после отдыха и после уже назначенных схваток (+2 тренировки) */
+const sfMin=(id,ex,noSched)=>{let m=kMax(sfFirst(),sfFree(id));if(!noSched)sfSched(id,ex).forEach(d=>{m=kMax(m,tdAdd(d,SF_REST+1))});return m};
+const sfPick=(start,a,b,ex)=>{let d=tdNext(start,true);for(let i=0;i<120&&(sfLoad(d,ex)>=SF_MAX||sfSched(a,ex).includes(d)||sfSched(b,ex).includes(d));i++)d=tdNext(d,false);return d};
+const sfDate=(a,b,ex)=>sfPick(kMax(sfMin(a,ex),sfMin(b,ex)),a,b,ex);
+/* реванш: только проигравший, только пока это его последняя официальная суперсхватка, один раз на поражение */
+const rmOf=(me,op)=>{const x=sfDone(me)[0];if(!x)return null;const r=x.r;if(isDraw(r)||r.w!==op||(r.a!==me&&r.b!==me))return null;
+  if(chList().some(c=>c.rm&&c.rof===r.id&&c.st!=='cancelled'))return null;return r};
+const rmDate=(r,a,b,ex)=>sfPick(kMax(sfFirst(),tdNext(r.d,false)),a,b,ex);
+const accDate=c=>{const r=c.rm&&c.rof?FG().res.find(x=>x.id===c.rof):null;return r?rmDate(r,c.from,c.to,c.id):sfDate(c.from,c.to,c.id)};
+const fdTxt=k=>{if(!k)return '';let w='';try{w=parse(k).toLocaleDateString(loc(),{weekday:'short'})}catch(e){}return (w?w+', ':'')+fmt(k)};
+const chMeta=(c,fd)=>[c.f?fmtN(c.f):'',(fd||c.fd)?fdTxt(fd||c.fd):''].filter(Boolean).join(' · ');
+const chTag=c=>c.rm?` <span class="pill o">${t('rm_l')}</span>`:'';
+const hpOf=id=>{const p=(DOCS.people||{})[id];return !!(p&&p.hp)};
+let CALL={id:'',f:'',rm:false},PEER='';
+function restCard(){if(!MYPID||!sfResting(MYPID))return '';const x=sfDone(MYPID)[0],lost=x&&!isDraw(x.r)&&x.r.w!==MYPID?x.r.w:'',rm=lost&&rmOf(MYPID,lost);
+  return `<div class="card"><h2>${t('rest_t')}</h2><p class="mu" style="margin:0">${esc(t('rest_me',fmt(sfLast(MYPID)),fdTxt(sfFree(MYPID))))}</p>${rm?`<p style="margin:8px 0 0"><b>${esc(t('rm_hint',pname(lost)))}</b></p>`:''}</div>`}
+function callForm(f){const rm=CALL.rm?rmOf(MYPID,f.id):null,notes=[];let d;
+  if(rm){d=rmDate(rm,MYPID,f.id,'');notes.push(t('rm_note',fmt(rm.d)))}
+  else{const st=kMax(sfMin(MYPID,''),sfMin(f.id,''));d=sfPick(st,MYPID,f.id,'');
+    if(sfResting(f.id))notes.push(t('rest_note',pname(f.id),fmt(sfLast(f.id))));
+    else if(st>kMax(sfMin(MYPID,'',1),sfMin(f.id,'',1)))notes.push(t('sched_note'));
+    const d0=tdNext(st,true);if(d!==d0&&sfLoad(d0,'')>=SF_MAX)notes.push(t('full_note',fdTxt(d0)))}
+  return `<div class="wdf"><div class="row" style="margin-top:8px"><span class="mu sp">${t('fmt_b')}</span><div class="seg" style="margin:0;flex:0 0 170px"><button data-act="c_fmt" data-v="gi" class="${CALL.f==='gi'?'on':''}">Gi</button><button data-act="c_fmt" data-v="nogi" class="${CALL.f==='nogi'?'on':''}">No-Gi</button></div></div>
+<p style="margin:10px 0 4px">${t('fd_l')}: <b>${fdTxt(d)}</b></p>${notes.map(n=>`<p class="mu" style="margin:4px 0">${esc(n)}</p>`).join('')}
+<div class="f"><button class="p" data-act="c_send" data-id="${f.id}">${t(rm?'rm_send':'call_send')}</button><button class="g" data-act="c_back">${t('wd_back')}</button></div></div>`}
+function vPeer(){const s=fgt(PEER);if(!s){PEER='';return vRank()}const pub=s.id===MYPID||hpOf(s.id);
+  return `<div class="row" style="margin-bottom:10px"><button class="g" data-act="peer_back">${t('pv_back')}</button></div>
+<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${recBig(s)}</div></div></div>
+${pub?bCard(s):`<div class="card"><h2>${t('fights')}</h2><p class="mu" style="margin:6px 0 0">${t('hp_hidden')}</p></div>`}`}
 function vDuel(){
-  const L=chList(),inc=L.filter(c=>c.to===MYPID&&c.st==='sent'),mine=L.filter(c=>c.from===MYPID&&c.st==='sent'),agr=L.filter(c=>['accepted','approved'].includes(c.st)&&(c.from===MYPID||c.to===MYPID));
+  const L=chList(),inc=L.filter(c=>c.to===MYPID&&c.st==='sent'),mine=L.filter(c=>c.from===MYPID&&c.st==='sent'),agr=L.filter(c=>['accepted','approved'].includes(c.st)&&(c.from===MYPID||c.to===MYPID)).sort((a,b)=>(a.fd||'').localeCompare(b.fd||''));
   const me=meS()||{},others=fighters().filter(f=>f.id!==MYPID).sort((a,b)=>Math.abs((+a.w||0)-(+me.w||0))-Math.abs((+b.w||0)-(+me.w||0))||cmpN(a,b));
-  const who=id=>esc(pname(id));
+  const who=id=>esc(pname(id)),rest=sfResting(MYPID);
+  const btn=f=>{if(openCh(MYPID,f.id))return `<span class="mu">${t('has_open')}</span>`;if(CALL.id===f.id)return '';if(rmOf(MYPID,f.id))return `<button class="p" data-act="c_new" data-id="${f.id}" data-rm="1">${t('rm_b')}</button>`;return rest?'':`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`};
   return `<h1>${t('tab_duel')}</h1>
-${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)}</b><div class="mu">${fmt(c.d||today())}</div></div><button class="p" data-act="c_resp" data-id="${c.id}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${c.id}" data-v="declined">${t('decline')}</button></div>`).join('')}</div>`:''}
+${restCard()}
+${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)}</b>${chTag(c)}<div class="mu">${esc(chMeta(c,accDate(c)))||fmt(c.d||today())}</div></div><button class="p" data-act="c_resp" data-id="${c.id}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${c.id}" data-v="declined">${t('decline')}</button></div>`).join('')}</div>`:''}
 ${qCard(duelQ,'duelq',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}
-<div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp"><b>${who(c.to)}</b><div class="mu">${t('st_'+c.st)}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
-${agr.length?`<div class="card"><h2>${t('ag_t')}</h2>${agr.map(c=>`<div class="li itm"><div class="row"><div class="sp"><b>${who(c.from)} — ${who(c.to)}</b><div class="mu">${t(c.st==='approved'?'ag_ok':'ag_acc')}</div></div>${wdOpen===c.id?'':`<button class="g" data-act="wd_open" data-id="${c.id}">${t('wd_b')}</button>`}</div>
+<div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp"><b>${who(c.to)}</b>${chTag(c)}<div class="mu">${t('st_'+c.st)}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
+${agr.length?`<div class="card"><h2>${t('ag_t')}</h2>${agr.map(c=>`<div class="li itm"><div class="row"><div class="sp"><b>${who(c.from)} — ${who(c.to)}</b>${chTag(c)}<div class="mu">${t(c.st==='approved'?'ag_ok':'ag_acc')}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div>${wdOpen===c.id?'':`<button class="g" data-act="wd_open" data-id="${c.id}">${t('wd_b')}</button>`}</div>
 ${wdOpen===c.id?`<div class="wdf"><p class="pill r" style="white-space:normal;display:block;margin:8px 0">${t('wd_warn',c.st==='accepted'?WD_PEN_ACC:WD_PEN,WD_BON)}</p><textarea id="wd_r" rows="2" maxlength="300" placeholder="${esc(t('wd_ph'))}"></textarea><div class="f"><button class="bad" data-act="c_wd" data-id="${c.id}">${t('wd_go')}</button><button class="g" data-act="wd_open" data-id="">${t('wd_back')}</button></div></div>`:''}</div>`).join('')}</div>`:''}
 <div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div><div class="mu vtl" style="margin-top:6px">${vt({coach:1})} ${t('vt_note')}</div>
-${others.map(f=>`<div class="li">${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div></div>${openCh(MYPID,f.id)?`<span class="mu">${t('has_open')}</span>`:`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`}</div>`).join('')}</div>`}
+${others.map(f=>`<div class="li itm"><div class="row"><div class="row sp" style="gap:10px;cursor:pointer" data-act="peer" data-id="${f.id}">${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div>${sfResting(f.id)?`<div class="mu rst">${esc(t('rest_op',fmt(sfLast(f.id)),fdTxt(sfFree(f.id))))}</div>`:''}</div></div>${btn(f)}</div>${CALL.id===f.id?callForm(f):''}</div>`).join('')}</div>`}
 function sEvents(){
   const ev=[],s=meS();
   chList().forEach(c=>{const at=c.at||0;
-    if(c.to===MYPID&&c.st==='sent')ev.push({txt:t('ev_c_in',pname(c.from)),at,act:c.id});
+    if(c.to===MYPID&&c.st==='sent')ev.push({txt:t('ev_c_in',pname(c.from))+(c.rm?' · '+t('rm_l'):'')+(chMeta(c,accDate(c))?' · '+chMeta(c,accDate(c)):''),at,act:c.id});
     else if(c.from===MYPID&&c.st==='accepted')ev.push({txt:t('ev_c_out_accepted',pname(c.to)),at});
     else if(c.from===MYPID&&c.st==='declined')ev.push({txt:t('ev_c_out_declined',pname(c.to)),at});
     else if(c.to===MYPID&&c.st==='cancelled')ev.push({txt:t('ev_c_cancelled',pname(c.from)),at});
     else if(c.st==='withdrawn'&&(c.from===MYPID||c.to===MYPID)){const op=c.from===MYPID?c.to:c.from;ev.push({txt:c.by===MYPID?t('ev_wd_me',pname(op),wdPen(c)):(c.why?t('ev_wd_op',pname(c.by),c.why,WD_BON):t('ev_wd_op0',pname(c.by),WD_BON)),at})}
-    else if((c.from===MYPID||c.to===MYPID)&&(c.st==='approved'||c.st==='rejected'||c.st==='done'))ev.push({txt:t(c.st==='rejected'?'ev_rejected':'ev_approved',pname(c.from===MYPID?c.to:c.from)),at})});
+    else if((c.from===MYPID||c.to===MYPID)&&(c.st==='approved'||c.st==='rejected'||c.st==='done'))ev.push({txt:t(c.st==='rejected'?'ev_rejected':'ev_approved',pname(c.from===MYPID?c.to:c.from))+(c.st==='approved'&&chMeta(c)?' · '+chMeta(c):''),at})});
   if(s)s.att.forEach(a=>{if(a.by==='student'&&(a.st==='ok'||a.st==='rejected'))ev.push({txt:t(a.st==='ok'?'ev_att_ok':'ev_att_rejected',fmt(a.d)),at:a.ct||a.at||0})});
   const rq=DOCS.req;if(rq&&(rq.st==='ok'||rq.st==='rejected'))ev.push({txt:t(rq.st==='ok'?'ev_req_ok':'ev_req_rej'),at:rq.at||0});
   if(s&&pollOpen(s)&&!myPlan())ev.push({txt:t('poll_ev'),at:pollStart(),poll:1});
@@ -365,7 +412,7 @@ function coachInbox(){
   return{marks,links,ch,un,reqs,joins,waitc,newW,pays,wds,newD,n:marks.length+links.length+ch.length+un+reqs.length+joins.length+newW+pays.length+newD}}
 const seenDKey=()=>'eskseend_'+(ME?ME.uid:'');
 const seenWKey=()=>'eskseenw_'+(ME?ME.uid:'');
-const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.from))+'</b>','<b>'+esc(pname(c.to))+'</b>')}<div class="mu">${t('wait_st',esc(pname(c.to)))} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(c.d||today())}</div></div><div class="f"><button class="g" data-act="ch_set" data-id="${esc(c.id)}" data-v="rejected">${t('ch_cancel_c')}</button></div></div>`;
+const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.from))+'</b>','<b>'+esc(pname(c.to))+'</b>')}${chTag(c)}<div class="mu">${esc(chMeta(c))}</div><div class="mu">${t('wait_st',esc(pname(c.to)))} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(c.d||today())}</div></div><div class="f"><button class="g" data-act="ch_set" data-id="${esc(c.id)}" data-v="rejected">${t('ch_cancel_c')}</button></div></div>`;
 function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.poll||e.due||e.at>seen).length}return 0}
 function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=readAt(MYPID);return Object.values(DOCS.msgs||{}).filter(m=>m.from==='c'&&m.at>r).length+bcList().filter(b=>b.at>r).length}
 function vInbox(){
@@ -386,7 +433,7 @@ ${I.pays.length?`<div class="card"><h2>${t('in_pays')}</h2>${I.pays.map(r=>{cons
   return `<div class="li itm"><div>${esc(t('pay_line',pname(r.pid),what))}<div class="mu">${r.at?new Date(r.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}${s&&!isInd(s)&&paidD(s)?' · '+t('until',fmt(addMonth(paidD(s)))):''}</div></div><div class="f"><button class="p" data-act="pay_ok" data-id="${esc(r.pid)}">${t('confirm')}</button><button class="g" data-act="pay_no" data-id="${esc(r.pid)}">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
 ${I.wds.length?`<div class="card"><h2>${t('in_wd')}</h2>${I.wds.map(c=>{const op=c.from===c.by?c.to:c.from;return `<div class="li itm"><div>${t('wd_line','<b>'+esc(pname(c.by))+'</b>','<b>'+esc(pname(op))+'</b>')}<div class="mu">${esc(c.why?t('wd_why',c.why):t('wd_nowhy'))}</div><div class="mu">${t('wd_pts',wdPen(c),WD_BON)} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div></div>`}).join('')}</div>`:''}
 ${I.waitc.length?`<div class="card"><h2>${t('in_wait')}</h2>${I.waitc.map(waitRow).join('')}</div>`:''}
-${I.ch.length?`<div class="card"><h2>${t('in_ch')}</h2>${I.ch.map(c=>c.to===COACH&&c.st==='sent'?`<div class="li itm"><div>${esc(t('ch_coach',pname(c.from)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('accept')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="declined">${t('decline')}</button></div></div>`:`<div class="li itm"><div>${esc(t('ch_acc',pname(c.from),pname(c.to)))}</div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('confirm')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('reject')}</button></div></div>`).join('')}</div>`:''}
+${I.ch.length?`<div class="card"><h2>${t('in_ch')}</h2>${I.ch.map(c=>c.to===COACH&&c.st==='sent'?`<div class="li itm"><div>${esc(t('ch_coach',pname(c.from)))}${chTag(c)}<div class="mu">${esc(chMeta(c,accDate(c)))}</div></div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('accept')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="declined">${t('decline')}</button></div></div>`:`<div class="li itm"><div>${esc(t('ch_acc',pname(c.from),pname(c.to)))}${chTag(c)}<div class="mu">${esc(chMeta(c))}</div></div><div class="f"><button class="p" data-act="ch_set" data-id="${c.id}" data-v="approved">${t('confirm')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('reject')}</button></div></div>`).join('')}</div>`:''}
 `}
 function checkNotify(){
   const n=inboxCount();
@@ -397,8 +444,8 @@ function checkNotify(){
 function accCard(s){const u=s.uid&&(DOCS.users||{})[s.uid];
   return `<div class="card"><h2>${t('acc_t')}</h2>${s.uid?`<div class="row"><div class="sp">${esc(t('acc_linked',(u&&u.un)||s.un||'',u&&u.email||''))}</div><button class="g" data-act="chat_open" data-id="${s.id}">${t('write')}</button><button class="g" data-act="unlink">${t('unlink')}</button></div>`:`<p class="mu" style="margin:0">${t('acc_none')}</p>`}</div>`}
 /* подтверждённые вызовы на странице схваток (тренер) */
-function chCard(){const L=chList().filter(c=>c.st==='approved'),Wt=chList().filter(c=>c.st==='sent'&&c.to!==COACH&&c.from!==COACH).sort((a,b)=>(b.at||0)-(a.at||0));if(!L.length&&!Wt.length)return '';
-  return `<div class="card"><h2>${t('ch_t')}</h2>${Wt.length?`<div class="mu" style="margin:4px 0 2px"><b>${t('in_wait')}</b></div>${Wt.map(waitRow).join('')}`:''}${L.length&&Wt.length?`<div class="mu" style="margin:12px 0 2px"><b>${t('ch_ok_l')}</b></div>`:''}${L.map(c=>`<div class="li"><div class="sp"><b>${esc(pname(c.from))} — ${esc(pname(c.to))}</b><div class="mu">${fmt(c.d||today())}</div></div><button class="p" data-act="bout" data-k="${c.from}|${c.to}">${t('ch_open')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('ch_cancel')}</button></div>`).join('')}</div>`}
+function chCard(){const L=chList().filter(c=>c.st==='approved').sort((a,b)=>(a.fd||'').localeCompare(b.fd||'')),Wt=chList().filter(c=>c.st==='sent'&&c.to!==COACH&&c.from!==COACH).sort((a,b)=>(b.at||0)-(a.at||0));if(!L.length&&!Wt.length)return '';
+  return `<div class="card"><h2>${t('ch_t')}</h2>${Wt.length?`<div class="mu" style="margin:4px 0 2px"><b>${t('in_wait')}</b></div>${Wt.map(waitRow).join('')}`:''}${L.length&&Wt.length?`<div class="mu" style="margin:12px 0 2px"><b>${t('ch_ok_l')}</b></div>`:''}${L.map(c=>`<div class="li"><div class="sp"><b>${esc(pname(c.from))} — ${esc(pname(c.to))}</b>${chTag(c)}${c.fd===today()?` <span class="pill g">${t('today_l')}</span>`:''}<div class="mu">${esc(chMeta(c))||fmt(c.d||today())}</div></div><button class="p" data-act="bout" data-k="${c.from}|${c.to}" data-cf="${c.f||''}">${t('ch_open')}</button><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('ch_cancel')}</button></div>`).join('')}</div>`}
 
 /* ---------- перенос данных ---------- */
 async function saveFile(blob,name){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'ok'}catch(e){return 'fail'}}
@@ -438,10 +485,22 @@ Object.assign(A,AX,{
     BK.batch(ops).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   s_acc:()=>{const f=val('ac_f'),l=val('ac_l'),u=val('ac_u').replace(/^@/,'');if(!f||!l||!u){toast(t('e_fill'));return 0}
     BK.update('users/'+ME.uid,{first:f,last:l,un:u}).then(()=>toast(t('saved')),e=>{console.error(e);toast(t('sync_err'))});return 0},
-  c_new:b=>{if(openCh(MYPID,b.dataset.id))return 0;const op=fgt(b.dataset.id);if(!op)return 0;BK.batch([['set','challenges/'+uid()+uid(),{from:MYPID,to:b.dataset.id,st:'sent',d:today(),at:Date.now()}]]).then(()=>toast(t('call_sent')),e=>{console.error(e);toast(t('sync_err'))});return 0},
-  c_resp:b=>{BK.update('challenges/'+b.dataset.id,{st:b.dataset.v,at:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
+  c_new:b=>{if(openCh(MYPID,b.dataset.id))return 0;CALL={id:b.dataset.id,f:'',rm:b.dataset.rm==='1'}},
+  c_fmt:b=>{CALL.f=b.dataset.v==='nogi'?'nogi':'gi'},
+  c_back:()=>{CALL={id:'',f:'',rm:false}},
+  c_send:b=>{const id=b.dataset.id;if(!CALL.f){toast(t('fmt_need'));return 0}if(openCh(MYPID,id)||!fgt(id))return 0;
+    const rm=CALL.rm?rmOf(MYPID,id):null;if(!rm&&sfResting(MYPID)){toast(t('rest_block'));return 0}
+    const doc={from:MYPID,to:id,st:'sent',d:today(),at:Date.now(),f:CALL.f,fd:rm?rmDate(rm,MYPID,id,''):sfDate(MYPID,id,'')};if(rm){doc.rm=true;doc.rof=rm.id}
+    BK.batch([['set','challenges/'+uid()+uid(),doc]]).then(()=>{CALL={id:'',f:'',rm:false};toast(t('call_sent'));render()},e=>{console.error(e);toast(t('sync_err'))});return 0},
+  c_resp:b=>{const c=chList().find(x=>x.id===b.dataset.id),w={st:b.dataset.v,at:Date.now()};if(c&&b.dataset.v==='accepted')w.fd=accDate(c);
+    BK.update('challenges/'+b.dataset.id,w).then(()=>{if(w.fd)toast(t('acc_date',fdTxt(w.fd)))}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   c_cancel:b=>{BK.update('challenges/'+b.dataset.id,{st:'cancelled',at:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
-  ch_set:b=>{BK.update('challenges/'+b.dataset.id,{st:b.dataset.v,at:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
+  ch_set:b=>{const c=chList().find(x=>x.id===b.dataset.id),w={st:b.dataset.v,at:Date.now()};
+    if(c&&w.st==='approved'&&(c.st==='sent'||!c.fd||c.fd<today()))w.fd=accDate(c);
+    BK.update('challenges/'+b.dataset.id,w).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
+  peer:b=>{mem[page]=scrollY;PEER=b.dataset.id;go('push')},
+  peer_back:()=>{PEER='';go('pop')},
+  hp_tg:()=>{const own=ROLE==='coach'?COACH:MYPID;if(!own)return 0;const v=!hpOf(own);BK.batch([['upd','people/'+own,{hp:v}]]).then(()=>toast(t(v?'hp_on':ROLE==='coach'?'hp_c_off':'hp_off')),e=>{console.error(e);toast(t('sync_err'))});return 0},
   apr:b=>{const id=b.dataset.id,v=b.dataset.v;let hit=null;S.st.forEach(s=>s.att.forEach(a=>{if(a.id===id)hit=a}));
     if(hit){hit.st=v;hit.ct=Date.now();sync()}else BK.update('att/'+id,{st:v,ct:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   lnk_ok:b=>{const u=(DOCS.users||{})[b.dataset.id];if(!u)return 0;const s=S.st.find(x=>x.id===u.pid);if(!s)return 0;
@@ -473,7 +532,7 @@ function render(){
   const ic=inboxCount(),cc=chatCountS(),st=ROLE==='student';
   $('#tabs').className='tabs'+(tabs.length>4?' t5':'');
   $('#tabs').innerHTML=tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0;return `<button class="tab ${k===page&&!SETV?'on':''}" data-act="pg" data-v="${k}">${t(st&&k==='inbox'?'tab_ev':'tab_'+k)}${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('');
-  const html=ROLE==='coach'?(page==='fight'?(bout?vBout():vFight()):page==='coach'?vCoach():page==='inbox'?vInbox():cur?vProf():vList()):(SETV?vSettings():!guideSeen()?vGuide():page==='rank'?vRank():page==='me'?vMe():page==='duel'?vDuel():page==='chat'?vChat(MYPID):vInboxS());
+  const html=ROLE==='coach'?(page==='fight'?(bout?vBout():vFight()):page==='coach'?vCoach():page==='inbox'?vInbox():cur?vProf():vList()):(SETV?vSettings():!guideSeen()?vGuide():PEER?vPeer():page==='rank'?vRank():page==='me'?vMe():page==='duel'?vDuel():page==='chat'?vChat(MYPID):vInboxS());
   const cb0=$('#chatbox'),cbs=cb0?{bottom:cb0.scrollHeight-cb0.scrollTop-cb0.clientHeight<60,top:cb0.scrollTop,n:+cb0.dataset.n||0}:null;
   const keep=(()=>{const a=document.activeElement,q=a&&fieldSel(a);if(!q||!v.contains(a)||!('value' in a))return null;let s0=null,e0=null;try{s0=a.selectionStart;e0=a.selectionEnd}catch(e){}return{q,v:a.value,s:s0,e:e0}})();
   const m=nav;nav='';
@@ -499,6 +558,7 @@ export function boot(make){
 const _how=A.how;A.how=b=>{const r=_how(b);markDone();return r};
 const _bdraw=A.bdraw;A.bdraw=b=>{const r=_bdraw(b);markDone();return r};
 const _bns=A.bns;A.bns=b=>{const r=_bns(b);markDone();return r};
+const _bout=A.bout;A.bout=b=>{const r=_bout(b),f=b.dataset.cf;if(f==='gi'||f==='nogi'){const sb=sbo();if(!sb.rid&&!sb.a.length&&!sb.b.length)sb.f=f}return r};
 function markDone(){const rr=curRes(FG().sb[bout]);if(!rr)return;const ids=bout.split('|');
   chList().forEach(c=>{if(c.st==='approved'&&((c.from===ids[0]&&c.to===ids[1])||(c.from===ids[1]&&c.to===ids[0])))BK.update('challenges/'+c.id,{st:'done',at:Date.now(),rid:rr.id}).catch(()=>{})})}
 
@@ -597,7 +657,7 @@ Object.assign(A,{
   hlp:b=>{const k='eskhlp_'+b.dataset.v;lsSet(k,lsGet(k)==='0'?'1':'0')},
   set_open:()=>{if(SETV)return 0;SETV=true;mem.set=scrollY;go('push')},
   set_back:()=>{SETV=false;go('pop')},
-  pg:b=>{chatDelAsk='';if(SETV){SETV=false;if(b.dataset.v===page){go('pop');return}}
+  pg:b=>{chatDelAsk='';PEER='';CALL={id:'',f:'',rm:false};if(SETV){SETV=false;if(b.dataset.v===page){go('pop');return}}
     if(ROLE==='coach'&&b.dataset.v==='inbox'&&page==='inbox'&&chatPid){chatPid='';go('pop');return}
     if(b.dataset.v!=='inbox')chatPid='';return _pg(b)},
   chat_open:b=>{mem[page]=scrollY;chatPid=b.dataset.id;page='inbox';go('push')},

@@ -17,7 +17,7 @@ for(const [f,l,u,e,id] of [['Али','Алиев','ali','ali@test.dev','a'],['Б
 await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();await pg.click('[data-act=lnk_ok]');await W(400);await pg.click('[data-act=lnk_ok]');await W(500);await cOut();
 // Али вызывает Бека
 await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();await pg.click('.tab:nth-child(3)');await W();
-await pg.click('[data-act=c_new][data-id=b]');await W(500);await sOut();
+await pg.click('[data-act=c_new][data-id=b]');await W(200);await pg.click('[data-act=c_fmt][data-v=gi]');await W(150);await pg.click('[data-act=c_send]');await W(500);await sOut();
 // тренер видит вызов сразу
 await login('coach@test.dev');let t=await txt();ok(/Входящие\s*1/.test(t),'coach badge for new challenge');
 await pg.click('.tab:nth-child(4)');await W();t=await txt();

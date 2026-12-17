@@ -190,10 +190,13 @@ function bRecs(id){return FG().res.map((r,i)=>({r,i})).filter(x=>x.r.a===id||x.r
 const pname=id=>{const o=fgt(id);return o?o.name:t('deleted')};
 function bCard(s){
   const rs=bRecs(s.id),R=recOf(s.id);
-  return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('fights')}</h2>${R.n?`<span class="mu">${t('rec_s',R.txt)}</span>`:''}</div>
+  /* история поединков: свою видит сам спортсмен, тренер видит всех; переключатель «показывать всем» */
+  const own=(ROLE==='student'&&s.id===MYPID)||(ROLE==='coach'&&s.id===COACH),hp=hpOf(s.id),seeWhy=ROLE==='coach'||s.id===MYPID;
+  const hpRow=own?`<label class="row" style="gap:10px;margin:10px 0 2px;cursor:pointer"><input type="checkbox" data-act="hp_tg" ${hp?'checked':''}><span class="sp">${t('hp_t')}</span></label><div class="mu" style="margin-bottom:4px">${t(hp?'hp_on':ROLE==='coach'?'hp_c_off':'hp_off')}</div>`:ROLE==='coach'?`<div class="mu" style="margin:6px 0 2px">${t(hp?'hp_pub':'hp_priv')}</div>`:'';
+  return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('fights')}</h2>${R.n?`<span class="mu">${t('rec_s',R.txt)}</span>`:''}</div>${hpRow}
 ${(()=>{/* обычные схватки и отказы вместе, по дате (новые сверху) */
   const L=rs.map((r,i)=>({d:r.d,o:0,i,h:(()=>{const me=r.a===s.id,op=me?r.b:r.a,ms=me?r.ta:r.tb,os=me?r.tb:r.ta,win=r.w===s.id,dr=isDraw(r);return `<div class="li"><div class="sp"><b>${fmt(r.d)}</b> · ${esc(t('vs','',pname(op)).replace(/^ · /,''))}<div class="mu">${t('score',ms,os)}${r.f?' · '+fmtN(r.f):''}</div></div><b class="gain">${fp(ptsFor(r,s.id))}</b><span class="pill ${dr?'n':win?'g':'r'}">${dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r))}</span></div>`})()}))
-  .concat(wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>({d:c.at?dkey(new Date(c.at)):'',o:c.at||0,i:0,h:(()=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li"><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${c.why?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`})()})))
+  .concat(wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>({d:c.at?dkey(new Date(c.at)):'',o:c.at||0,i:0,h:(()=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li"><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${c.why&&seeWhy?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`})()})))
   .sort((x,y)=>y.d.localeCompare(x.d)||y.o-x.o||x.i-y.i);
   return L.length?L.slice(0,15).map(x=>x.h).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_fights')}</p>`})()}</div>`}
 function fRank(){
@@ -206,7 +209,7 @@ function rankCard(){
   const rows=fRank(),shown=frOpen?rows:rows.slice(0,3),more=rows.length>3;
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('f_rank')}</h2><button class="qb ${rkQ?'on':''}" data-act="rkq" aria-label="${esc(t('how_pts'))}" title="${esc(t('how_pts'))}">?</button></div>
 ${rkQ?`<div class="qa"><b>${t('how_pts')}</b><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:6px 0 0;font-size:13px">${t('hlp_ex')}</p></div>`:''}
-<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li"><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${vt(r.s)}${r.s.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}${r.wd?' · '+t('wd_row',r.wd,r.wdp):''}${r.br?' · '+t('br_row',r.br*WD_BON):''}</div></div><b>${r.pts<0?'−'+(-r.pts):r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
+<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li" ${ROLE==='student'?`data-act="peer" data-id="${r.s.id}" style="cursor:pointer"`:''}><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${vt(r.s)}${r.s.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}${r.wd?' · '+t('wd_row',r.wd,r.wdp):''}${r.br?' · '+t('br_row',r.br*WD_BON):''}</div></div><b>${r.pts<0?'−'+(-r.pts):r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
 ${more?`<button class="lnk" data-act="frt">${frOpen?t('collapse'):t('show_all',rows.length)}</button>`:''}</div>`}
 
 /* ---------- подбор пар: 1) вес (до 3 кг считается равным), 2) пояс, 3) регалии ---------- */

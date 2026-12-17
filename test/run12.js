@@ -20,10 +20,10 @@ for(const [f,l,u,e,id] of [['Али','Алиев','ali','ali@test.dev','a'],['Б
 await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();await pg.click('[data-act=lnk_ok]');await W(400);await pg.click('[data-act=lnk_ok]');await W(500);await cOut();
 // 1) бесплатная отмена до принятия
 await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();await pg.click('.tab:nth-child(3)');await W();
-await pg.click('[data-act=c_new][data-id=b]');await W(400);await pg.click('[data-act=c_cancel]');await W(400);
+await pg.click('[data-act=c_new][data-id=b]');await W(200);await pg.click('[data-act=c_fmt][data-v=gi]');await W(150);await pg.click('[data-act=c_send]');await W(400);await pg.click('[data-act=c_cancel]');await W(400);
 let C=await chal();ok(C.length===1&&C[0].st==='cancelled','free cancel before accept');
 // 2) Али вызывает, Бек принимает и отказывается
-await pg.click('[data-act=c_new][data-id=b]');await W(400);await sOut();
+await pg.click('[data-act=c_new][data-id=b]');await W(200);await pg.click('[data-act=c_fmt][data-v=gi]');await W(150);await pg.click('[data-act=c_send]');await W(400);await sOut();
 await login('bek@test.dev');await pg.click('[data-act=guide_ok]');await W();await pg.click('.tab:nth-child(3)');await W();
 await pg.click('[data-act=c_resp][data-v=accepted]');await W(500);let t=await txt();
 ok(t.toLowerCase().includes('мои схватки')&&t.includes('Али Алиев — Бек Беков')&&!!(await pg.$('[data-act=wd_open]')),'agreed fight with withdraw button');
@@ -45,7 +45,7 @@ await login('coach@test.dev');t=await txt();ok(/Входящие\s*1/.test(t),'c
 await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.toLowerCase().includes('отказы от схваток')&&t.includes('Бек Беков отказался от схватки с Али Алиев')&&t.includes('Причина: травма колена')&&t.includes('ему −2, сопернику +1'),'coach sees withdrawal −2');
 await pg.screenshot({path:'test/wd_coach.png',fullPage:true});
 // 4) отказ после подтверждения тренером — отказывается вызвавший
-await cOut();await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_new][data-id=b]');await W(400);await sOut();
+await cOut();await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_new][data-id=b]');await W(200);await pg.click('[data-act=c_fmt][data-v=gi]');await W(150);await pg.click('[data-act=c_send]');await W(400);await sOut();
 await login('bek@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_resp][data-v=accepted]');await W(400);await sOut();
 await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();await pg.click('[data-act=ch_set][data-v=approved]');await W(400);await cOut();
 await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(t.includes('подтверждена тренером'),'approved shown');
@@ -57,7 +57,7 @@ await pg.click('.tab:nth-child(1)');await W();r=await rankTxt();ok(/Али Ал�
 await pg.click('[data-act=rkq]');await W();t=await txt();ok(t.includes('Отказ от схватки после согласия соперника: −2 очка. Если схватку уже подтвердил и тренер: −3. Причина обязательна.'),'rule text');
 await sOut();await login('bek@test.dev');await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Али Алиев отказался от схватки с тобой. Причина: семейные обстоятельства. Тебе +1'),'Bek event with reason');await sOut();
 // 5) неявка: договорились, тренер подтвердил, Бек не пришёл
-await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_new][data-id=b]');await W(400);await sOut();
+await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_new][data-id=b]');await W(200);await pg.click('[data-act=c_fmt][data-v=gi]');await W(150);await pg.click('[data-act=c_send]');await W(400);await sOut();
 await login('bek@test.dev');await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=c_resp][data-v=accepted]');await W(400);await sOut();
 await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.includes('Причина: семейные обстоятельства')&&t.includes('ему −3, сопернику +1')&&t.includes('ему −2, сопернику +1'),'coach: both withdrawals with −3 and −2');
 await pg.click('[data-act=ch_set][data-v=approved]');await W(400);

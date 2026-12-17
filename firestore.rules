@@ -26,7 +26,8 @@ service cloud.firestore {
       allow write: if isCoach();
       // ученик сам меняет у себя вес, пояс, достижения, фото и юзернейм
       allow update: if approved() && !isCoach() && id == myPid()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['w', 'belt', 'ach', 'ph', 'un'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['w', 'belt', 'ach', 'ph', 'un', 'hp'])
+        && (!('hp' in request.resource.data) || request.resource.data.hp is bool)
         && request.resource.data.belt in ['Белый', 'Синий', 'Фиолетовый', 'Коричневый', 'Чёрный', '']
         && (request.resource.data.w is number || request.resource.data.w == '')
         && request.resource.data.ach is list && request.resource.data.ach.size() <= 50
@@ -174,11 +175,16 @@ service cloud.firestore {
         && request.resource.data.from == myPid()
         && request.resource.data.to != myPid()
         && request.resource.data.st == 'sent'
-        && request.resource.data.keys().hasOnly(['from', 'to', 'st', 'd', 'at']);
+        && request.resource.data.keys().hasOnly(['from', 'to', 'st', 'd', 'at', 'f', 'fd', 'rm', 'rof'])
+        && (!('f' in request.resource.data) || request.resource.data.f in ['gi', 'nogi'])
+        && (!('fd' in request.resource.data) || (request.resource.data.fd is string && request.resource.data.fd.size() == 10))
+        && (!('rm' in request.resource.data) || request.resource.data.rm is bool)
+        && (!('rof' in request.resource.data) || (request.resource.data.rof is string && request.resource.data.rof.size() <= 60));
       // соперник принимает/отклоняет; вызвавший бесплатно отменяет, пока вызов не принят;
-      // после договорённости любой из двоих может отказаться, причина по желанию (штраф в рейтинге считает приложение)
+      // после договорённости любой из двоих может отказаться, причина обязательна (штраф в рейтинге считает приложение); при принятии приложение ставит дату схватки (fd)
       allow update: if isCoach() || (approved() && (
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at'])
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'fd'])
+          && (!('fd' in request.resource.data) || (request.resource.data.fd is string && request.resource.data.fd.size() == 10))
           && ((resource.data.to == myPid() && resource.data.st == 'sent' && request.resource.data.st in ['accepted', 'declined'])
               || (resource.data.from == myPid() && resource.data.st == 'sent' && request.resource.data.st == 'cancelled')))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'by', 'why', 'wst'])

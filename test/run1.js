@@ -71,7 +71,7 @@ await pg.fill('#sm_r','');await pg.selectOption('#sm_t','gi');await pg.click('[d
 t=await txt();ok(t.includes('Ждёт подтверждения тренера'),'student mark pending');
 await pg.screenshot({path:'test/s_me.png',fullPage:true});
 await pg.click('.tab:nth-child(3)');await W();
-await pg.click('[data-act=c_new][data-id=b]');await W(400);
+await pg.click('[data-act=c_new][data-id=b]');await W(200);await pg.click('[data-act=c_fmt][data-v=gi]');await W(150);await pg.click('[data-act=c_send]');await W(400);
 t=await txt();ok(t.includes('ждёт ответа соперника'),'challenge sent');
 await pg.screenshot({path:'test/s_duel.png',fullPage:true});
 await pg.click('[data-act=set_open]');await W();await pg.click('[data-act=a_out]');await W(500);

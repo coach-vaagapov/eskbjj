@@ -27,7 +27,7 @@ await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();
 calls.length=0;await pg.click('.tab:nth-child(4)');await W();await pg.fill('#msg','Здравствуйте');await pg.click('[data-act=send]');await W(500);ok(has('msg'),'chat → msg');
 ok(!calls.some(c=>c.body.kind!=='msg'),'typing/read marks do not ping');
 await pg.click('.tab:nth-child(2)');await W();calls.length=0;await pg.click('[data-act=smark][data-v="1"]');await W(500);ok(has('att','a_2026-12-17'),'self-mark → att');
-await pg.click('.tab:nth-child(3)');await W();calls.length=0;await pg.click('[data-act=c_new][data-id=coach]');await W(500);ok(has('chal'),'challenge → chal');
+await pg.click('.tab:nth-child(3)');await W();calls.length=0;await pg.click('[data-act=c_new][data-id=coach]');await W(200);await pg.click('[data-act=c_fmt][data-v=gi]');await W(150);await pg.click('[data-act=c_send]');await W(500);ok(has('chal'),'challenge → chal');
 await sOut();
 await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();calls.length=0;
 await pg.click('[data-act=apr][data-v=ok]');await W(800);ok(has('att','a_2026-12-17'),'coach confirms mark → att');
