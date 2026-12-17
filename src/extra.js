@@ -216,7 +216,7 @@ const AX={
 };
 let PENDING_PROFILE=null;
 function enterAs(u){
-  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';pushTried=false;{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
+  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';pushTried=false;CALL={id:'',f:'',rm:false};PEER='';PSTK=[];CSTK=[];BSTK=[];{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
   if(!u){AUTHV='login';render();return}
   if(COACH_EMAIL&&u.email===COACH_EMAIL){if(!u.verified){AUTHV='verify';render();return}ROLE='coach';AUTHV='';page='st';startCoach();render();return}
   ROLE='student';AUTHV='loading';page='rank';render();
@@ -345,36 +345,46 @@ const fdTxt=k=>{if(!k)return '';let w='';try{w=parse(k).toLocaleDateString(loc()
 const chMeta=(c,fd)=>[c.f?fmtN(c.f):'',(fd||c.fd)?fdTxt(fd||c.fd):''].filter(Boolean).join(' · ');
 const chTag=c=>c.rm?` <span class="pill o">${t('rm_l')}</span>`:'';
 const hpOf=id=>{const p=(DOCS.people||{})[id];return !!(p&&p.hp)};
-let CALL={id:'',f:'',rm:false},PEER='';
+let CALL={id:'',f:'',rm:false},PEER='',PSTK=[],CSTK=[],POPY=null;
+/* нажатие на имя/фото/строку спортсмена: ученик открывает страницу спортсмена, тренер — его профиль */
+const pAct=id=>!id?'':ROLE==='student'?`data-act="peer" data-id="${esc(id)}" style="cursor:pointer"`:ROLE==='coach'&&id!==COACH?`data-act="copen" data-id="${esc(id)}" style="cursor:pointer"`:'';
 function restCard(){if(!MYPID||!sfResting(MYPID))return '';const x=sfDone(MYPID)[0],lost=x&&!isDraw(x.r)&&x.r.w!==MYPID?x.r.w:'',rm=lost&&rmOf(MYPID,lost);
   return `<div class="card"><h2>${t('rest_t')}</h2><p class="mu" style="margin:0">${esc(t('rest_me',fmt(sfLast(MYPID)),fdTxt(sfFree(MYPID))))}</p>${rm?`<p style="margin:8px 0 0"><b>${esc(t('rm_hint',pname(lost)))}</b></p>`:''}</div>`}
-function callForm(f){const rm=CALL.rm?rmOf(MYPID,f.id):null,notes=[];let d;
+/* окно вызова снизу: сначала выбор Gi / No-Gi, потом дата и «Отправить» */
+function renderCallSheet(){let el=$('#csheet');if(!el){el=document.createElement('div');el.id='csheet';document.body.appendChild(el)}
+  const f=ROLE==='student'&&READY&&CALL.id&&!SETV&&!PEER&&page==='duel'?fgt(CALL.id):null;
+  if(!f){if(el.innerHTML){el.innerHTML='';if(!shr)document.body.classList.remove('lock')}return}
+  const rm=CALL.rm?rmOf(MYPID,f.id):null,notes=[];let d;
   if(rm){d=rmDate(rm,MYPID,f.id,'');notes.push(t('rm_note',fmt(rm.d)))}
   else{const st=kMax(sfMin(MYPID,''),sfMin(f.id,''));d=sfPick(st,MYPID,f.id,'');
     if(sfResting(f.id))notes.push(t('rest_note',pname(f.id),fmt(sfLast(f.id))));
     else if(st>kMax(sfMin(MYPID,'',1),sfMin(f.id,'',1)))notes.push(t('sched_note'));
     const d0=tdNext(st,true);if(d!==d0&&sfLoad(d0,'')>=SF_MAX)notes.push(t('full_note',fdTxt(d0)))}
-  return `<div class="wdf"><div class="row" style="margin-top:8px"><span class="mu sp">${t('fmt_b')}</span><div class="seg" style="margin:0;flex:0 0 170px"><button data-act="c_fmt" data-v="gi" class="${CALL.f==='gi'?'on':''}">Gi</button><button data-act="c_fmt" data-v="nogi" class="${CALL.f==='nogi'?'on':''}">No-Gi</button></div></div>
-<p style="margin:10px 0 4px">${t('fd_l')}: <b>${fdTxt(d)}</b></p>${notes.map(n=>`<p class="mu" style="margin:4px 0">${esc(n)}</p>`).join('')}
-<div class="f"><button class="p" data-act="c_send" data-id="${f.id}">${t(rm?'rm_send':'call_send')}</button><button class="g" data-act="c_back">${t('wd_back')}</button></div></div>`}
+  el.innerHTML=`<div class="ov" data-act="c_back"></div><div class="sh${CALL.fresh?' up':''}">
+<div class="row"><b class="sp" style="font-size:17px">${esc(t(rm?'cs_rm':'cs_t',f.name))}</b><button class="x" data-act="c_back" aria-label="${esc(t('close'))}">×</button></div>
+<div class="mu" style="margin-top:6px">${t('cs_q')}</div>
+<div class="fmtc"><button data-act="c_fmt" data-v="gi" class="${CALL.f==='gi'?'on':''}"><b>Gi</b><span>${t('gi_s')}</span></button><button data-act="c_fmt" data-v="nogi" class="${CALL.f==='nogi'?'on':''}"><b>No-Gi</b><span>${t('nogi_s')}</span></button></div>
+<p style="margin:12px 0 4px">${t('fd_l')}: <b>${fdTxt(d)}</b></p>${notes.map(n=>`<p class="mu" style="margin:4px 0">${esc(n)}</p>`).join('')}
+<div class="f" style="margin-top:12px"><button class="p${CALL.f?'':' dim'}" data-act="c_send" data-id="${f.id}">${t(rm?'rm_send':'call_send')}</button><button class="g" data-act="c_back">${t('cs_cancel')}</button></div></div>`;
+  CALL.fresh=0;document.body.classList.add('lock')}
 function vPeer(){const s=fgt(PEER);if(!s){PEER='';return vRank()}const pub=s.id===MYPID||hpOf(s.id);
   return `<div class="row" style="margin-bottom:10px"><button class="g" data-act="peer_back">${t('pv_back')}</button></div>
 <div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${recBig(s)}</div></div></div>
-${pub?bCard(s):`<div class="card"><h2>${t('fights')}</h2><p class="mu" style="margin:6px 0 0">${t('hp_hidden')}</p></div>`}`}
+${pub?bCard(s):`<div class="card"><h2>${t('fights')}</h2><div class="big" style="margin:10px 0 4px">${t('hp_hidden')}</div><p class="mu" style="margin:0">${t('hp_hidden2')}</p></div>`}`}
 function vDuel(){
   const L=chList(),inc=L.filter(c=>c.to===MYPID&&c.st==='sent'),mine=L.filter(c=>c.from===MYPID&&c.st==='sent'),agr=L.filter(c=>['accepted','approved'].includes(c.st)&&(c.from===MYPID||c.to===MYPID)).sort((a,b)=>(a.fd||'').localeCompare(b.fd||''));
   const me=meS()||{},others=fighters().filter(f=>f.id!==MYPID).sort((a,b)=>Math.abs((+a.w||0)-(+me.w||0))-Math.abs((+b.w||0)-(+me.w||0))||cmpN(a,b));
   const who=id=>esc(pname(id)),rest=sfResting(MYPID);
-  const btn=f=>{if(openCh(MYPID,f.id))return `<span class="mu">${t('has_open')}</span>`;if(CALL.id===f.id)return '';if(rmOf(MYPID,f.id))return `<button class="p" data-act="c_new" data-id="${f.id}" data-rm="1">${t('rm_b')}</button>`;return rest?'':`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`};
+  const btn=f=>{if(openCh(MYPID,f.id))return `<span class="mu">${t('has_open')}</span>`;if(rmOf(MYPID,f.id))return `<button class="p" data-act="c_new" data-id="${f.id}" data-rm="1">${t('rm_b')}</button>`;return rest?'':`<button class="g" data-act="c_new" data-id="${f.id}">${t('call_b')}</button>`};
   return `<h1>${t('tab_duel')}</h1>
 ${restCard()}
-${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div class="li"><div class="sp"><b>${who(c.from)}</b>${chTag(c)}<div class="mu">${esc(chMeta(c,accDate(c)))||fmt(c.d||today())}</div></div><button class="p" data-act="c_resp" data-id="${c.id}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${c.id}" data-v="declined">${t('decline')}</button></div>`).join('')}</div>`:''}
+${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div class="li"><div class="sp" ${pAct(c.from)}><b>${who(c.from)}</b>${chTag(c)}<div class="mu">${esc(chMeta(c,accDate(c)))||fmt(c.d||today())}</div></div><button class="p" data-act="c_resp" data-id="${c.id}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${c.id}" data-v="declined">${t('decline')}</button></div>`).join('')}</div>`:''}
 ${qCard(duelQ,'duelq',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}
-<div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp"><b>${who(c.to)}</b>${chTag(c)}<div class="mu">${t('st_'+c.st)}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
-${agr.length?`<div class="card"><h2>${t('ag_t')}</h2>${agr.map(c=>`<div class="li itm"><div class="row"><div class="sp"><b>${who(c.from)} — ${who(c.to)}</b>${chTag(c)}<div class="mu">${t(c.st==='approved'?'ag_ok':'ag_acc')}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div>${wdOpen===c.id?'':`<button class="g" data-act="wd_open" data-id="${c.id}">${t('wd_b')}</button>`}</div>
+<div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp" ${pAct(c.to)}><b>${who(c.to)}</b>${chTag(c)}<div class="mu">${t('st_'+c.st)}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
+${agr.length?`<div class="card"><h2>${t('ag_t')}</h2>${agr.map(c=>`<div class="li itm"><div class="row"><div class="sp"><b><span ${pAct(c.from)}>${who(c.from)}</span> — <span ${pAct(c.to)}>${who(c.to)}</span></b>${chTag(c)}<div class="mu">${t(c.st==='approved'?'ag_ok':'ag_acc')}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div>${wdOpen===c.id?'':`<button class="g" data-act="wd_open" data-id="${c.id}">${t('wd_b')}</button>`}</div>
 ${wdOpen===c.id?`<div class="wdf"><p class="pill r" style="white-space:normal;display:block;margin:8px 0">${t('wd_warn',c.st==='accepted'?WD_PEN_ACC:WD_PEN,WD_BON)}</p><textarea id="wd_r" rows="2" maxlength="300" placeholder="${esc(t('wd_ph'))}"></textarea><div class="f"><button class="bad" data-act="c_wd" data-id="${c.id}">${t('wd_go')}</button><button class="g" data-act="wd_open" data-id="">${t('wd_back')}</button></div></div>`:''}</div>`).join('')}</div>`:''}
 <div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div><div class="mu vtl" style="margin-top:6px">${vt({coach:1})} ${t('vt_note')}</div>
-${others.map(f=>`<div class="li itm"><div class="row"><div class="row sp" style="gap:10px;cursor:pointer" data-act="peer" data-id="${f.id}">${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div>${sfResting(f.id)?`<div class="mu rst">${esc(t('rest_op',fmt(sfLast(f.id)),fdTxt(sfFree(f.id))))}</div>`:''}</div></div>${btn(f)}</div>${CALL.id===f.id?callForm(f):''}</div>`).join('')}</div>`}
+${others.map(f=>`<div class="li itm"><div class="row"><div class="row sp" style="gap:10px" ${pAct(f.id)}>${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${f.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div>${sfResting(f.id)?`<div class="mu rst">${esc(t('rest_op',fmt(sfLast(f.id)),fdTxt(sfFree(f.id))))}</div>`:''}</div></div>${btn(f)}</div></div>`).join('')}</div>`}
 function sEvents(){
   const ev=[],s=meS();
   chList().forEach(c=>{const at=c.at||0;
@@ -485,7 +495,7 @@ Object.assign(A,AX,{
     BK.batch(ops).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   s_acc:()=>{const f=val('ac_f'),l=val('ac_l'),u=val('ac_u').replace(/^@/,'');if(!f||!l||!u){toast(t('e_fill'));return 0}
     BK.update('users/'+ME.uid,{first:f,last:l,un:u}).then(()=>toast(t('saved')),e=>{console.error(e);toast(t('sync_err'))});return 0},
-  c_new:b=>{if(openCh(MYPID,b.dataset.id))return 0;CALL={id:b.dataset.id,f:'',rm:b.dataset.rm==='1'}},
+  c_new:b=>{if(openCh(MYPID,b.dataset.id))return 0;CALL={id:b.dataset.id,f:'',rm:b.dataset.rm==='1',fresh:1}},
   c_fmt:b=>{CALL.f=b.dataset.v==='nogi'?'nogi':'gi'},
   c_back:()=>{CALL={id:'',f:'',rm:false}},
   c_send:b=>{const id=b.dataset.id;if(!CALL.f){toast(t('fmt_need'));return 0}if(openCh(MYPID,id)||!fgt(id))return 0;
@@ -498,8 +508,9 @@ Object.assign(A,AX,{
   ch_set:b=>{const c=chList().find(x=>x.id===b.dataset.id),w={st:b.dataset.v,at:Date.now()};
     if(c&&w.st==='approved'&&(c.st==='sent'||!c.fd||c.fd<today()))w.fd=accDate(c);
     BK.update('challenges/'+b.dataset.id,w).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
-  peer:b=>{mem[page]=scrollY;PEER=b.dataset.id;go('push')},
-  peer_back:()=>{PEER='';go('pop')},
+  peer:b=>{const id=b.dataset.id;if(!id||id===PEER||!fgt(id))return 0;if(PEER)PSTK.push({id:PEER,y:scrollY});else mem[page]=scrollY;PEER=id;CALL={id:'',f:'',rm:false};go('push')},
+  peer_back:()=>{if(PSTK.length){const e=PSTK.pop();PEER=e.id;POPY=e.y}else PEER='';go('pop')},
+  copen:b=>{const id=b.dataset.id;if(!id||id===COACH||!S.st.find(x=>x.id===id)||(page==='st'&&cur===id))return 0;CSTK.push({page,cur,y:scrollY});page='st';cur=id;delAsk=null;cm=today().slice(0,7);selD='';go('push')},
   hp_tg:()=>{const own=ROLE==='coach'?COACH:MYPID;if(!own)return 0;const v=!hpOf(own);BK.batch([['upd','people/'+own,{hp:v}]]).then(()=>toast(t(v?'hp_on':ROLE==='coach'?'hp_c_off':'hp_off')),e=>{console.error(e);toast(t('sync_err'))});return 0},
   apr:b=>{const id=b.dataset.id,v=b.dataset.v;let hit=null;S.st.forEach(s=>s.att.forEach(a=>{if(a.id===id)hit=a}));
     if(hit){hit.st=v;hit.ct=Date.now();sync()}else BK.update('att/'+id,{st:v,ct:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
@@ -536,15 +547,19 @@ function render(){
   const cb0=$('#chatbox'),cbs=cb0?{bottom:cb0.scrollHeight-cb0.scrollTop-cb0.clientHeight<60,top:cb0.scrollTop,n:+cb0.dataset.n||0}:null;
   const keep=(()=>{const a=document.activeElement,q=a&&fieldSel(a);if(!q||!v.contains(a)||!('value' in a))return null;let s0=null,e0=null;try{s0=a.selectionStart;e0=a.selectionEnd}catch(e){}return{q,v:a.value,s:s0,e:e0}})();
   const m=nav;nav='';
-  const y=m==='pop'?(mem[page]||0):0;
+  let y=m==='pop'||m==='swpop'?(mem[page]||0):0;if((m==='pop'||m==='swpop')&&POPY!=null)y=POPY;POPY=null;
+  if(m==='push'){BSTK.push({h:v.innerHTML,y:scrollY});hPush()}
+  else if(m==='pop'||m==='swpop'){BSTK.pop();if(!canBack()){BSTK=[];if(!FROMPOP)hReset()}else if(!FROMPOP)hBack()}
+  else if(m==='tr'||m==='tl'){BSTK=[];hReset()}
   if(!m){v.innerHTML=html}
+  else if(m==='swpop'){document.querySelectorAll('.ghost:not(.swu)').forEach(g=>g.remove());v.className='';v.innerHTML=html;scrollTo(0,y)}
   else if(RM()){v.innerHTML=html;scrollTo(0,y)}
   else if(m==='tr'||m==='tl'){document.querySelectorAll('.ghost').forEach(g=>g.remove());v.innerHTML=html;v.className='';void v.offsetWidth;v.className='a-'+m;scrollTo(0,0);clearTimeout(aT);aT=setTimeout(()=>{v.className=''},300)}
   else slide(v,html,m,y);
   if(keep){const el=v.querySelector(keep.q);if(el&&'value' in el){el.value=keep.v;try{el.focus({preventScroll:true});if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
   const cb=$('#chatbox');if(cb){if(!cbs||cbs.bottom||(+cb.dataset.n||0)>cbs.n)cb.scrollTop=cb.scrollHeight;else cb.scrollTop=cbs.top;markChatRead()}
   $('#st').textContent=ME?t('signed_as',ME.email):'';
-  renderSheet();drawInst();
+  renderSheet();renderCallSheet();drawInst();
 }
 export function boot(make){
   $('#logo').src='icon.png';
@@ -558,6 +573,8 @@ export function boot(make){
 const _how=A.how;A.how=b=>{const r=_how(b);markDone();return r};
 const _bdraw=A.bdraw;A.bdraw=b=>{const r=_bdraw(b);markDone();return r};
 const _bns=A.bns;A.bns=b=>{const r=_bns(b);markDone();return r};
+/* тренер: «назад» из профиля, открытого из рейтинга или истории, возвращает туда, откуда пришёл */
+const _back=A.back;A.back=b=>{if(CSTK.length){const e=CSTK.pop();page=e.page;cur=e.cur;delAsk=null;POPY=e.y;go('pop');return}return _back(b)};
 const _bout=A.bout;A.bout=b=>{const r=_bout(b),f=b.dataset.cf;if(f==='gi'||f==='nogi'){const sb=sbo();if(!sb.rid&&!sb.a.length&&!sb.b.length)sb.f=f}return r};
 function markDone(){const rr=curRes(FG().sb[bout]);if(!rr)return;const ids=bout.split('|');
   chList().forEach(c=>{if(c.st==='approved'&&((c.from===ids[0]&&c.to===ids[1])||(c.from===ids[1]&&c.to===ids[0])))BK.update('challenges/'+c.id,{st:'done',at:Date.now(),rid:rr.id}).catch(()=>{})})}
@@ -657,7 +674,7 @@ Object.assign(A,{
   hlp:b=>{const k='eskhlp_'+b.dataset.v;lsSet(k,lsGet(k)==='0'?'1':'0')},
   set_open:()=>{if(SETV)return 0;SETV=true;mem.set=scrollY;go('push')},
   set_back:()=>{SETV=false;go('pop')},
-  pg:b=>{chatDelAsk='';PEER='';CALL={id:'',f:'',rm:false};if(SETV){SETV=false;if(b.dataset.v===page){go('pop');return}}
+  pg:b=>{chatDelAsk='';PEER='';PSTK=[];CSTK=[];CALL={id:'',f:'',rm:false};if(SETV){SETV=false;if(b.dataset.v===page){go('pop');return}}
     if(ROLE==='coach'&&b.dataset.v==='inbox'&&page==='inbox'&&chatPid){chatPid='';go('pop');return}
     if(b.dataset.v!=='inbox')chatPid='';return _pg(b)},
   chat_open:b=>{mem[page]=scrollY;chatPid=b.dataset.id;page='inbox';go('push')},
@@ -788,3 +805,37 @@ function wrapNotify(){const B0=BK.batch,U0=BK.update;
 /* в 9:00 опрос появляется сам, даже если приложение уже открыто */
 let pollWas=new Date().getHours()>=POLL_H;
 setInterval(()=>{const o=new Date().getHours()>=POLL_H;if(o!==pollWas){pollWas=o;if(READY)render()}},60000);
+
+/* ===================== назад: стрелка, смахивание от левого края, кнопка «назад» телефона ===================== */
+let BSTK=[],HD=0,FROMPOP=false,SWP=null,SWU=null;
+const standalone=()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
+function canBack(){if(!READY)return false;if(ROLE==='student')return !!(PEER||SETV);if(ROLE==='coach')return !!((page==='fight'&&bout)||(page==='st'&&cur)||(page==='inbox'&&chatPid)||(page==='coach'&&cv==='hist'));return false}
+function doBack(){const a=ROLE==='student'?(PEER?'peer_back':SETV?'set_back':''):page==='fight'&&bout?'bback':page==='st'&&cur?'back':page==='inbox'&&chatPid?'chat_back':page==='coach'&&cv==='hist'?'chist':'';
+  if(!a||!A[a])return false;A[a]({dataset:{}});return true}
+/* история браузера: каждый переход вглубь — запись, чтобы «назад» телефона и жест Safari возвращали внутри приложения */
+const hPush=()=>{try{history.pushState({esk:HD+1},'');HD++}catch(e){}};
+const hBack=()=>{if(HD>0){HD--;try{history.back()}catch(e){}}};
+const hReset=()=>{if(HD>0){const n=HD;HD=0;try{history.go(-n)}catch(e){}}};
+try{history.replaceState({esk:0},'')}catch(e){}
+addEventListener('popstate',e=>{const d=(e.state&&e.state.esk)||0;if(d>=HD){if(d===HD)return;return}
+  let n=HD-d;HD=d;if(!canBack())return;FROMPOP=true;
+  try{let did=0;while(n-->0&&canBack()&&doBack())did++;if(did){BSTK.length=Math.max(0,BSTK.length-(did-1));nav=isIOS()?'swpop':'pop';render()}}finally{FROMPOP=false}});
+/* смахивание от левого края вправо (как в WhatsApp): страница уезжает за пальцем, под ней предыдущая */
+const swOK=()=>!isIOS()||standalone(); // в браузере Safari работает его собственный жест «назад» по истории
+function swStart(){const v=$('#view'),r=v.getBoundingClientRect(),snap=BSTK[BSTK.length-1];
+  document.querySelectorAll('.ghost').forEach(g=>g.remove());clearTimeout(aT);v.className='';
+  const u=document.createElement('div');u.className='ghost swu';u.style.top=(r.top+scrollY-(snap?snap.y:0))+'px';u.style.left=r.left+'px';u.style.width=r.width+'px';
+  if(snap){u.innerHTML=snap.h;u.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'))}
+  document.body.appendChild(u);v.classList.add('swp');SWU=u;swMove(0)}
+function swMove(dx){const p=Math.min(1,dx/innerWidth);$('#view').style.transform=`translateX(${dx}px)`;if(SWU){SWU.style.transform=`translateX(${-28*(1-p)}%)`;SWU.style.opacity=String(.5+.5*p)}}
+function swEnd(ok){const v=$('#view'),u=SWU,tr='transform .22s ease-out, opacity .22s ease-out';v.style.transition=tr;if(u)u.style.transition=tr;
+  if(ok){v.style.transform=`translateX(${innerWidth}px)`;if(u){u.style.transform='none';u.style.opacity='1'}}
+  else{v.style.transform='translateX(0)';if(u){u.style.transform='translateX(-28%)';u.style.opacity='.5'}}
+  setTimeout(()=>{if(ok&&canBack()&&doBack()){nav='swpop';render()}v.style.transition='';v.style.transform='';v.classList.remove('swp');if(u)u.remove();if(SWU===u)SWU=null},230)}
+document.addEventListener('touchstart',e=>{SWP=null;if(!swOK()||e.touches.length!==1||!canBack()||document.body.classList.contains('lock'))return;const p=e.touches[0];if(p.clientX>28)return;
+  SWP={x0:p.clientX,y0:p.clientY,dx:0,vx:0,on:false,x1:p.clientX,t1:Date.now()}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!SWP)return;const p=e.touches[0],dx=p.clientX-SWP.x0,dy=p.clientY-SWP.y0;
+  if(!SWP.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){SWP=null;return}if(dx<10)return;SWP.on=true;swStart()}
+  if(e.cancelable)e.preventDefault();const now=Date.now();SWP.vx=(p.clientX-SWP.x1)/Math.max(1,now-SWP.t1);SWP.x1=p.clientX;SWP.t1=now;SWP.dx=Math.max(0,dx);swMove(SWP.dx)},{passive:false});
+document.addEventListener('touchend',()=>{if(!SWP)return;const s=SWP;SWP=null;if(s.on)swEnd(s.dx>innerWidth*0.35||(s.vx>0.4&&s.dx>30))});
+document.addEventListener('touchcancel',()=>{if(!SWP)return;const s=SWP;SWP=null;if(s.on)swEnd(false)});

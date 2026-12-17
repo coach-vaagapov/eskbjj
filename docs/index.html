@@ -150,6 +150,25 @@ ol.src a{color:var(--tx)}
 @keyframes fade{from{opacity:0}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:#111;color:#fff;border:1px solid #333;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+/* переключатель как в iPhone */
+.swrow{gap:12px;margin:12px 0 4px;cursor:pointer;align-items:center}
+.sw{position:relative;display:inline-block;width:51px;height:31px;flex:none}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw .sl{position:absolute;inset:0;background:var(--bd);border-radius:31px;transition:background .2s}
+.sw .sl:before{content:'';position:absolute;width:27px;height:27px;left:2px;top:2px;background:#fff;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.sw input:checked+.sl{background:#34c759}
+.sw input:checked+.sl:before{transform:translateX(20px)}
+/* окно вызова: выбор Gi / No-Gi */
+.fmtc{display:flex;gap:10px;margin:12px 0 4px}
+.fmtc button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:18px 8px;border:2px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx)}
+.fmtc button b{font-size:24px;font-weight:800;letter-spacing:.02em}
+.fmtc button span{font-size:13px;color:var(--mu)}
+.fmtc button.on{border-color:var(--ac);background:var(--ac);color:var(--onac)}
+.fmtc button.on span{color:var(--onac);opacity:.8}
+button.dim{opacity:.45}
+/* смахивание назад */
+#view.swp{position:relative;z-index:2;background:var(--bg);box-shadow:-10px 0 28px var(--sh);min-height:100vh;will-change:transform}
+.ghost.swu{z-index:1;will-change:transform}
 @media (prefers-reduced-motion:reduce){#view,.ghost,.sh,.ov{animation:none!important}}
 .auth{max-width:440px;margin:10px auto}
 .auth .lb{margin-top:10px}

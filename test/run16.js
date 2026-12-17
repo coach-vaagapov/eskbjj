@@ -22,17 +22,17 @@ await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();for(
 // 1) форма вызова: формат обязателен, дата, вызов после 17:00, лимит 2 в день
 await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();await duel();
 await pg.click('[data-act=c_new][data-id=b]');await W();let t=await txt();
-ok(!!(await pg.$('[data-act=c_fmt][data-v=gi]'))&&!!(await pg.$('[data-act=c_fmt][data-v=nogi]'))&&t.includes('Дата схватки: вт, 15.12.26'),'form: Gi/No-Gi + date today (before 17:00)');
+ok(!!(await pg.$('.sh [data-act=c_fmt][data-v=gi]'))&&!!(await pg.$('.sh [data-act=c_fmt][data-v=nogi]'))&&t.includes('Как хочешь провести схватку?')&&t.includes('Дата схватки: вт, 15.12.26'),'sheet pops up: Gi/No-Gi + date today (before 17:00)');
 await pg.screenshot({path:'test/sf_form.png',fullPage:true});
 await pg.click('[data-act=c_send]');await W();t=await txt();ok((await chal()).length===0&&t.includes('Выбери формат: Gi или No-Gi.'),'format required');
-await pg.clock.setSystemTime(new Date('2026-12-15T18:00:00'));await pg.click('[data-act=c_back]');await pg.click('[data-act=c_new][data-id=b]');await W();t=await txt();
+await pg.clock.setSystemTime(new Date('2026-12-15T18:00:00'));await pg.click('.sh button.g[data-act=c_back]');await pg.click('[data-act=c_new][data-id=b]');await W();t=await txt();
 ok(t.includes('Дата схватки: чт, 17.12.26'),'after 17:00 → next training');
 await pg.clock.setSystemTime(new Date('2026-12-15T10:00:00'));
 await pg.evaluate(()=>{__mock.setDoc('challenges/zz1',{from:'x1',to:'x2',st:'approved',d:'2026-12-14',fd:'2026-12-15',at:1});__mock.setDoc('challenges/zz2',{from:'x3',to:'x4',st:'accepted',d:'2026-12-14',fd:'2026-12-15',at:1})});await W(500);
-await pg.click('[data-act=c_back]');await pg.click('[data-act=c_new][data-id=b]');await W();t=await txt();
+await pg.click('.sh button.g[data-act=c_back]');await pg.click('[data-act=c_new][data-id=b]');await W();t=await txt();
 ok(t.includes('Дата схватки: чт, 17.12.26')&&t.includes('На вт, 15.12.26 уже назначены 2 суперсхватки'),'day full → next training');
 await pg.evaluate(()=>{__mock.setDoc('challenges/zz1',{from:'x1',to:'x2',st:'cancelled',d:'2026-12-14',fd:'2026-12-15',at:1});__mock.setDoc('challenges/zz2',{from:'x3',to:'x4',st:'declined',d:'2026-12-14',fd:'2026-12-15',at:1})});await W(500);
-await pg.click('[data-act=c_back]');await pg.click('[data-act=c_new][data-id=b]');await W();
+await pg.click('.sh button.g[data-act=c_back]');await pg.click('[data-act=c_new][data-id=b]');await W();
 await pg.click('[data-act=c_fmt][data-v=nogi]');await W(200);t=await txt();ok(t.includes('Дата схватки: вт, 15.12.26'),'slots free again');
 await pg.click('[data-act=c_send]');await W(500);
 let C=(await chal()).filter(c=>c.from==='a');ok(C.length===1&&C[0].f==='nogi'&&C[0].fd==='2026-12-15'&&C[0].st==='sent','challenge saved with No-Gi + date');
@@ -86,7 +86,7 @@ t=await txt();ok(t.indexOf('чт, 17.12.26')<t.indexOf('чт, 24.12.26'),'my fig
 
 // 7) история: по умолчанию скрыта, переключатель в профиле
 await pg.click('.tab:nth-child(1)');await W();await pg.click('[data-act=peer][data-id=a]');await W();t=await txt();
-ok(t.includes('Али Алиев')&&t.includes('Спортсмен скрыл историю поединков.'),'Ali history hidden for Bek');
+ok(t.includes('Али Алиев')&&t.includes('Это скрытый профиль'),'Ali history hidden for Bek');
 await pg.click('[data-act=peer_back]');await W();
 await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(t.includes('Показывать мою историю поединков всем')&&t.includes('Сейчас историю видят только ты и тренер.'),'toggle in own profile');
 await pg.click('[data-act=hp_tg]');await W(500);let D1=await dump();ok(D1['people/b'].hp===true,'hp saved');t=await txt();ok(t.includes('Историю видят все спортсмены.'),'toggle on text');
@@ -94,8 +94,8 @@ await sOut();
 await login('ali@test.dev');await pg.click('.tab:nth-child(1)');await W();await pg.click('[data-act=peer][data-id=b]');await W();t=await txt();
 ok(t.includes('Бек Беков')&&t.includes('против Али Алиев')&&t.includes('Победа · болевой'),'Bek history visible to Ali');
 await pg.screenshot({path:'test/sf_peer.png',fullPage:true});
-await pg.click('[data-act=peer_back]');await W();await pg.click('[data-act=peer][data-id=a]');await W();t=await txt();ok(!t.includes('Спортсмен скрыл')&&t.includes('Поражение · болевой'),'own history always visible');
-await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(!t.includes('Спортсмен скрыл'),'tab switch closes peer view');await sOut();
+await pg.click('[data-act=peer_back]');await W();await pg.click('[data-act=peer][data-id=a]');await W();t=await txt();ok(!t.includes('Это скрытый профиль')&&t.includes('Поражение · болевой'),'own history always visible');
+await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(!t.includes('Это скрытый профиль'),'tab switch closes peer view');await sOut();
 await login('coach@test.dev');await pg.click('[data-act=open][data-id=a]');await W();t=await txt();ok(t.includes('История поединков видна только ему и тренеру.'),'coach sees privacy state');
 await pg.click('[data-act=back]').catch(()=>{});
 console.log('ERRORS',JSON.stringify(errs));await br.close()})();
