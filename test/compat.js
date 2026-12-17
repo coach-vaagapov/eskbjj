@@ -2,14 +2,20 @@
 // Теперь у ученика нижнее меню (События, Вызовы, Рейтинг, Чат, Профиль), язык и контакты — в окне по шестерёнке,
 // выход — в «Профиле». Здесь старые действия проверок переводятся на новое расположение.
 let done=false;
-const OLD={1:'rank',2:'me',3:'duel',4:'chat',5:'inbox'};
-const stu=pg=>pg.evaluate(()=>document.body.classList.contains('hasbn')).catch(()=>false);
+const OLD={1:'rank',2:'me',3:'duel',4:'chat',5:'inbox'},OLDC={1:'st',2:'fight',3:'coach',4:'inbox'};
+const role=pg=>pg.evaluate(()=>document.body.classList.contains('hasbn')?((document.getElementById('bnav')||{}).dataset||{}).role||'s':'').catch(()=>'');
+const stu=pg=>role(pg).then(r=>r==='s');
 // элементы в снимке старой страницы во время перехода (.ghost) не считаются: нажать на них нельзя
 const has=(pg,s)=>pg.evaluate(q=>[...document.querySelectorAll(q)].some(e=>!e.closest('.ghost')),s).catch(()=>false);
 module.exports=pg=>{if(done)return pg;done=true;const P=Object.getPrototypeOf(pg),oc=P.click,ot=P.tap;
   async function fix(page,sel,how){
-    if(typeof sel!=='string'||!(await stu(page)))return sel;
-    const m=/^\.tab:nth-child\((\d)\)$/.exec(sel);if(m)return `.bt[data-v=${OLD[m[1]]}]`;
+    if(typeof sel!=='string')return sel;const r=await role(page);if(!r)return sel;
+    const m=/^\.tab:nth-child\((\d)\)$/.exec(sel);
+    if(m){const v=(r==='c'?OLDC:OLD)[m[1]];
+      // старый «Чат» ученика сразу был чатом с тренером; теперь сначала список чатов — открываем чат с тренером
+      if(r==='s'&&v==='chat'){await how.call(page,'.bt[data-v=chat]');await page.waitForTimeout(350);return '[data-act=schat_c]'}
+      return `.bt[data-v=${v}]`}
+    if(r!=='s')return sel;
     if(sel==='[data-act=set_open]'&&!(await has(page,sel))){await how.call(page,'.bt[data-v=me]');await page.waitForTimeout(300)}
     if(sel==='[data-act=a_out]'&&!(await has(page,sel))){if(await has(page,'[data-act=set_back]')){await how.call(page,'[data-act=set_back]');await page.waitForTimeout(300)}if(!(await has(page,sel))){await how.call(page,'.bt[data-v=me]');await page.waitForTimeout(300)}}
     if(sel==='[data-act=guide_open]'&&!(await has(page,sel))){await how.call(page,'[data-act=sset]');await page.waitForTimeout(300)}

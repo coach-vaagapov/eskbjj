@@ -43,7 +43,7 @@ await signup('Инди','Видов','indi','indi@test.dev','ind');await pg.clic
 ok(await pg.isChecked('input[name=j_prog][value=ind]'),'join form remembers individual choice');
 await pg.fill('#j_w','82');await pg.fill('#j_a','27');await pg.click('[data-act=a_jsend]');await W(600);await pg.click('[data-act=a_out]');await W(500);
 // --- тренер
-await login('coach@test.dev');t=await txt();ok(/Входящие\s*3/.test(t),'coach badge counts forms + link');
+await login('coach@test.dev');t=await txt();ok(/3\s*Входящие/.test(t),'coach badge counts forms + link');
 await pg.click('.tab:nth-child(4)');await W();t=await txt();
 ok(t.includes('Новый Новиков')&&t.includes('74.5 кг · 19 лет · пояс: Синий · Группа')&&t.includes('82 кг · 27 лет')&&t.includes('Индивидуальные'),'coach sees forms');
 await pg.screenshot({path:'test/j_inbox.png',fullPage:true});

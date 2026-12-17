@@ -486,3 +486,14 @@ for(const l in DX22)Object.assign(D[l],DX22[l]);
 D.ru.nocard_t='Карточка не найдена';D.ru.nocard='Твоей карточки сейчас нет в журнале тренера. Напиши тренеру в чат, чтобы он добавил её снова.';
 D.en.nocard_t='Card not found';D.en.nocard='Your card is not in the coach’s journal right now. Write to the coach in the chat to add it again.';
 D.tr.nocard_t='Kart bulunamadı';D.tr.nocard='Kartın şu an antrenörün dergisinde yok. Tekrar eklemesi için antrenöre sohbetten yaz.';
+const DX23={
+ru:{g_members:n=>'Участников: '+n,g_note:'Общий чат клуба: пишут все спортсмены и тренер. Лично можно писать только тренеру.',g_empty:'Сообщений пока нет. Напиши первым.',g_empty_s:'Общий чат клуба',
+ g_del:'Удалить',g_del2:'Точно удалить?',g_rule:'Лично можно переписываться только с тренером. Со всеми остальными — в общем чате FIRTINA GYM BJJ.',you:'Вы',
+ rec_t:'Рекомендуем',rec_note:'ближе всего к тебе по весу, возрасту и поясу',all_t:'Все остальные спортсмены'},
+en:{g_members:n=>'Members: '+n,g_note:'Club group chat: all athletes and the coach write here. Private messages only to the coach.',g_empty:'No messages yet. Be the first.',g_empty_s:'Club group chat',
+ g_del:'Delete',g_del2:'Delete for sure?',g_rule:'You can write privately only to the coach. With everyone else, use the FIRTINA GYM BJJ group chat.',you:'You',
+ rec_t:'Recommended',rec_note:'closest to you by weight, age and belt',all_t:'All other athletes'},
+tr:{g_members:n=>'Üye: '+n,g_note:'Kulübün ortak sohbeti: tüm sporcular ve antrenör yazar. Özel mesaj sadece antrenöre.',g_empty:'Henüz mesaj yok. İlk sen yaz.',g_empty_s:'Kulübün ortak sohbeti',
+ g_del:'Sil',g_del2:'Emin misin?',g_rule:'Özel olarak sadece antrenörle yazışabilirsin. Diğer herkesle FIRTINA GYM BJJ ortak sohbetinde.',you:'Sen',
+ rec_t:'Önerilen',rec_note:'kilo, yaş ve kuşak olarak sana en yakın',all_t:'Diğer tüm sporcular'}};
+for(const l in DX23)Object.assign(D[l],DX23[l]);

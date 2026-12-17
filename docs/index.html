@@ -185,6 +185,17 @@ button.dim{opacity:.45}
 body.hasbn .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 body.hasbn #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 body.hasbn .chatin{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+#tabs:empty{display:none}
+/* общий чат и список чатов */
+.gav{border-radius:50%;background:#fff;border:1px solid var(--bd);object-fit:cover;flex:none;display:block}
+.msg .gn{font-size:12.5px;font-weight:800;margin-bottom:2px;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:0 2px}
+.msg .gn .ctag{font-size:9.5px;padding:2px 5px;margin-left:4px}
+.gdel{background:none;border:0;padding:0 0 0 6px;color:var(--ra);font:inherit;font-size:11.5px;text-decoration:underline;cursor:pointer}
+.si.chr{padding:12px 0}
+.si.chr .row{gap:8px;align-items:center}
+.si.chr .mu.sp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ucnt{flex:none;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:var(--ac);color:var(--onac);font-size:11.5px;font-weight:800;text-align:center;padding:0 6px}
+.sub2{margin:14px 0 2px}
 /* окно настроек ученика */
 .sh.half{min-height:50vh;max-height:88vh;overflow-y:auto}
 .sgrp{margin-top:12px;border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--card)}

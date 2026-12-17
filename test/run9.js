@@ -19,11 +19,11 @@ await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();awai
 await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();await pg.click('.tab:nth-child(3)');await W();
 await pg.click('[data-act=c_new][data-id=b]');await W(200);await pg.click('[data-act=c_fmt][data-v=gi]');await W(150);await pg.click('[data-act=c_send]');await W(500);await sOut();
 // тренер видит вызов сразу
-await login('coach@test.dev');let t=await txt();ok(/Входящие\s*1/.test(t),'coach badge for new challenge');
+await login('coach@test.dev');let t=await txt();ok(/1\s*Входящие/.test(t),'coach badge for new challenge');
 await pg.click('.tab:nth-child(4)');await W();t=await txt();
 ok(t.toLowerCase().includes('вызовы между учениками')&&t.includes('Али Алиев вызвал Бек Беков')&&t.includes('ждёт ответа: Бек Беков'),'coach sees pending challenge');
 await pg.screenshot({path:'test/w_inbox.png',fullPage:true});
-await W(2000);t=await txt();ok(!/Входящие\s*\d/.test(t)&&t.includes('Али Алиев вызвал Бек Беков'),'badge cleared after viewing, item stays');
+await W(2000);t=await txt();ok(!/\d\s*Входящие/.test(t)&&t.includes('Али Алиев вызвал Бек Беков'),'badge cleared after viewing, item stays');
 await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(t.includes('Али Алиев вызвал Бек Беков'),'fights page shows pending');
 await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]');await W(500);
 // Бек принимает — вызов уходит тренеру на подтверждение

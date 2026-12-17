@@ -9,7 +9,7 @@ let BK=null,ME=null,ROLE='',AUTHV='loading',UDOC=null,MYPID='',READY=false,UNS=[
 const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,kk)=>(o[kk]=v[kk],o),{}):v);
 const clean=x=>x===undefined?null:JSON.parse(JSON.stringify(x,(k,v)=>k.charAt(0)==='_'?undefined:v));
 const pj=(s,d)=>{try{return s?JSON.parse(s):d}catch(e){return d}};
-const TABS_C=['st','fight','coach','inbox'];
+const TABS_C=['st','fight','inbox','coach'];
 const TABS_I=['inbox','chat','me'];
 const curTabs=()=>ROLE==='coach'?TABS_C:(isInd(meS())?TABS_I:TABS_S);
 let IAU={},indOpen=false,pickProg='',regProg='grp',joinProg='',JF={},duelQ=false,wdOpen='';
@@ -36,14 +36,14 @@ function startCoach(){
   ['people','private','photos','results','stats','users','challenges'].forEach(c=>subC(c==='challenges'?'chal':c,c));
   subC('pend','att',[['st','==','pending']]);subC('reqs','reqs');subC('payreq','payreq');subC('gone','gone');
   subD('fights','fights/state');subD('gym','coach/gym');subD('roster','roster/main');
-  subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);subC('chat','chat');subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);
+  subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);subC('gmsg','gmsg',[['at','>=',Date.now()-180*864e5]]);subC('chat','chat');subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);
   ensureAtt();
 }
 function startStudentData(){
   ['people','photos','results','stats'].forEach(c=>subC(c,c));subC('chal','challenges');
   subD('fights','fights/state');subD('priv','private/'+MYPID);subD('req','reqs/'+MYPID);
   subC('myatt','att',[['pid','==',MYPID]]);subC('mynote','attNote',[['pid','==',MYPID]]);
-  subC('msgs','msgs',[['pid','==',MYPID]]);subD('chatme','chat/'+MYPID);subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);subC('myplan','plan',[['pid','==',MYPID]]);subD('payreq','payreq/'+MYPID);
+  subC('msgs','msgs',[['pid','==',MYPID]]);subC('gmsg','gmsg',[['at','>=',Date.now()-180*864e5]]);subD('chatme','chat/'+MYPID);subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);subC('myplan','plan',[['pid','==',MYPID]]);subD('payreq','payreq/'+MYPID);
 }
 const COACH_NEED=['people','private','photos','results','stats','users','chal','pend','fights','gym','roster','att','attNote','msgs','reqs','chat','payreq','bcast'];
 const STU_NEED=['people','photos','results','stats','chal','fights','priv','myatt','mynote','msgs','req','chatme','myplan','payreq','bcast'];
@@ -52,7 +52,7 @@ function ensureInd(){if(ROLE!=='coach')return;const P=DOCS.people||{},want=Objec
   want.forEach(id=>{if(IAU[id])return;IAU[id]=BK.subCol('att',[['pid','==',id]],o=>{DOCS['ia_'+id]=o;soon()},e=>console.error(e))});
   Object.keys(IAU).forEach(id=>{if(want.includes(id))return;try{IAU[id]()}catch(e){}delete IAU[id];delete DOCS['ia_'+id]})}
 function onData(){
-  if(ROLE==='coach'){ensureInd();if(!READY&&allReady(COACH_NEED))READY=true;if(READY){buildCoach();if(!buildCoach.fixed){buildCoach.fixed=1;fixUsernames()}}}
+  if(ROLE==='coach'){ensureInd();if(!READY&&allReady(COACH_NEED))READY=true;if(READY){buildCoach();if(!buildCoach.fixed){buildCoach.fixed=1;fixUsernames()}updRec()}}
   else if(ROLE==='student'&&MYPID){if(!READY&&allReady(STU_NEED))READY=true;if(READY)buildStudent()}
   chatMarks();render();checkNotify();
 }
@@ -216,7 +216,7 @@ const AX={
 };
 let PENDING_PROFILE=null;
 function enterAs(u){
-  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';pushTried=false;SETS=false;SSEC='';DELOPEN=false;DELB=false;CALL={id:'',f:'',rm:false};PEER='';PSTK=[];CSTK=[];BSTK=[];{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
+  unsubAll();UDOC=null;MYPID='';ROLE='';authMsg='';SETV=false;pickProg='';regProg='grp';joinProg='';JF={};duelQ=false;wdOpen='';pushTried=false;SCHAT='';gDelAsk='';SETS=false;SSEC='';DELOPEN=false;DELB=false;CALL={id:'',f:'',rm:false};PEER='';PSTK=[];CSTK=[];BSTK=[];{const q=$('#toast');if(q){clearTimeout(q._h);q.className='';q.textContent=''}}chatPid='';cur=null;bout='';cv='main';shr=null;
   if(!u){AUTHV='login';render();return}
   if(COACH_EMAIL&&u.email===COACH_EMAIL){if(!u.verified){AUTHV='verify';render();return}ROLE='coach';AUTHV='';page='st';startCoach();render();return}
   ROLE='student';AUTHV='loading';page='rank';render();
@@ -278,6 +278,12 @@ function accDelCard(){return `<div class="card"><h2>${t('accs_t')}</h2><div clas
 <div class="f"><button class="g" data-act="a_out">${t('logout')}</button></div>
 ${DELOPEN?`<div class="wdf"><p class="pill r" style="white-space:normal;display:block;margin:12px 0 8px">${t('del_warn')}</p><label class="lb">${t('del_pw')}<input type="password" id="del_p" autocomplete="current-password"></label>
 <div class="f"><button class="bad" data-act="del_go" ${DELB?'disabled':''}>${t(DELB?'del_busy':'del_go')}</button><button class="g" data-act="del_close">${t('cs_cancel')}</button></div></div>`:`<button class="delacc" data-act="del_open">${t('del_b')}</button>`}</div>`}
+/* нижнее меню тренера: Ученики, Схватки, Входящие, Тренер */
+const TAB_IC_C={
+ st:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.6 3.6 0 0 1 0 6.8"/><path d="M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></svg>',
+ inbox:'<svg viewBox="0 0 24 24"><path d="M3 13.5L5.6 6a2 2 0 0 1 1.9-1.4h9a2 2 0 0 1 1.9 1.4l2.6 7.5V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13.5h5l1.6 2.5h4.8l1.6-2.5h5"/></svg>',
+ fight:'<svg viewBox="0 0 24 24"><path d="M14.5 17.5L3.5 6.5v-3h3l11 11"/><path d="M13 19l6-6M16 16l3.5 3.5M18.5 20.5l2-2"/><path d="M9.5 17.5l11-11v-3h-3l-11 11"/><path d="M11 19l-6-6M8 16l-3.5 3.5M5.5 20.5l-2-2"/></svg>',
+ coach:'<svg viewBox="0 0 24 24"><path d="M12 2.8l7.5 2.8v5.6c0 4.9-3.2 9-7.5 10.3-4.3-1.3-7.5-5.4-7.5-10.3V5.6z"/><path d="M8.8 12l2.2 2.2 4.4-4.4"/></svg>'};
 /* нижнее меню ученика, как в WhatsApp: значок и подпись */
 const TAB_IC={
  inbox:'<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>',
@@ -286,10 +292,10 @@ const TAB_IC={
  chat:'<svg viewBox="0 0 24 24"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20.5l1.6-4.4A7.5 7.5 0 1 1 20 12.5z"/></svg>',
  me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>'};
 function renderBnav(tabs,ic,cc){let el=$('#bnav');if(!el){el=document.createElement('nav');el.id='bnav';el.className='bnav';document.body.appendChild(el)}
-  const on=ROLE==='student'&&READY&&!AUTHV&&!FIRSTLANG&&tabs.length>0;document.body.classList.toggle('hasbn',on);
-  if(!on){if(el.innerHTML)el.innerHTML='';return}
-  el.innerHTML=`<div class="bin">${tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0,l=t(k==='inbox'?'tab_ev':'tab_'+k);
-    return `<button class="bt ${k===page?'on':''}" data-act="pg" data-v="${k}" aria-label="${esc(l)}"${k===page?' aria-current="page"':''}><span class="bi">${TAB_IC[k]||''}${n?`<span class="cnt">${n>99?'99+':n}</span>`:''}</span><span class="bl">${esc(l)}</span></button>`}).join('')}</div>`}
+  const co=ROLE==='coach',on=(ROLE==='student'||co)&&READY&&!AUTHV&&!FIRSTLANG&&tabs.length>0;document.body.classList.toggle('hasbn',on);
+  if(!on){if(el.innerHTML)el.innerHTML='';return}el.dataset.role=co?'c':'s';
+  el.innerHTML=`<div class="bin">${tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0,l=t(!co&&k==='inbox'?'tab_ev':'tab_'+k),ico=co?(TAB_IC_C[k]||TAB_IC[k]):TAB_IC[k];
+    return `<button class="bt ${k===page?'on':''}" data-act="pg" data-v="${k}" aria-label="${esc(l)}"${k===page?' aria-current="page"':''}><span class="bi">${ico||''}${n?`<span class="cnt">${n>99?'99+':n}</span>`:''}</span><span class="bl">${esc(l)}</span></button>`}).join('')}</div>`}
 /* настройки ученика: окно на полстраницы по шестерёнке */
 let SETS=false,SSEC='',SETFRESH=0;
 const S_IC={lang:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>',
@@ -428,6 +434,38 @@ ${mine.length?sub(t('my_calls'))+mine.map(c=>`<div class="li"><div class="sp" ${
 ${agr.length?sub(t('ag_t'))+agr.map(c=>{const op=c.from===me?c.to:c.from;return `<div class="li"><div class="sp" ${pAct(op)}><b>${esc(pname(op))}</b>${chTag(c)}${c.fd===today()?` <span class="pill g">${t('today_l')}</span>`:''}<div class="mu">${t(c.st==='approved'?'ag_ok':'ag_acc')}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div><button class="g" data-act="ch_set" data-id="${c.id}" data-v="rejected">${t('ch_cancel')}</button></div>`}).join(''):''}
 ${sub(t('call_t'))}${shown.map(f=>`<div class="li"><div class="row sp" style="gap:10px" ${pAct(f.id)}>${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div>${sfResting(f.id)?`<div class="mu">${esc(t('rest_op',fmt(sfLast(f.id)),fdTxt(sfFree(f.id))))}</div>`:''}</div></div>${btn(f)}</div>`).join('')}
 ${others.length>5?`<button class="lnk" data-act="cd_all">${cdAll?t('collapse'):t('show_all',others.length)}</button>`:''}</div>`}
+/* ---------- общий чат «FIRTINA GYM BJJ»: все участники переписываются между собой; лично — только с тренером ---------- */
+const G_ID='__grp',G_NAME='FIRTINA GYM BJJ';let SCHAT='',gDelAsk='';
+const gList=()=>Object.entries(DOCS.gmsg||{}).map(([id,m])=>Object.assign({id},m)).filter(m=>m&&m.tx).sort((a,b)=>a.at-b.at).slice(-300);
+const gReadKey=()=>'eskgr_'+(ME?ME.uid:'');
+const gUnread=()=>{if(!READY||!ME)return 0;const r=+lsGet(gReadKey())||0,me=MEF();return gList().filter(m=>m.at>r&&m.pid!==me).length};
+function markGRead(){if(document.hidden)return;const L=gList();if(!L.length)return;const mx=L[L.length-1].at||0;if(mx>(+lsGet(gReadKey())||0))lsSet(gReadKey(),String(mx))}
+const gMembers=()=>S.st.filter(s=>s.uid).length+1;
+const gAv=n=>`<img class="gav" src="icon.png" alt="" width="${n}" height="${n}" style="width:${n}px;height:${n}px">`;
+const shortTm=at=>{if(!at)return '';const d=new Date(at),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(loc(),{day:'numeric',month:'short'})};
+const gLast=()=>{const L=gList(),m=L[L.length-1];if(!m)return '';return (m.pid===MEF()?t('you'):pname(m.pid))+': '+String(m.tx).slice(0,60)};
+const gRow=()=>{const L=gList(),m=L[L.length-1],u=gUnread();return `<div class="si" data-act="chat_open" data-id="${G_ID}">${gAv(36)}<div class="sp"><b>${G_NAME}</b><div class="mu">${esc(gLast()||t('g_empty_s'))}</div></div>${u?`<span class="pill r">${t('new_msgs',u)}</span>`:''}</div>`};
+function vGChat(){const L=gList(),me=MEF(),coach=ROLE==='coach';
+  return `<div class="row"><button class="g" data-act="chat_back">${t('back')}</button><div class="row sp" style="gap:10px;margin-left:8px">${gAv(36)}<div class="sp"><b>${G_NAME}</b><div class="mu">${t('g_members',gMembers())}</div></div></div></div>
+<p class="mu" style="margin:8px 0 6px">${t('g_note')}</p>
+<div class="card chat" id="chatbox" data-n="${L.length}">${L.length?L.map(m=>{const mine=m.pid===me;return `<div class="msg ${mine?'me':''}"><div class="bb">${mine?'':`<div class="gn" ${pAct(m.pid)}>${esc(pname(m.pid))}${ctagH(m.pid)}</div>`}${esc(m.tx)}</div><div class="tm">${bcTime(m.at)}${coach?` <button class="gdel" data-act="gdel" data-id="${m.id}">${gDelAsk===m.id?t('g_del2'):t('g_del')}</button>`:''}</div></div>`}).join(''):`<p class="mu" style="margin:0">${t('g_empty')}</p>`}</div>
+<div class="chatin"><textarea id="gmsg" rows="2" maxlength="2000" placeholder="${esc(t('msg_ph'))}"></textarea><button class="p" data-act="gsend">${t('send')}</button></div>`}
+/* список чатов ученика: общий чат клуба и личный чат с тренером */
+function vChats(){const gu=gUnread(),cu=chatCountS();
+  const cm=Object.values(DOCS.msgs||{}).filter(m=>m.pid===MYPID).concat(bcList()).sort((a,b)=>a.at-b.at),cl=cm[cm.length-1],L=gList(),gl=L[L.length-1];
+  const cLast=cl?String(cl.tx&&typeof cl.tx==='object'?bcText(cl):cl.tx).slice(0,60):t('chat_note');
+  const row=(act,avh,name,tag,last,at,n)=>`<div class="si chr" data-act="${act}">${avh}<div class="sp"><div class="row"><b class="sp">${name}${tag}</b><span class="mu" style="font-size:12px">${shortTm(at)}</span></div><div class="row"><div class="mu sp">${last}</div>${n?`<span class="ucnt">${n>99?'99+':n}</span>`:''}</div></div></div>`;
+  return `<h1>${t('tab_chat')}</h1><div class="card">${row('schat_g',gAv(48),G_NAME,'',esc(gLast()||t('g_empty_s')),gl&&gl.at,gu)}${row('schat_c',av(coachF(),48),esc(coachF().name||''),ctagH(COACH),esc(cLast),cl&&cl.at,cu)}</div>
+<p class="mu" style="margin:6px 2px 0">${t('g_rule')}</p>`}
+/* ---------- рекомендации для вызова: 5 самых близких по весу, возрасту и поясу ----------
+   Считает приложение тренера (возраст учеников видит только тренер), ученики получают только готовый список. */
+const recDist=(a,o)=>{const bi=b=>{const i=BELTS.indexOf(b);return i<0?null:i};let s=0;
+  const wa=+a.w,wo=+o.w;s+=(wa>0&&wo>0)?Math.abs(wa-wo)/5:1.5;const aa=+a.age,ao=+o.age;s+=(aa>0&&ao>0)?Math.abs(aa-ao)/5:1.5;
+  const ba=bi(a.belt),bo=bi(o.belt);s+=(ba!==null&&bo!==null)?Math.abs(ba-bo):1;return s};
+function recCalc(){const L=fighters(),out={};L.forEach(a=>{if(a.coach)return;out[a.id]=L.filter(o=>o.id!==a.id).map(o=>[o.id,recDist(a,o)]).sort((x,y)=>x[1]-y[1]||String(x[0]).localeCompare(String(y[0]))).slice(0,5).map(x=>x[0])});return out}
+let recT=0;function updRec(){if(ROLE!=='coach'||!READY)return;clearTimeout(recT);recT=setTimeout(()=>{if(ROLE!=='coach'||!READY)return;const r=recCalc(),F=FG();if(JSON.stringify(r)!==JSON.stringify(F.rec||{})){F.rec=r;sync()}},800)}
+const recFor=me=>{const r=(FG().rec||{})[me];const ok=id=>id!==me&&fgt(id)&&!isInd(fgt(id));if(r&&r.length)return r.filter(ok).slice(0,5);
+  const m=fgt(me);if(!m)return [];return fighters().filter(o=>ok(o.id)).map(o=>[o.id,recDist({w:m.w,belt:m.belt},{w:o.w,belt:o.belt})]).sort((x,y)=>x[1]-y[1]).slice(0,5).map(x=>x[0])};
 function vPeer(){const s=fgt(PEER);if(!s){PEER='';return vRank()}const pub=s.id===MYPID||hpOf(s.id);
   return `<div class="row" style="margin-bottom:10px"><button class="g" data-act="peer_back">${t('pv_back')}</button></div>
 <div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}${ctagH(s.id)}</div><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${recBig(s)}</div></div></div>
@@ -445,7 +483,8 @@ ${qCard(duelQ,'duelq',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<l
 ${agr.length?`<div class="card"><h2>${t('ag_t')}</h2>${agr.map(c=>`<div class="li itm"><div class="row"><div class="sp"><b><span ${pAct(c.from)}>${who(c.from)}${ctagH(c.from)}</span> — <span ${pAct(c.to)}>${who(c.to)}${ctagH(c.to)}</span></b>${chTag(c)}<div class="mu">${t(c.st==='approved'?'ag_ok':'ag_acc')}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div>${wdOpen===c.id?'':`<button class="g" data-act="wd_open" data-id="${c.id}">${t('wd_b')}</button>`}</div>
 ${wdOpen===c.id?`<div class="wdf"><p class="pill r" style="white-space:normal;display:block;margin:8px 0">${t('wd_warn',c.st==='accepted'?WD_PEN_ACC:WD_PEN,WD_BON)}</p><textarea id="wd_r" rows="2" maxlength="300" placeholder="${esc(t('wd_ph'))}"></textarea><div class="f"><button class="bad" data-act="c_wd" data-id="${c.id}">${t('wd_go')}</button><button class="g" data-act="wd_open" data-id="">${t('wd_back')}</button></div></div>`:''}</div>`).join('')}</div>`:''}
 <div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div><div class="mu vtl" style="margin-top:6px">${vt({coach:1})} ${t('vt_note')}</div>
-${others.map(f=>`<div class="li itm"><div class="row"><div class="row sp" style="gap:10px" ${pAct(f.id)}>${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${ctagH(f.id)}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div>${sfResting(f.id)?`<div class="mu rst">${esc(t('rest_op',fmt(sfLast(f.id)),fdTxt(sfFree(f.id))))}</div>`:''}</div></div>${btn(f)}</div></div>`).join('')}</div>`}
+${(()=>{const R=recFor(MYPID),rowF=f=>`<div class="li itm"><div class="row"><div class="row sp" style="gap:10px" ${pAct(f.id)}>${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${ctagH(f.id)}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div>${sfResting(f.id)?`<div class="mu rst">${esc(t('rest_op',fmt(sfLast(f.id)),fdTxt(sfFree(f.id))))}</div>`:''}</div></div>${btn(f)}</div></div>`,rec=R.map(id=>others.find(o=>o.id===id)).filter(Boolean),rest=others.filter(o=>!R.includes(o.id));
+  return (rec.length?`<div class="mu sub2"><b>${t('rec_t')}</b> · ${t('rec_note')}</div>${rec.map(rowF).join('')}${rest.length?`<div class="mu sub2"><b>${t('all_t')}</b></div>`:''}`:'')+rest.map(rowF).join('')})()}</div>`}
 function sEvents(){
   const ev=[],s=meS();
   chList().forEach(c=>{const at=c.at||0;
@@ -473,7 +512,7 @@ function coachInbox(){
   const marks=Object.entries(DOCS.pend||{}).map(([id,a])=>Object.assign({id},a)).sort((a,b)=>(a.at||0)-(b.at||0));
   const links=Object.entries(DOCS.users||{}).filter(([,u])=>u.st==='pending').map(([uid,u])=>Object.assign({uid},u));
   const ch=chList().filter(c=>c.st==='accepted'||(c.to===COACH&&c.st==='sent'));
-  const un=chatThreads().filter(x=>x.unread).length;
+  const un=chatThreads().filter(x=>x.unread).length+(gUnread()>0?1:0);
   const reqs=Object.entries(DOCS.reqs||{}).filter(([,r])=>r&&r.st==='sent').map(([pid,r])=>Object.assign({},r,{pid}));
   const joins=Object.entries(DOCS.users||{}).filter(([,u])=>u&&u.st==='join').map(([id,u])=>Object.assign({},u,{uid:id})).sort((a,b)=>(a.at||0)-(b.at||0));
   /* вызовы между учениками, которые ещё ждут ответа соперника: тренер видит их сразу */
@@ -488,7 +527,7 @@ const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.fro
 function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.poll||e.due||e.at>seen).length}return 0}
 function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=readAt(MYPID);return Object.values(DOCS.msgs||{}).filter(m=>m.from==='c'&&m.at>r).length+bcList().filter(b=>b.at>r).length}
 function vInbox(){
-  if(chatPid)return chatPid===BC_ID?vBcast():vChat(chatPid);
+  if(chatPid)return chatPid===BC_ID?vBcast():chatPid===G_ID?vGChat():vChat(chatPid);
   const I=coachInbox(),nm=id=>esc(pname(id)),notes=DOCS.attNote||{},TH=chatThreads();
   if(I.newW||I.newD)setTimeout(()=>{if(page==='inbox'&&!chatPid&&!document.hidden){lsSet(seenWKey(),String(Date.now()));lsSet(seenDKey(),String(Date.now()));render()}},1500);
   const PS=pollSummary();
@@ -496,7 +535,7 @@ function vInbox(){
 ${PS}
 ${I.gone.length?`<div class="card"><h2>${t('gone_t')}</h2>${I.gone.map(g=>`<div class="li"><div class="sp">${esc(t('gone_line',g.name||'—'))}<div class="mu">${g.at?new Date(g.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div><button class="g" data-act="gone_ok" data-id="${esc(g.uid)}">${t('gone_ok')}</button></div>`).join('')}</div>`:''}
 ${I.n||I.waitc.length||I.wds.length||PS?'':`<div class="card"><p class="mu" style="margin:0">${t('inbox_empty')}</p></div>`}
-${`<div class="card"><h2>${t('in_chats')}</h2>${bcRow()}${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${isTyping(x.pid)?`<span class="typl">${t('typing')}</span>`:esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`}
+${`<div class="card"><h2>${t('in_chats')}</h2>${gRow()}${bcRow()}${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${isTyping(x.pid)?`<span class="typl">${t('typing')}</span>`:esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`}
 ${I.marks.length?`<div class="card"><h2>${t('in_marks')}</h2>${I.marks.map(a=>{const n=notes[a.id];return `<div class="li itm"><div><b>${nm(a.pid)}</b> · ${fmt(a.d)}<div class="mu">${t(a.s?'mark_was':'mark_wasnt')}${a.t?' · '+(a.t==='gi'?'Gi':'No-Gi'):''}${n&&n.r?' · '+esc(n.r):''}</div></div><div class="f"><button class="p" data-act="apr" data-id="${a.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${a.id}" data-v="rejected">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
 ${I.joins.length?`<div class="card"><h2>${t('in_joins')}</h2>${I.joins.map(u=>`<div class="li itm"><div><b>${esc(((u.first||'')+' '+(u.last||'')).trim())}</b><div class="mu">${esc(t('join_line',u.w,u.age,beltN(u.belt),t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc((u.un?'@'+u.un+' · ':'')+(u.email||''))}</div></div>
 <div class="f">${u.prog==='ind'?'':`<select id="jg_${esc(u.uid)}" style="flex:1 1 100%"><option value="">${t('join_g')}</option>${gOpts('')}</select>`}<button class="p" data-act="join_ok" data-id="${esc(u.uid)}">${t('join_add')}</button><button class="g" data-act="join_no" data-id="${esc(u.uid)}">${t('reject')}</button></div></div>`).join('')}</div>`:''}
@@ -605,11 +644,12 @@ function render(){
   if(AUTHV||!READY){$('#tabs').innerHTML='';renderBnav([],0,0);renderSetSheet();v.className='';v.innerHTML=AUTHV?vAuth():`<p class="mu" style="text-align:center;margin-top:40px">${t('loading')}</p>`;$('#st').textContent=ME?t('signed_as',ME.email):'';renderSheet();drawInst();return}
   if(ROLE==='coach'){ensureAtt();ensurePlan()}
   const tabs=curTabs();if(!tabs.includes(page))page=ROLE==='student'?(tabs.includes('rank')?'rank':'me'):tabs[0];
-  if((ROLE==='student'&&page==='chat'&&!SETV&&guideSeen())||(ROLE==='coach'&&page==='inbox'&&chatPid))markChatRead();
-  const ic=inboxCount(),cc=chatCountS(),st=ROLE==='student';
+  if((ROLE==='student'&&page==='chat'&&SCHAT==='c'&&!SETV&&!PEER&&guideSeen())||(ROLE==='coach'&&page==='inbox'&&chatPid&&chatPid!==G_ID))markChatRead();
+  if((ROLE==='student'&&page==='chat'&&SCHAT==='g'&&!SETV&&!PEER)||(ROLE==='coach'&&page==='inbox'&&chatPid===G_ID))markGRead();
+  const ic=inboxCount(),cc=chatCountS()+(ROLE==='student'?gUnread():0),st=ROLE==='student';
   $('#tabs').className='tabs'+(tabs.length>4?' t5':'');renderBnav(tabs,ic,cc);
-  $('#tabs').innerHTML=st?'':tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0;return `<button class="tab ${k===page&&!SETV?'on':''}" data-act="pg" data-v="${k}">${t(st&&k==='inbox'?'tab_ev':'tab_'+k)}${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('');
-  const html=ROLE==='coach'?(page==='fight'?(bout?vBout():vFight()):page==='coach'?vCoach():page==='inbox'?vInbox():cur?vProf():vList()):(SETV?vSettings():!guideSeen()?vGuide():PEER?vPeer():page==='rank'?vRank():page==='me'?vMe():page==='duel'?vDuel():page==='chat'?vChat(MYPID):vInboxS());
+  $('#tabs').innerHTML=(st||ROLE==='coach')?'':tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0;return `<button class="tab ${k===page&&!SETV?'on':''}" data-act="pg" data-v="${k}">${t(st&&k==='inbox'?'tab_ev':'tab_'+k)}${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('');
+  const html=ROLE==='coach'?(page==='fight'?(bout?vBout():vFight()):page==='coach'?vCoach():page==='inbox'?vInbox():cur?vProf():vList()):(SETV?vSettings():!guideSeen()?vGuide():PEER?vPeer():page==='rank'?vRank():page==='me'?vMe():page==='duel'?vDuel():page==='chat'?(SCHAT==='g'?vGChat():SCHAT==='c'?vChat(MYPID):vChats()):vInboxS());
   const cb0=$('#chatbox'),cbs=cb0?{bottom:cb0.scrollHeight-cb0.scrollTop-cb0.clientHeight<60,top:cb0.scrollTop,n:+cb0.dataset.n||0}:null;
   const keep=(()=>{const a=document.activeElement,q=a&&fieldSel(a);if(!q||!v.contains(a)||!('value' in a))return null;let s0=null,e0=null;try{s0=a.selectionStart;e0=a.selectionEnd}catch(e){}return{q,v:a.value,s:s0,e:e0}})();
   const m=nav;nav='';
@@ -690,7 +730,7 @@ function markChatRead(){const pid=ROLE==='coach'?chatPid:MYPID;if(!pid||pid===BC
   const k='r'+pid;if(mx>(+chatDoc(pid)[me+'Read']||0)&&mx>(SENT_M[k]||0)){SENT_M[k]=mx;const o={[me+'Read']:mx};if(mx>(+chatDoc(pid)[me+'Del']||0))o[me+'Del']=mx;chatW(pid,o)}}
 function vChat(pid){
   const coach=ROLE==='coach',M=Object.entries(DOCS.msgs||{}).filter(([,m])=>m.pid===pid).concat(coach?[]:bcList().map(b=>[b.id,Object.assign({bc:1},b)])).sort((a,b)=>a[1].at-b[1].at),mine=m=>coach?m.from==='c':m.from==='s',ty=isTyping(pid);
-  return `${coach?`<div class="row"><button class="g" data-act="chat_back">${t('back')}</button><div class="sp" style="margin-left:6px"><b>${esc(t('chat_with',pname(pid)))}</b>${ty?`<div class="typl">${t('typing')}</div>`:''}</div></div>${M.length?`<p style="text-align:right;margin:6px 0 0"><button class="dl" data-act="chat_del">${chatDelAsk===pid?t('chat_del2'):t('chat_del')}</button></p>`:''}`:`<h1>${t('chat_coach_t')}</h1><div class="row" style="gap:10px;margin:0 0 6px" ${pAct(COACH)}>${av(coachF(),36)}<b>${esc(coachF().name)}</b>${ctagH(COACH)}</div><p class="mu" style="margin:0 0 6px">${ty?`<span class="typl">${t('coach_typing')}</span>`:t('chat_note')}</p>`}
+  return `${coach?`<div class="row"><button class="g" data-act="chat_back">${t('back')}</button><div class="sp" style="margin-left:6px"><b>${esc(t('chat_with',pname(pid)))}</b>${ty?`<div class="typl">${t('typing')}</div>`:''}</div></div>${M.length?`<p style="text-align:right;margin:6px 0 0"><button class="dl" data-act="chat_del">${chatDelAsk===pid?t('chat_del2'):t('chat_del')}</button></p>`:''}`:`<div class="row" style="margin-bottom:8px"><button class="g" data-act="chat_back">${t('back')}</button><h1 class="sp" style="margin:0 0 0 8px;font-size:20px">${t('chat_coach_t')}</h1></div><div class="row" style="gap:10px;margin:0 0 6px" ${pAct(COACH)}>${av(coachF(),36)}<b>${esc(coachF().name)}</b>${ctagH(COACH)}</div><p class="mu" style="margin:0 0 6px">${ty?`<span class="typl">${t('coach_typing')}</span>`:t('chat_note')}</p>`}
 <div class="card chat" id="chatbox" data-n="${M.length}">${M.length?M.map(([id,m])=>m.bc?bcBubble(m):`<div class="msg ${mine(m)?'me':''}"><div class="bb">${esc(m.tx)}</div><div class="tm">${m.at?new Date(m.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}${mine(m)?tickOf(id,m):''}</div></div>`).join(''):(ty?'':`<p class="mu" style="margin:0">${t(coach?'chat_empty_c':'chat_empty')}</p>`)}${ty?`<div class="msg typ" aria-label="${esc(t('typing'))}"><div class="bb"><span class="dots"><i></i><i></i><i></i></span></div></div>`:''}</div>
 <div class="chatin"><textarea id="msg" rows="2" maxlength="2000" placeholder="${esc(t('msg_ph'))}"></textarea><button class="p" data-act="send">${t('send')}</button></div>`}
 /* настройки ученика */
@@ -737,7 +777,7 @@ Object.assign(A,{
   sset:()=>{if(SETS){SETS=false;return}SETS=true;SSEC='';SETFRESH=1},
   sset_close:()=>{SETS=false},
   ssec:b=>{SSEC=SSEC===b.dataset.v?'':b.dataset.v},
-  sl_chat:()=>{SETS=false;SETV=false;PEER='';PSTK=[];CALL={id:'',f:'',rm:false};if(page!=='chat'){go('tr');page='chat'}},
+  sl_chat:()=>{SETS=false;SETV=false;PEER='';PSTK=[];CALL={id:'',f:'',rm:false};if(page!=='chat'){go('tr');page='chat';SCHAT='c'}else if(SCHAT!=='c'){mem.chat=scrollY;SCHAT='c';go('push')}},
   del_open:()=>{DELOPEN=true;DELB=false;setTimeout(()=>{const x=$('#del_p');if(x)x.focus()},50)},
   del_close:()=>{DELOPEN=false;DELB=false},
   del_go:()=>{if(DELB)return 0;const pw=val('del_p');if(!pw){toast(t('del_need'));return 0}const uid=ME&&ME.uid;if(!uid)return 0;DELB=true;render();
@@ -755,11 +795,18 @@ Object.assign(A,{
   hlp:b=>{const k='eskhlp_'+b.dataset.v;lsSet(k,lsGet(k)==='0'?'1':'0')},
   set_open:()=>{if(SETV)return 0;SETV=true;mem.set=scrollY;go('push')},
   set_back:()=>{SETV=false;go('pop')},
-  pg:b=>{chatDelAsk='';SETS=false;DELOPEN=false;CALL={id:'',f:'',rm:false};const hadPeer=!!PEER;PEER='';PSTK=[];CSTK=[];if(SETV||hadPeer){SETV=false;if(b.dataset.v===page){go('pop');return}}
+  pg:b=>{chatDelAsk='';gDelAsk='';SETS=false;DELOPEN=false;CALL={id:'',f:'',rm:false};const hadPeer=!!PEER,hadChat=ROLE==='student'&&!!SCHAT;PEER='';PSTK=[];CSTK=[];SCHAT='';if(SETV||hadPeer||hadChat){SETV=false;if(b.dataset.v===page){go('pop');return}}
     if(ROLE==='coach'&&b.dataset.v==='inbox'&&page==='inbox'&&chatPid){chatPid='';go('pop');return}
     if(b.dataset.v!=='inbox')chatPid='';return _pg(b)},
   chat_open:b=>{mem[page]=scrollY;chatPid=b.dataset.id;page='inbox';go('push')},
-  chat_back:()=>{chatPid='';chatDelAsk='';go('pop')},
+  chat_back:()=>{if(ROLE==='student')SCHAT='';else chatPid='';chatDelAsk='';gDelAsk='';go('pop')},
+  schat_g:()=>{mem[page]=scrollY;SCHAT='g';go('push')},
+  schat_c:()=>{mem[page]=scrollY;SCHAT='c';go('push')},
+  gsend:()=>{const el=$('#gmsg');if(!el||!ME)return 0;const tx=el.value.trim().slice(0,2000);if(!tx)return 0;const me=MEF();if(!me)return 0;
+    const id=Date.now().toString(36)+uid();el.value='';
+    BK.batch([['set','gmsg/'+id,{pid:me,uid:ME.uid,tx,at:Date.now()}]]).then(()=>render(),e=>{const c=$('#gmsg');if(c&&!c.value)c.value=tx;bad(e)});
+    try{el.focus({preventScroll:true})}catch(e){}return 0},
+  gdel:b=>{const id=b.dataset.id;if(ROLE!=='coach')return 0;if(gDelAsk!==id){gDelAsk=id;return}gDelAsk='';BK.batch([['del','gmsg/'+id]]).catch(bad);return 0},
   chat_del:()=>{if(ROLE!=='coach'||!chatPid)return 0;const pid=chatPid;if(chatDelAsk!==pid){chatDelAsk=pid;return}
     chatDelAsk='';(async()=>{try{const M=await BK.getCol('msgs',[['pid','==',pid]]);
       const ops=Object.keys(M).map(id=>['del','msgs/'+id]);ops.push(['del','chat/'+pid]);await BK.batch(ops);
@@ -823,6 +870,7 @@ document.addEventListener('focusout',e=>{if(!e.target||e.target.id!=='msg'||!las
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&READY)render()});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='bmsg'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();A.bsend()}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='msg'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();A.send()}});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='gmsg'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();A.gsend()}});
 /* ---------- рассылка: одно сообщение тренера всем, каждый видит на языке своего сайта ---------- */
 const BC_ID='__all';let BSENDING=false,bcDelAsk='';
 const MEGA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>';
@@ -881,7 +929,7 @@ Object.assign(A,{
 setInterval(()=>{if(READY&&!pushTried&&BK){pushTried=true;pushCheck();if(perm()==='granted')pushSave()}if(!READY)pushTried=false},1500);
 const _lang=A.lang;A.lang=b=>{const r=_lang(b);if(PUSHTOK&&READY)pushSave();return r};
 /* после записи в базу сообщаем отправщику уведомлений (Cloudflare), что произошло; он сам решает, кому и что отправить */
-const NK={msgs:'msg',bcast:'bcast',challenges:'chal',att:'att',users:'user',payreq:'pay',reqs:'req',gone:'gone'};
+const NK={msgs:'msg',bcast:'bcast',challenges:'chal',att:'att',users:'user',payreq:'pay',reqs:'req',gone:'gone',gmsg:'gmsg'};
 function autoNotify(path,data){const u=CFG.pushUrl;if(!u||!BK)return;const P=String(path).split('/'),kind=NK[P[0]],id=P[1];if(!kind||!id||P.length!==2)return;
   if(kind==='att'){const d=data||{},recent=d.ct&&Date.now()-d.ct<120000;if(!(d.st==='pending'||((d.st==='ok'||d.st==='rejected')&&recent)))return}
   BK.idToken().then(tok=>{if(!tok)return;return fetch(u.replace(/\/$/,'')+'/notify',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({kind,id}),keepalive:true})}).catch(()=>{})}
@@ -895,8 +943,8 @@ setInterval(()=>{const o=new Date().getHours()>=POLL_H;if(o!==pollWas){pollWas=o
 /* ===================== назад: стрелка, смахивание от левого края, кнопка «назад» телефона ===================== */
 let BSTK=[],HD=0,FROMPOP=false,SWP=null,SWU=null;
 const standalone=()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
-function canBack(){if(!READY)return false;if(ROLE==='student')return !!(PEER||SETV);if(ROLE==='coach')return !!((page==='fight'&&bout)||(page==='st'&&cur)||(page==='inbox'&&chatPid)||(page==='coach'&&cv==='hist'));return false}
-function doBack(){const a=ROLE==='student'?(PEER?'peer_back':SETV?'set_back':''):page==='fight'&&bout?'bback':page==='st'&&cur?'back':page==='inbox'&&chatPid?'chat_back':page==='coach'&&cv==='hist'?'chist':'';
+function canBack(){if(!READY)return false;if(ROLE==='student')return !!(PEER||SETV||SCHAT);if(ROLE==='coach')return !!((page==='fight'&&bout)||(page==='st'&&cur)||(page==='inbox'&&chatPid)||(page==='coach'&&cv==='hist'));return false}
+function doBack(){const a=ROLE==='student'?(PEER?'peer_back':SETV?'set_back':SCHAT?'chat_back':''):page==='fight'&&bout?'bback':page==='st'&&cur?'back':page==='inbox'&&chatPid?'chat_back':page==='coach'&&cv==='hist'?'chist':'';
   if(!a||!A[a])return false;A[a]({dataset:{}});return true}
 /* история браузера: каждый переход вглубь — запись, чтобы «назад» телефона и жест Safari возвращали внутри приложения */
 const hPush=()=>{try{history.pushState({esk:HD+1},'');HD++}catch(e){}};

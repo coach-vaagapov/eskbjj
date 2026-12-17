@@ -32,7 +32,7 @@ await pg.click('.tab:nth-child(5)');await W();await pg.click('.li.due [data-act=
 // Вахид (Элита) — без напоминания
 await login('vah@test.dev');await pg.click('[data-act=guide_ok]');await W();t=await txt();ok(!t.includes('Нужно оплатить'),'elite: no reminder');await sOut();
 // тренер
-await login('coach@test.dev');t=await txt();ok(/Входящие\s*2/.test(t),'coach badge for 2 payment notes');
+await login('coach@test.dev');t=await txt();ok(/2\s*Входящие/.test(t),'coach badge for 2 payment notes');
 await pg.click('.tab:nth-child(4)');await W();t=await txt();
 ok(t.toLowerCase().includes('оплаты на подтверждение')&&t.includes('Али Алиев отметил, что оплатил: абонемент Вайнахи, 2 000 ₺'),'coach sees payment note');
 await pg.screenshot({path:'test/pay_coach.png',fullPage:true});

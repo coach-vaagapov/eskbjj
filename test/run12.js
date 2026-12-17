@@ -41,7 +41,7 @@ await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Ты 
 await sOut();
 await login('ali@test.dev');await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Бек Беков отказался от схватки с тобой. Причина: травма колена. Тебе +1'),'Ali event');await sOut();
 // 3) тренер видит отказ
-await login('coach@test.dev');t=await txt();ok(/Входящие\s*1/.test(t),'coach badge');
+await login('coach@test.dev');t=await txt();ok(/1\s*Входящие/.test(t),'coach badge');
 await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.toLowerCase().includes('отказы от схваток')&&t.includes('Бек Беков отказался от схватки с Али Алиев')&&t.includes('Причина: травма колена')&&t.includes('ему −2, сопернику +1'),'coach sees withdrawal −2');
 await pg.screenshot({path:'test/wd_coach.png',fullPage:true});
 // 4) отказ после подтверждения тренером — отказывается вызвавший

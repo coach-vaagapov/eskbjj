@@ -77,11 +77,12 @@ function fs(env) {
 /* устройства учеников: только тех, чья учётная запись жива и привязана к этой карточке.
    Если ученик удалил учётную запись, его старые устройства убираются и больше ничего не получают. */
 async function aliveToks(db, list) {
-  const ok = [], seen = {};
+  // все учётные записи одним запросом (у бесплатного Cloudflare ограничено число запросов за раз)
+  const uids = [...new Set(list.map(d => d.uid).filter(Boolean))], U = uids.length ? await db.getMany(uids.map(u => 'users/' + u)) : {};
+  const ok = [];
   for (const d of list) {
-    const k = (d.uid || '') + '|' + (d.pid || '');
-    if (!(k in seen)) { const u = d.uid ? await db.get('users/' + d.uid) : null; seen[k] = !!(u && u.pid === d.pid && u.st === 'ok'); }
-    if (seen[k]) ok.push(d); else { try { await db.del('ptok/' + d._id); } catch (e) {} }
+    const u = d.uid ? U['users/' + d.uid] : null;
+    if (u && u.pid === d.pid && u.st === 'ok') ok.push(d); else { try { await db.del('ptok/' + d._id); } catch (e) {} }
   }
   return ok;
 }
@@ -108,12 +109,21 @@ const toCoach = async (env, db, key, ...a) => send(env, db, await devices(db, 'c
 async function nameOf(db, pid, cache) { if (cache[pid]) return cache[pid]; if (pid === 'coach') { const c = await db.get('people/coach'); return (cache[pid] = (c && c.name) || 'Тренер'); } const p = await db.get('people/' + pid); return (cache[pid] = (p && p.name) || '—'); }
 
 /* что отправить по документу: kind — какой это документ, id — его номер */
-const KINDS = { msg: 'msgs', bcast: 'bcast', chal: 'challenges', att: 'att', user: 'users', pay: 'payreq', req: 'reqs', gone: 'gone' };
+const KINDS = { msg: 'msgs', bcast: 'bcast', chal: 'challenges', att: 'att', user: 'users', pay: 'payreq', req: 'reqs', gone: 'gone', gmsg: 'gmsg' };
 async function handle(env, kind, id) {
   const col = KINDS[kind]; if (!col || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return { err: 'bad request' };
   const db = fs(env), doc = await db.get(col + '/' + id); if (!doc) return { err: 'no doc' };
   const mk = 'ntf/' + kind + '_' + id, mark = (await db.get(mk)) || {}, cache = {};
   let n = 0;
+  if (kind === 'gmsg') {
+    if (mark.done) return { sent: 0, dup: true };
+    await db.set(mk, { done: 1, at: Date.now() });
+    const body = (await nameOf(db, doc.pid, cache)) + ': ' + String(doc.tx || '').slice(0, 300), msg = () => ['FIRTINA GYM BJJ', body, 'gchat'];
+    const list = (await aliveToks(db, await db.where('ptok', 'role', 's'))).filter(d => d.pid !== doc.pid).map(d => ({ token: d._id, lang: d.lang || 'ru' }));
+    let n = await send(env, db, list, msg);
+    if (doc.pid !== 'coach') n += await send(env, db, await devices(db, 'coach'), msg);
+    return { sent: n };
+  }
   if (kind === 'gone') {
     if (mark.done) return { sent: 0, dup: true };
     await db.set(mk, { done: 1, at: Date.now() });

@@ -54,13 +54,13 @@ await pg.screenshot({path:'test/u_settings.png',fullPage:true});
 await pg.click('[data-act=set_back]');await W();
 await sOut();
 // --- тренер
-await login('coach@test.dev','secret1');t=await txt();ok(/Входящие\s*1/.test(t),'coach badge for unread chat');
+await login('coach@test.dev','secret1');t=await txt();ok(/1\s*Входящие/.test(t),'coach badge for unread chat');
 await pg.click('.tab:nth-child(4)');await W();t=await txt();ok(t.toLowerCase().includes('сообщения')&&t.includes('новых: 1'),'chats list');
 await pg.click('[data-act=chat_open][data-id=a]');await W();
 t=await txt();ok(t.includes('Чат: Али Алиев')&&t.includes('Завтра не смогу'),'coach chat view');
 await pg.fill('#msg','Хорошо, выздоравливай.');await pg.click('[data-act=send]');await W(500);
 await pg.screenshot({path:'test/u_chat_coach.png',fullPage:true});
-await pg.click('[data-act=chat_back]');await W();t=await txt();ok(!/Входящие\s*\d/.test(t),'badge cleared after reading');
+await pg.click('[data-act=chat_back]');await W();t=await txt();ok(!/\d\s*Входящие/.test(t),'badge cleared after reading');
 await pg.click('.tab:nth-child(1)');await W();t=await txt();ok(t.includes('Синий')&&t.includes('71.5'),'coach sees new belt/weight');
 await pg.click('[data-act=open][data-id=a]');await W();await pg.click('.card:has-text("Аккаунт ученика") [data-act=chat_open]');await W();
 t=await txt();ok(t.includes('Чат: Али Алиев'),'write from profile');

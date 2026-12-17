@@ -22,6 +22,7 @@ const DB = {
   'ptok/T1': { uid: 'u1', role: 's', pid: 'a', lang: 'ru' }, 'ptok/T2': { uid: 'u2', role: 's', pid: 'b', lang: 'tr' }, 'ptok/T3': { uid: 'u3', role: 's', pid: 'i', lang: 'en' }, 'ptok/TC': { uid: 'c', role: 'c', pid: '', lang: 'ru' }, 'ptok/DEAD': { uid: 'u1', role: 's', pid: 'a', lang: 'ru' },
   'users/u1': { pid: 'a', st: 'ok' }, 'users/u2': { pid: 'b', st: 'ok' }, 'users/u3': { pid: 'i', st: 'ok' },
   'ptok/GONE': { uid: 'u9', role: 's', pid: 'a', lang: 'ru' }, 'gone/u9': { pid: 'a', name: 'Старый Али', at: 9 },
+  'gmsg/g1': { pid: 'a', uid: 'u1', tx: 'Всем привет', at: 10 }, 'gmsg/g2': { pid: 'coach', uid: 'c', tx: 'Завтра спарринги', at: 11 },
   'msgs/m1': { pid: 'a', from: 'c', tx: 'Привет, Али', at: 1 }, 'msgs/m2': { pid: 'b', from: 's', tx: 'Опоздаю', at: 2 },
   'bcast/b1': { tx: { ru: 'Завтра в 19', en: 'Tomorrow 7pm', tr: 'Yarın 19' }, src: 'ru', at: 3 },
   'challenges/c1': { from: 'a', to: 'b', st: 'sent', at: 4 },
@@ -48,6 +49,9 @@ r = await call('msg', 'm1', forged); ok(r.status === 401, 'forged token refused'
 r = await call('msg', 'm1'); let j = await r.json(); ok(r.status === 200 && j.sent === 1 && fcm.length === 2 && fcm[0].webpush.notification.title === 'Сообщение от тренера' && fcm[0].webpush.notification.body === 'Привет, Али' && fcm[0].webpush.fcm_options.link === env.APP_URL, 'coach → student message ' + JSON.stringify(j));
 ok(r.headers.get('Access-Control-Allow-Origin') === 'https://coach-vaagapov.github.io', 'CORS for the site');
 ok(!DB['ptok/DEAD'], 'dead device removed');
+fcm.length = 0; await call('gmsg', 'g1'); { const tk = fcm.map(m => m.token).sort().join(','); ok(tk === 'T2,T3,TC' && fcm.every(m => m.webpush.notification.title === 'FIRTINA GYM BJJ' && m.webpush.notification.body === 'Али: Всем привет'), 'group chat: everyone except the sender ' + tk); }
+fcm.length = 0; await call('gmsg', 'g2'); { const tk = fcm.map(m => m.token).sort().join(','); ok(tk === 'T1,T2,T3' && fcm[0].webpush.notification.body === 'Тренер: Завтра спарринги', 'group chat from coach: all students ' + tk); }
+fcm.length = 0; await call('gmsg', 'g1'); ok(fcm.length === 0, 'group chat: no repeat');
 ok(!DB['ptok/GONE'] && !fcm.some(m => m.token === 'GONE'), 'device of a deleted account skipped and removed');
 fcm.length = 0; await call('gone', 'u9'); ok(fcm.length === 1 && fcm[0].token === 'TC' && fcm[0].webpush.notification.body === 'Старый Али удалил свою учётную запись. Карточка и история остались в журнале', 'deleted account → coach');
 fcm.length = 0; await call('gone', 'u9'); ok(fcm.length === 0, 'deleted account: no repeat');

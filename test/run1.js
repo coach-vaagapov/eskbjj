@@ -51,7 +51,7 @@ await pg.click('[data-act=a_out]');await W(500);
 await signup('Бек','Беков','bek','bek@test.dev','secret1');await pg.click('[data-act=a_sel][data-id=b]');await pg.click('[data-act=a_pick]');await W(400);await pg.click('[data-act=a_out]');await W(500);
 // --- тренер подтверждает аккаунты
 await login('coach@test.dev','secret1');
-t=await txt();ok(/Входящие\s*2/.test(t),'coach inbox badge 2');
+t=await txt();ok(/2\s*Входящие/.test(t),'coach inbox badge 2');
 await pg.click('.tab:nth-child(4)');await W();
 t=await txt();ok(t.toLowerCase().includes('новые аккаунты')&&t.includes('@ali'),'link requests');
 await pg.screenshot({path:'test/s_inbox.png',fullPage:true});

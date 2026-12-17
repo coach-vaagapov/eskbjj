@@ -71,6 +71,17 @@ service cloud.firestore {
       // ученик может сам удалить свою учётную запись
       allow delete: if isCoach() || (signed() && request.auth.uid == uid);
     }
+    // общий чат клуба «FIRTINA GYM BJJ»: читают и пишут все подтверждённые участники, удаляет только тренер
+    match /gmsg/{id} {
+      allow read: if approved();
+      allow create: if approved()
+        && request.resource.data.keys().hasOnly(['pid', 'uid', 'tx', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && ((isCoach() && request.resource.data.pid == 'coach') || (!isCoach() && request.resource.data.pid == myPid()))
+        && request.resource.data.tx is string && request.resource.data.tx.size() > 0 && request.resource.data.tx.size() <= 2000
+        && request.resource.data.at is number;
+      allow delete: if isCoach();
+    }
     // отметка «ученик удалил учётную запись» для входящих тренера
     match /gone/{uid} {
       allow read, delete: if isCoach();
