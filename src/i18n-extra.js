@@ -483,3 +483,6 @@ tr:{edit_t:'Profili düzenle',lang_row:'Dil',accs_t:'Hesap',del_b:'Hesabı kalı
  del_pw:'Şifre',del_go:'Kalıcı olarak sil',del_busy:'Siliniyor…',del_need:'Onaylamak için şifreni gir.',del_badpw:'Şifre yanlış.',del_done:'Hesap silindi.',
  gone_t:'Silinen hesaplar',gone_line:n=>n+' hesabını sildi. Kart ve geçmiş dergide kaldı.',gone_ok:'Tamam'}};
 for(const l in DX22)Object.assign(D[l],DX22[l]);
+D.ru.nocard_t='Карточка не найдена';D.ru.nocard='Твоей карточки сейчас нет в журнале тренера. Напиши тренеру в чат, чтобы он добавил её снова.';
+D.en.nocard_t='Card not found';D.en.nocard='Your card is not in the coach’s journal right now. Write to the coach in the chat to add it again.';
+D.tr.nocard_t='Kart bulunamadı';D.tr.nocard='Kartın şu an antrenörün dergisinde yok. Tekrar eklemesi için antrenöre sohbetten yaz.';

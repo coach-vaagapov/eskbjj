@@ -67,4 +67,12 @@ ok(t.toLowerCase().includes('удалённые аккаунты')&&t.includes('
 await pg.click('[data-act=gone_ok]');await W(500);D=await dump();ok(!D.docs['gone/'+uid],'coach dismisses the note');
 await pg.click('.tab:nth-child(1)');await W();await pg.click('[data-act=open][data-id=a]');await W();t=await vtxt();
 ok(!(await pg.$('#view .vtl'))&&t.includes('12.12.26'),'card without tick, fight history kept');
+// 6) карточку убрали из журнала: профиль всё равно даёт выйти и удалить учётную запись
+await cOut();await signup('Бек','Беков','bek','bek@test.dev');await pg.click('[data-act=a_sel][data-id=b]');await pg.click('[data-act=a_pick]');await W(400);await pg.click('[data-act=a_out]');await W(500);
+await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();await pg.click('[data-act=lnk_ok]');await W(500);await cOut();
+await pg.evaluate(()=>{const d=__mock.dump().docs;__mock.setDoc('people/b',undefined)});await W(300);
+await login('bek@test.dev');await pg.click('[data-act=guide_ok]').catch(()=>{});await W();await pg.click('#bnav .bt[data-v=me]');await W();t=await vtxt();
+ok(t.toLowerCase().includes('карточка не найдена')&&!!(await pg.$('#view [data-act=a_out]'))&&!!(await pg.$('#view [data-act=del_open]')),'missing card: profile still offers logout and delete');
+await pg.click('[data-act=del_open]');await W();await pg.fill('#del_p','secret1');await pg.click('[data-act=del_go]');await W(1500);D=await dump();
+ok(!D.users['bek@test.dev']&&!!(await pg.$('#a_e')),'missing card: account deletion works');
 console.log('ERRORS',JSON.stringify(errs));await br.close()})();

@@ -262,7 +262,7 @@ function payCardS(s){
   const p=paidD(s),u=p?addMonth(p):'',n=left(s),b=badge(s);
   return `<div class="card"><h2>${t('pay_t')}</h2><div class="row"><div class="sp"><div class="big">${p?t('until',fmt(u)):t('no_pays_yet')}</div><div class="mu">${p?t('last_pay',fmt(p)):''}</div></div><span class="pill ${b[1]}">${n===null?b[0]:esc(t('days_left',n))}</span></div></div>`}
 function vMe(){
-  const s=meS();if(!s)return `<p class="mu">${t('loading')}</p>`;
+  const s=meS();if(!s)return READY?`<div class="card"><h2>${t('nocard_t')}</h2><p class="mu" style="margin:0">${t('nocard')}</p></div>${accDelCard()}`:`<p class="mu">${t('loading')}</p>`;
   if(!cm)cm=today().slice(0,7);
   return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${isInd(s)?'':recBig(s)}</div></div><div class="f"><button class="g" data-act="set_open">${t('edit_t')}</button></div></div>
 ${pushAsk()}${payDueCard(s)}${pollCard(s)}${todayCard(s)}
@@ -744,7 +744,7 @@ Object.assign(A,{
     (async()=>{try{await BK.reauth(pw)}catch(e){DELB=false;const c=String(e&&e.code||'');toast(t(/password|credential|invalid/.test(c)?'del_badpw':'sync_err'));render();return}
       try{const pid=MYPID,u=UDOC||{},nm=((u.first||'')+' '+(u.last||'')).trim()||(pid&&pname(pid))||(ME.email||'');
         const ops=[['set','gone/'+uid,{pid:pid||'',name:nm.slice(0,120),at:Date.now()}]];
-        if(pid&&u.st==='ok')ops.push(['upd','people/'+pid,{uid:null,un:'',hp:false}]);
+        if(pid&&u.st==='ok'&&meS())ops.push(['upd','people/'+pid,{uid:null,un:'',hp:false}]);
         const tk=PUSHTOK;PUSHTOK='';if(tk)ops.push(['del','ptok/'+tk]);ops.push(['del','users/'+uid]);
         await BK.batch(ops);try{await BK.push.drop()}catch(e){}
         await new Promise(r=>setTimeout(r,400));
