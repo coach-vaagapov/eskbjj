@@ -16,7 +16,7 @@ await signup('K','V','k','coach@test.dev');await pg.evaluate(()=>__mock.verify('
 // 1) нижнее меню тренера
 const nav=await pg.$$eval('#bnav .bt',L=>L.map(b=>b.dataset.v+':'+b.querySelector('.bl').innerText.trim()+':'+!!b.querySelector('.bi svg')));
 ok(JSON.stringify(nav)===JSON.stringify(['st:Ученики:true','fight:Схватки:true','inbox:Входящие:true','coach:Тренер:true']),'coach bottom menu '+JSON.stringify(nav));
-ok(!(await pg.$('#tabs .tab'))&&!!(await pg.$('#lang button')),'coach: no top tabs, language switch kept');
+ok(!(await pg.$('#tabs .tab'))&&!!(await pg.$('#gear [data-act=sset]')),'coach: no top tabs, gear for settings');
 await pg.click('#bnav .bt[data-v=coach]');await W();
 const [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('[data-act=imp]')]);await fc.setFiles('test/imp.json');await W(1000);
 // ещё ученики для проверки рекомендаций (возраст хранится только у тренера)

@@ -1,1 +1,1 @@
-window.ESK={splash:0,coachEmail:'coach@test.dev',firebase:{apiKey:'mock'}};
+window.ESK={splash:0,gate:false,coachEmail:'coach@test.dev',firebase:{apiKey:'mock'}};

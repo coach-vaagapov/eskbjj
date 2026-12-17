@@ -15,6 +15,9 @@ module.exports=pg=>{if(done)return pg;done=true;const P=Object.getPrototypeOf(pg
       // старый «Чат» ученика сразу был чатом с тренером; теперь сначала список чатов — открываем чат с тренером
       if(r==='s'&&v==='chat'){await how.call(page,'.bt[data-v=chat]');await page.waitForTimeout(350);return '[data-act=schat_c]'}
       return `.bt[data-v=${v}]`}
+    if(/^\[data-act=lang\]/.test(sel)&&!(await has(page,'#lang '+sel))&&!(await has(page,'.ssub '+sel))&&(await has(page,'[data-act=sset]'))){
+      await how.call(page,'[data-act=sset]');await page.waitForTimeout(250);await how.call(page,'[data-act=ssec][data-v=lang]');await page.waitForTimeout(250);
+      await how.call(page,'.ssub '+sel);await page.waitForTimeout(300);await how.call(page,'.sh button.x[data-act=sset_close]');return null}
     if(r!=='s')return sel;
     if(sel==='[data-act=set_open]'&&!(await has(page,sel))){await how.call(page,'.bt[data-v=me]');await page.waitForTimeout(300)}
     if(sel==='[data-act=a_out]'&&!(await has(page,sel))){if(await has(page,'[data-act=set_back]')){await how.call(page,'[data-act=set_back]');await page.waitForTimeout(300)}if(!(await has(page,sel))){await how.call(page,'.bt[data-v=me]');await page.waitForTimeout(300)}}

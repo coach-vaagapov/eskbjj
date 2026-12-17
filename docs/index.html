@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>try{var th=localStorage.getItem('esktheme');if(th&&th!=='classic')document.documentElement.dataset.theme=th}catch(e){}</script>
 <style>
 :root{--bg:#f2f2f2;--card:#fff;--tx:#111;--mu:#6b6b6b;--ac:#111;--onac:#fff;--ac2:#ececec;--bd:#dcdcdc;--gb:#e5f0e9;--gt:#23663f;--ob:#f6eed9;--ot:#7a5a10;--rb:#f7e4e2;--rt:#a3271f;--ra:#c62828;--rp:#1f5fd1;--sh:rgba(0,0,0,.14)}
 @media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--card:#161616;--tx:#ededed;--mu:#9a9a9a;--ac:#f2f2f2;--onac:#0b0b0b;--ac2:#232323;--bd:#2c2c2c;--gb:#14251b;--gt:#7cc597;--ob:#2a2310;--ot:#d9b35a;--rb:#2d1513;--rt:#ec8a83;--ra:#d64535;--rp:#4a86e8;--sh:rgba(0,0,0,.6)}}
@@ -21,6 +22,63 @@ body{-webkit-tap-highlight-color:transparent}
 button,a,.bt,.si,.li[data-act],[data-act],img,.tabs,.bnav,header.top{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .msg .bb,input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+/* темы оформления */
+html[data-theme=sport]{--bg:#0d0d10;--card:#17171c;--tx:#f5f5f6;--mu:#9b9ba4;--ac:#e10600;--onac:#fff;--ac2:rgba(225,6,0,.18);--bd:#2b2b33;--gb:#10261a;--gt:#6fd394;--ob:#2b230f;--ot:#f0c04a;--rb:#2e1210;--rt:#ff8a80;--ra:#ff3b30;--rp:#3d8bff;--sh:rgba(0,0,0,.6);color-scheme:dark}
+html[data-theme=sport] header.top{border-bottom:3px solid #e10600}
+html[data-theme=sport] h1{text-transform:uppercase;font-style:italic;font-weight:900;letter-spacing:.01em}
+html[data-theme=sport] .bt.on{color:#fff}
+html[data-theme=sport] .bt.on .bi{background:#e10600}
+html[data-theme=bw]{--gb:#ececec;--gt:#111;--ob:#ececec;--ot:#111;--rb:#ececec;--rt:#111;--ra:#111;--rp:#111}
+@media (prefers-color-scheme:dark){html[data-theme=bw]{--gb:#262626;--gt:#eee;--ob:#262626;--ot:#eee;--rb:#262626;--rt:#eee;--ra:#eee;--rp:#eee}}
+html[data-theme=bw] img,html[data-theme=bw] .av{filter:grayscale(1)}
+html[data-theme=bw] .sw input:checked+.sl{background:var(--ac)}
+html[data-theme=bw] .bt .cnt{color:var(--onac);background:var(--ac)}
+.bt .emo{font-size:22px;line-height:1;filter:saturate(1.1)}
+html[data-theme=emoji] body[data-pg=rank] #view>h1::before{content:'🏆 '}
+html[data-theme=emoji] body[data-pg=duel] #view>h1::before{content:'⚔️ '}
+html[data-theme=emoji] body[data-pg=chat] #view>h1::before{content:'💬 '}
+html[data-theme=emoji] body[data-pg=inbox] #view>h1::before{content:'🔔 '}
+html[data-theme=emoji] body[data-pg=st] #view>h1::before{content:'👥 '}
+html[data-theme=emoji] body[data-pg=fight] #view>h1::before{content:'🥋 '}
+html[data-theme=emoji] body[data-pg=coach] #view>h1::before{content:'🏅 '}
+html[data-theme=emoji] .card.live h2::before{content:'⏱️ '}
+html[data-theme=emoji] .tl:nth-child(1) b.sp::before{content:'✅ '}
+html[data-theme=emoji] .tl:nth-child(2) b.sp::before{content:'❌ '}
+html[data-theme=emoji] .tl:nth-child(3) b.sp::before{content:'🤷 '}
+.thsw{display:inline-flex;gap:2px;margin-right:10px;border:1px solid var(--bd);border-radius:6px;padding:3px}
+.thsw i{width:9px;height:14px;border-radius:2px;display:block}
+.th-classic i:nth-child(1){background:#fff}.th-classic i:nth-child(2){background:#111}.th-classic i:nth-child(3){background:#c62828}
+.th-sport i:nth-child(1){background:#0d0d10}.th-sport i:nth-child(2){background:#e10600}.th-sport i:nth-child(3){background:#f0c04a}
+.th-bw i:nth-child(1){background:#fff}.th-bw i:nth-child(2){background:#888}.th-bw i:nth-child(3){background:#000}
+.th-emoji i{display:none}.th-emoji::before{content:'😀🥋';font-size:12px;line-height:14px}
+/* живой опрос в «Событиях» */
+.card.live{border:2px solid var(--ac)}
+.cdw{text-align:center;margin:12px 0 6px}
+.cd{font-size:40px;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums;line-height:1.1}
+.tally{margin-top:8px}
+.tl{margin-top:10px}
+.tl .tn{font-variant-numeric:tabular-nums}
+.tb{height:8px;border-radius:4px;background:var(--ac2);overflow:hidden;margin-top:5px}
+.tb i{display:block;height:100%;border-radius:4px;transition:width .4s}
+.tb i.g{background:#2e9d5b}.tb i.r{background:var(--ra)}.tb i.n{background:var(--mu)}
+/* опрос поверх всего приложения */
+.pgate{position:fixed;inset:0;z-index:150;background:#ffd400;color:#111;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.pgate.in{animation:pgin .35s ease-out}
+@keyframes pgin{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.pgi{width:100%;max-width:420px;text-align:center}
+.pglogo{width:72px;height:72px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.pgk{margin-top:14px;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.pgt{font-size:15px;margin-top:4px;opacity:.75}
+.pgq{font-size:26px;line-height:1.2;font-weight:900;margin:16px 0 20px;color:#111;text-transform:none}
+.pgb{display:flex;flex-direction:column;gap:10px}
+.pgb button{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 14px;border:0;border-radius:14px;background:#111;color:#ffd400;font:inherit;cursor:pointer}
+.pgb button b{font-size:22px;font-weight:900}
+.pgb button span{font-size:14px;color:#fff;opacity:.75}
+.pgb button.no{background:transparent;color:#111;border:2px solid #111}
+.pgc{margin-top:18px;font-size:15px}
+.pgc b{font-variant-numeric:tabular-nums;font-size:18px}
+.pgn{margin:10px 0 0;font-size:13px;opacity:.7}
+body.gated{overflow:hidden}
 /* заставка при входе */
 #splash{position:fixed;inset:0;z-index:200;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease,visibility .4s;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 #splash.out{opacity:0;visibility:hidden}

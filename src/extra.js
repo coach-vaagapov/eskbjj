@@ -241,7 +241,10 @@ function enterAs(u){
 
 /* ---------- ученик: рейтинги, профиль, вызовы, события ---------- */
 const meS=()=>S.st.find(s=>s.id===MYPID);
-function vRank(){return `<h1>${t('tab_rank')}</h1>${pushAsk()}${payDueCard(meS())}${pollCard(meS())}${topCard(S.st.slice().sort(cmpN))}${hlpCard('att',t('hlp_att_t'),`<ol class="gd">${t('hlp_att').map(x=>`<li>${x}</li>`).join('')}</ol>`)}${rankCard()}`}
+function vRank(){return `<h1>${t('tab_rank')}</h1>${rankCard()}${topCard(S.st.slice().sort(cmpN))}${payDueCard(meS())}${pushAsk()}${rkHelp()}${hlpCard('att',t('hlp_att_t'),`<ol class="gd">${t('hlp_att').map(x=>`<li>${x}</li>`).join('')}</ol>`)}`}
+/* подсказка «как считаются очки» — всегда внизу страницы; «?» в рейтинге открывает её и прокручивает к ней */
+function rkHelp(){return `<div id="rkhelp">${qCard(rkQ,'rkq',t('how_pts'),`<ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:6px 0 0;font-size:13px">${t('hlp_ex')}</p>`)}</div>`}
+vFight=(f=>()=>f()+rkHelp())(vFight);
 function calRO(s){
   const p=cm.split('-').map(Number),y=p[0],mo=p[1],n=new Date(y,mo,0).getDate(),off=(new Date(y,mo-1,1).getDay()+6)%7,td=today(),rec={};
   s.att.forEach(x=>{rec[x.d]=x});
@@ -308,28 +311,37 @@ function renderBnav(tabs,ic,cc){let el=$('#bnav');if(!el){el=document.createElem
   const co=ROLE==='coach',on=(ROLE==='student'||co)&&READY&&!AUTHV&&!FIRSTLANG&&tabs.length>0;document.body.classList.toggle('hasbn',on);
   if(!on){if(el.innerHTML)el.innerHTML='';return}el.dataset.role=co?'c':'s';
   el.innerHTML=`<div class="bin">${tabs.map(k=>{const n=k==='inbox'?ic:k==='chat'?cc:0,l=t(!co&&k==='inbox'?'tab_ev':'tab_'+k),ico=co?(TAB_IC_C[k]||TAB_IC[k]):TAB_IC[k];
-    return `<button class="bt ${k===page?'on':''}" data-act="pg" data-v="${k}" aria-label="${esc(l)}"${k===page?' aria-current="page"':''}><span class="bi">${ico||''}${n?`<span class="cnt">${n>99?'99+':n}</span>`:''}</span><span class="bl">${esc(l)}</span></button>`}).join('')}</div>`}
+    const em=THEME()==='emoji'?(co?EMO_C:EMO_S)[k]:'';
+    return `<button class="bt ${k===page?'on':''}" data-act="pg" data-v="${k}" aria-label="${esc(l)}"${k===page?' aria-current="page"':''}><span class="bi">${em?`<span class="emo">${em}</span>`:ico||''}${n?`<span class="cnt">${n>99?'99+':n}</span>`:''}</span><span class="bl">${esc(l)}</span></button>`}).join('')}</div>`}
+/* темы оформления, как в Telegram: хранятся на этом устройстве */
+const THEMES=['classic','sport','bw','emoji'],THEME=()=>{let v='';try{v=localStorage.getItem('esktheme')}catch(e){}return THEMES.includes(v)?v:'classic'};
+const EMO_S={inbox:'🔔',duel:'⚔️',rank:'🏆',chat:'💬',me:'👤'},EMO_C={st:'👥',fight:'🥋',inbox:'📥',coach:'🏅'};
+function applyTheme(){const v=THEME();if(v==='classic')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=v==='sport'?'#e10600':'#000000'}
+applyTheme();
 /* настройки ученика: окно на полстраницы по шестерёнке */
 let SETS=false,SSEC='',SETFRESH=0;
-const S_IC={lang:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>',
+const S_IC={theme:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.6 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.3" r="1.2"/></svg>',lang:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>',
  push:'<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>',
  guide:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.7-.9 1.3v.6"/><path d="M12 16.8v.2"/></svg>',
  ct:'<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>'};
 const LNAME={ru:'Русский',en:'English',tr:'Türkçe'},CHK='<svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function renderSetSheet(){let el=$('#ssheet');if(!el){el=document.createElement('div');el.id='ssheet';document.body.appendChild(el)}
-  const on=SETS&&ROLE==='student'&&READY&&!AUTHV;
+  const co=ROLE==='coach',on=SETS&&(ROLE==='student'||co)&&READY&&!AUTHV;
   if(!on){SETS=false;if(el.innerHTML){el.innerHTML='';const cs=$('#csheet');if(!shr&&!(cs&&cs.innerHTML))document.body.classList.remove('lock')}return}
   const row=(k,lbl,val,act)=>`<button class="srow ${SSEC===k?'open':''}" data-act="${act||'ssec'}" data-v="${k}"><span class="sic">${S_IC[k]}</span><span class="sp">${lbl}</span>${val?`<span class="mu">${esc(val)}</span>`:''}<span class="chev">›</span></button>`;
   const ps=pushState();
   el.innerHTML=`<div class="ov" data-act="sset_close"></div><div class="sh half${SETFRESH?' up':''}" role="dialog" aria-label="${esc(t('set_t'))}">
 <div class="row"><b class="sp" style="font-size:18px">${t('set_t')}</b><button class="x" data-act="sset_close" aria-label="${esc(t('close'))}">×</button></div>
-<div class="sgrp">${row('lang',t('lang_row'),LNAME[LG])}
+<div class="sgrp">${row('theme',t('th_row'),t('th_'+THEME()))}
+${SSEC==='theme'?`<div class="ssub">${THEMES.map(k=>`<button class="sopt ${k===THEME()?'on':''}" data-act="theme" data-v="${k}"><span class="thsw th-${k}"><i></i><i></i><i></i></span><span class="sp">${t('th_'+k)}</span>${k===THEME()?CHK:''}</button>`).join('')}</div>`:''}
+${row('lang',t('lang_row'),LNAME[LG])}
 ${SSEC==='lang'?`<div class="ssub">${['ru','en','tr'].map(l=>`<button class="sopt ${l===LG?'on':''}" data-act="lang" data-v="${l}" lang="${l}"><span class="sp">${LNAME[l]}</span>${l===LG?CHK:''}</button>`).join('')}</div>`:''}
-${row('push',t('pu_t'),'')}
-${SSEC==='push'?`<div class="ssub"><p class="mu" style="margin:4px 0">${ps.st}</p>${ps.btn?`<div class="f" style="margin-top:6px">${ps.btn}</div>`:''}</div>`:''}
-${row('guide',t('guide_open'),'','guide_open')}</div>
-<div class="sgrp sct">${row('ct',t('ct_t'),'')}
-${SSEC==='ct'?`<div class="ssub"><button class="li ct" data-act="sl_chat"><div class="sp"><b>${t('chat_coach_t')}</b><div class="mu">${esc(coachF().name||'')}</div></div><span class="mu">›</span></button><a class="li ct" href="https://instagram.com/${CONTACTS.ig}" target="_blank" rel="noopener"><div class="sp"><b>Instagram</b><div class="mu">@${CONTACTS.ig}</div></div><span class="mu">›</span></a><a class="li ct" href="https://wa.me/${CONTACTS.wa.replace(/\D/g,'')}" target="_blank" rel="noopener"><div class="sp"><b>WhatsApp</b><div class="mu">${CONTACTS.wa}</div></div><span class="mu">›</span></a></div>`:''}</div>
+${co?'':row('push',t('pu_t'),'')}
+${!co&&SSEC==='push'?`<div class="ssub"><p class="mu" style="margin:4px 0">${ps.st}</p>${ps.btn?`<div class="f" style="margin-top:6px">${ps.btn}</div>`:''}</div>`:''}
+${co?'':row('guide',t('guide_open'),'','guide_open')}</div>
+${co?'':`<div class="sgrp sct">${row('ct',t('ct_t'),'')}
+${SSEC==='ct'?`<div class="ssub"><button class="li ct" data-act="sl_chat"><div class="sp"><b>${t('chat_coach_t')}</b><div class="mu">${esc(coachF().name||'')}</div></div><span class="mu">›</span></button><a class="li ct" href="https://instagram.com/${CONTACTS.ig}" target="_blank" rel="noopener"><div class="sp"><b>Instagram</b><div class="mu">@${CONTACTS.ig}</div></div><span class="mu">›</span></a><a class="li ct" href="https://wa.me/${CONTACTS.wa.replace(/\D/g,'')}" target="_blank" rel="noopener"><div class="sp"><b>WhatsApp</b><div class="mu">${CONTACTS.wa}</div></div><span class="mu">›</span></a></div>`:''}</div>`}
 </div>`;SETFRESH=0;document.body.classList.add('lock')}
 function pkgCardS(s){const I=pkgInfo(s),b=pkgBadge(s);
   return `<div class="card"><h2>${t('pkg_t')}</h2><div class="row"><div class="sp"><div class="big">${t('pkg_left',I.left)}</div><div class="mu">${t('pkg_stat',I.att,I.miss,I.charged,I.gift)}</div></div><span class="pill ${b[1]}">${b[0]}</span></div>
@@ -361,6 +373,32 @@ function pollCard(s){if(!s||!pollOpen(s))return '';const p=myPlan(),a=p&&p.a;
   return `<div class="card poll"><h2>${t('poll_t',isInd(s)?IND_T:GRP_T)}</h2><p style="margin:0 0 4px">${t('poll_q')}</p>
 <div class="f">${[['gi','Gi'],['nogi','No-Gi'],['no',t('poll_no')]].map(x=>`<button class="${a===x[0]?'p':'g'} wb" data-act="poll" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
 ${a?`<p class="mu" style="margin:8px 0 0">${t('poll_saved')}</p>`:''}</div>`}
+const trainAt=s=>{const p=(isInd(s)?IND_T:GRP_T).split(':').map(Number),d=new Date();d.setHours(p[0],p[1],0,0);return d.getTime()};
+const cdTxt=ms=>{if(ms<0)ms=0;const x=Math.floor(ms/1000),h=Math.floor(x/3600),m=Math.floor(x%3600/60),c=x%60,z=n=>String(n).padStart(2,'0');return z(h)+':'+z(m)+':'+z(c)};
+/* обратный отсчёт: обновляется каждую секунду без перерисовки страницы */
+setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(e=>{const left=+e.dataset.cd-Date.now();e.textContent=cdTxt(left);if(left<=0&&!e.dataset.done){e.dataset.done=1;setTimeout(()=>{if(READY)render()},300)}})},1000);
+/* «События»: живой опрос на сегодня — сколько придут, не идут, воздержались — и отсчёт до тренировки */
+function liveCard(s){if(!s||!pollOpen(s))return '';const td=today(),start=trainAt(s),by={};
+  Object.values(DOCS.plan||{}).forEach(p=>{if(p&&p.d===td)by[p.pid]=p.a});
+  const L=S.st.filter(x=>x.prog===s.prog&&isTDay(x)),N=L.length;let gi=0,ng=0,no=0;L.forEach(x=>{const a=by[x.id];if(a==='gi')gi++;else if(a==='nogi')ng++;else if(a==='no')no++});
+  const go=gi+ng,ab=Math.max(0,N-go-no),before=Date.now()<start;
+  const bar=(lbl,n,cls,sub)=>`<div class="tl"><div class="row"><b class="sp">${lbl}</b><b class="tn">${n}/${N}</b></div><div class="tb"><i class="${cls}" style="width:${N?Math.round(n/N*100):0}%"></i></div>${sub?`<div class="mu" style="font-size:12px;margin-top:3px">${sub}</div>`:''}</div>`;
+  return `<div class="card live"><div class="row"><h2 class="sp" style="margin:0">${t('lv_t',isInd(s)?IND_T:GRP_T)}</h2><span class="pill ${before?'o':'g'}">${t(before?'lv_soon':'lv_now')}</span></div>
+${before?`<div class="cdw"><div class="mu">${t('lv_left')}</div><div class="cd" data-cd="${start}">${cdTxt(start-Date.now())}</div></div>`:`<p class="mu" style="margin:8px 0 4px">${t('lv_started')}</p>`}
+<div class="tally">${bar(t('lv_go'),go,'g',`Gi ${gi} · No-Gi ${ng}`)}${bar(t('lv_no'),no,'r')}${bar(t('lv_ab'),ab,'n')}</div></div>`}
+/* опрос поверх всего: пока спортсмен не ответит, дальше в приложение не пройти */
+let gateSent='';
+function gateOn(){if(CFG.gate===false||ROLE!=='student'||!READY||AUTHV||FIRSTLANG||!guideSeen())return false;const s=meS();if(!s||!pollOpen(s))return false;
+  if(DOCS.myplan===undefined||myPlan()||gateSent===today())return false;return Date.now()<trainAt(s)}
+function renderGate(){let el=$('#pgate');if(!el){el=document.createElement('div');el.id='pgate';document.body.appendChild(el)}
+  if(!gateOn()){if(el.innerHTML){el.innerHTML='';document.body.classList.remove('gated')}return}
+  const s=meS(),st=trainAt(s),fresh=!el.innerHTML;
+  el.innerHTML=`<div class="pgate${fresh?' in':''}" role="dialog" aria-modal="true" aria-label="${esc(t('poll_q'))}"><div class="pgi">
+<img src="icon.png" alt="" class="pglogo"><div class="pgk">${t('pg_today')}</div><div class="pgt">${t('pg_time',isInd(s)?IND_T:GRP_T)}</div>
+<h2 class="pgq">${t('poll_q')}</h2>
+<div class="pgb"><button data-act="poll" data-v="gi"><b>Gi</b><span>${t('gi_s')}</span></button><button data-act="poll" data-v="nogi"><b>No-Gi</b><span>${t('nogi_s')}</span></button><button class="no" data-act="poll" data-v="no"><b>${t('poll_no')}</b></button></div>
+<div class="pgc"><span>${t('lv_left')}</span> <b data-cd="${st}">${cdTxt(st-Date.now())}</b></div>
+<p class="pgn">${t('pg_note')}</p></div></div>`;document.body.classList.add('gated')}
 /* тренер: сводка ответов на сегодня */
 let planDay='',planU=null;
 function ensurePlan(){const d=today();if(planDay===d)return;planDay=d;if(planU){try{planU()}catch(e){}}
@@ -491,13 +529,13 @@ function vDuel(){
   return `<h1>${t('tab_duel')}</h1>
 ${restCard()}
 ${inc.length?`<div class="card"><h2>${t('in_calls')}</h2>${inc.map(c=>`<div class="li"><div class="sp" ${pAct(c.from)}><b>${who(c.from)}</b>${ctagH(c.from)}${chTag(c)}<div class="mu">${esc(chMeta(c,accDate(c)))||fmt(c.d||today())}</div></div><button class="p" data-act="c_resp" data-id="${c.id}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${c.id}" data-v="declined">${t('decline')}</button></div>`).join('')}</div>`:''}
-${qCard(duelQ,'duelq',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}
 <div class="card"><h2>${t('my_calls')}</h2>${mine.length?mine.map(c=>`<div class="li"><div class="sp" ${pAct(c.to)}><b>${who(c.to)}</b>${ctagH(c.to)}${chTag(c)}<div class="mu">${t('st_'+c.st)}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div><button class="g" data-act="c_cancel" data-id="${c.id}">${t('cancel_call')}</button></div>`).join(''):`<p class="mu" style="margin:0">${t('no_calls')}</p>`}</div>
 ${agr.length?`<div class="card"><h2>${t('ag_t')}</h2>${agr.map(c=>`<div class="li itm"><div class="row"><div class="sp"><b><span ${pAct(c.from)}>${who(c.from)}${ctagH(c.from)}</span> — <span ${pAct(c.to)}>${who(c.to)}${ctagH(c.to)}</span></b>${chTag(c)}<div class="mu">${t(c.st==='approved'?'ag_ok':'ag_acc')}${chMeta(c)?' · '+esc(chMeta(c)):''}</div></div>${wdOpen===c.id?'':`<button class="g" data-act="wd_open" data-id="${c.id}">${t('wd_b')}</button>`}</div>
 ${wdOpen===c.id?`<div class="wdf"><p class="pill r" style="white-space:normal;display:block;margin:8px 0">${t('wd_warn',c.st==='accepted'?WD_PEN_ACC:WD_PEN,WD_BON)}</p><textarea id="wd_r" rows="2" maxlength="300" placeholder="${esc(t('wd_ph'))}"></textarea><div class="f"><button class="bad" data-act="c_wd" data-id="${c.id}">${t('wd_go')}</button><button class="g" data-act="wd_open" data-id="">${t('wd_back')}</button></div></div>`:''}</div>`).join('')}</div>`:''}
 <div class="card"><h2>${t('call_t')}</h2><div class="mu">${t('call_note')}</div><div class="mu vtl" style="margin-top:6px">${vt({coach:1})} ${t('vt_note')}</div>
 ${(()=>{const R=recFor(MYPID),rowF=f=>`<div class="li itm"><div class="row"><div class="row sp" style="gap:10px" ${pAct(f.id)}>${av(f,36)}<div class="sp"><b>${esc(f.name)}</b>${vt(f)}${ctagH(f.id)}<div class="mu"><b class="rk2">${recOf(f.id).txt}</b> · ${f.w?f.w+' '+t('kg'):'—'} · ${beltN(f.belt)}</div>${sfResting(f.id)?`<div class="mu rst">${esc(t('rest_op',fmt(sfLast(f.id)),fdTxt(sfFree(f.id))))}</div>`:''}</div></div>${btn(f)}</div></div>`,rec=R.map(id=>others.find(o=>o.id===id)).filter(Boolean),rest=others.filter(o=>!R.includes(o.id));
-  return (rec.length?`<div class="mu sub2"><b>${t('rec_t')}</b> · ${t('rec_note')}</div>${rec.map(rowF).join('')}${rest.length?`<div class="mu sub2"><b>${t('all_t')}</b></div>`:''}`:'')+rest.map(rowF).join('')})()}</div>`}
+  return (rec.length?`<div class="mu sub2"><b>${t('rec_t')}</b> · ${t('rec_note')}</div>${rec.map(rowF).join('')}${rest.length?`<div class="mu sub2"><b>${t('all_t')}</b></div>`:''}`:'')+rest.map(rowF).join('')})()}</div>
+${qCard(duelQ,'duelq',t('hlp_duel_t'),`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><h2 style="margin-top:12px">${t('hlp_pts_t')}</h2><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:8px 0 0">${t('hlp_ex')}</p>`)}`}
 function sEvents(){
   const ev=[],s=meS();
   chList().forEach(c=>{const at=c.at||0;
@@ -518,7 +556,7 @@ const getSeen=()=>{try{return +localStorage.getItem(seenKey())||0}catch(e){retur
 function vInboxS(){
   const ev=sEvents(),seen=getSeen();
   setTimeout(()=>{try{localStorage.setItem(seenKey(),String(Date.now()))}catch(e){}},1500);
-  return `<h1>${t('events_t')}</h1><div class="card">${ev.length?ev.map(e=>`<div class="li itm${e.due?' due':''}"><div>${e.at>seen||e.due?'<b>':''}${esc(e.txt)}${e.at>seen||e.due?'</b>':''}<div class="mu">${e.at?new Date(e.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div>${e.act?`<div class="f"><button class="p" data-act="c_resp" data-id="${e.act}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${e.act}" data-v="declined">${t('decline')}</button></div>`:''}${e.due?(e.pst==='sent'?`<p class="pill o" style="white-space:normal;display:block;margin:8px 0 0">${t('pd_pend')}</p>`:`<div class="f"><button class="bad" data-act="pay_claim">${t('pd_btn')}</button></div>`):''}${e.poll?`<div class="f">${[['gi','Gi'],['nogi','No-Gi'],['no',t('poll_no')]].map(x=>`<button class="g" data-act="poll" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</div>`).join(''):`<p class="mu" style="margin:0">${t('events_empty')}</p>`}</div>`}
+  return `<h1>${t('events_t')}</h1>${liveCard(meS())}<div class="card">${ev.length?ev.map(e=>`<div class="li itm${e.due?' due':''}"><div>${e.at>seen||e.due?'<b>':''}${esc(e.txt)}${e.at>seen||e.due?'</b>':''}<div class="mu">${e.at?new Date(e.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div>${e.act?`<div class="f"><button class="p" data-act="c_resp" data-id="${e.act}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${e.act}" data-v="declined">${t('decline')}</button></div>`:''}${e.due?(e.pst==='sent'?`<p class="pill o" style="white-space:normal;display:block;margin:8px 0 0">${t('pd_pend')}</p>`:`<div class="f"><button class="bad" data-act="pay_claim">${t('pd_btn')}</button></div>`):''}${e.poll?`<div class="f">${[['gi','Gi'],['nogi','No-Gi'],['no',t('poll_no')]].map(x=>`<button class="g" data-act="poll" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</div>`).join(''):`<p class="mu" style="margin:0">${t('events_empty')}</p>`}</div>`}
 
 /* ---------- входящие тренера ---------- */
 function coachInbox(){
@@ -649,13 +687,13 @@ document.addEventListener('change',e=>{const el=e.target;if(el.id==='impf'){cons
 /* ---------- отрисовка ---------- */
 function render(){
   $('#t1').textContent='ESKBJJ';$('#t2').textContent=t('sub_h');
-  const STU=ROLE==='student'&&READY&&!AUTHV&&!FIRSTLANG;
+  const STU=(ROLE==='student'||ROLE==='coach')&&READY&&!AUTHV&&!FIRSTLANG;document.body.dataset.pg=page;
   $('#lang').innerHTML=STU?'':LANGS.map(l=>`<button class="${l[0]===LG?'on':''}" data-act="lang" data-v="${l[0]}" lang="${l[0]}">${l[1]}</button>`).join('');
   const v=$('#view');
   $('#gear').innerHTML=STU?`<button class="gear ${SETS?'on':''}" data-act="sset" aria-label="${esc(t('set_t'))}" title="${esc(t('set_t'))}">${GEAR}</button>`:'';
   if(FIRSTLANG){$('#tabs').innerHTML='';renderBnav([],0,0);v.className='';v.innerHTML=vLang();return}
   if(AUTHV||!READY){$('#tabs').innerHTML='';renderBnav([],0,0);renderSetSheet();v.className='';v.innerHTML=AUTHV?vAuth():`<p class="mu" style="text-align:center;margin-top:40px">${t('loading')}</p>`;$('#st').textContent=ME?t('signed_as',ME.email):'';renderSheet();drawInst();return}
-  if(ROLE==='coach'){ensureAtt();ensurePlan()}
+  if(ROLE==='coach')ensureAtt();ensurePlan();
   const tabs=curTabs();if(!tabs.includes(page))page=ROLE==='student'?(tabs.includes('rank')?'rank':'me'):tabs[0];
   if((ROLE==='student'&&page==='chat'&&SCHAT==='c'&&!SETV&&!PEER&&guideSeen())||(ROLE==='coach'&&page==='inbox'&&chatPid&&chatPid!==G_ID))markChatRead();
   if((ROLE==='student'&&page==='chat'&&SCHAT==='g'&&!SETV&&!PEER)||(ROLE==='coach'&&page==='inbox'&&chatPid===G_ID))markGRead();
@@ -678,7 +716,7 @@ function render(){
   if(keep){const el=v.querySelector(keep.q);if(el&&'value' in el){el.value=keep.v;try{el.focus({preventScroll:true});if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
   const cb=$('#chatbox');if(cb){if(!cbs||cbs.bottom||(+cb.dataset.n||0)>cbs.n)cb.scrollTop=cb.scrollHeight;else cb.scrollTop=cbs.top;markChatRead()}
   $('#st').textContent=ME?t('signed_as',ME.email):'';
-  renderSheet();renderCallSheet();renderSetSheet();drawInst();
+  renderSheet();renderCallSheet();renderSetSheet();renderGate();drawInst();
 }
 export function boot(make){
   $('#logo').src='icon.png';
@@ -790,6 +828,8 @@ Object.assign(A,{
   sset:()=>{if(SETS){SETS=false;return}SETS=true;SSEC='';SETFRESH=1},
   sset_close:()=>{SETS=false},
   ssec:b=>{SSEC=SSEC===b.dataset.v?'':b.dataset.v},
+  theme:b=>{if(!THEMES.includes(b.dataset.v))return 0;lsSet('esktheme',b.dataset.v);applyTheme()},
+  rkq:()=>{rkQ=!rkQ;if(rkQ)setTimeout(()=>{const e=$('#rkhelp');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)},
   sl_chat:()=>{SETS=false;SETV=false;PEER='';PSTK=[];CALL={id:'',f:'',rm:false};if(page!=='chat'){go('tr');page='chat';SCHAT='c'}else if(SCHAT!=='c'){mem.chat=scrollY;SCHAT='c';go('push')}},
   del_open:()=>{DELOPEN=true;DELB=false;setTimeout(()=>{const x=$('#del_p');if(x)x.focus()},50)},
   del_close:()=>{DELOPEN=false;DELB=false},
@@ -866,8 +906,8 @@ Object.assign(A,{
     else{const p=paidD(s),u=p?addMonth(p):'',d=u&&u>today()?u:today();s.pays.push({id:uid(),d,a:PR[s.g]||0})}
     sync();BK.batch([['set','payreq/'+pid,Object.assign({},r,{st:'ok',at:Date.now()})]]).then(()=>toast(t('pd_ok_c',s.name)),bad);return 0},
   pay_no:b=>{const pid=b.dataset.id,r=(DOCS.payreq||{})[pid];if(!r)return 0;BK.batch([['set','payreq/'+pid,Object.assign({},r,{st:'rejected',at:Date.now()})]]).catch(bad);return 0},
-  poll:b=>{const s=meS(),a=b.dataset.v;if(!s||!pollOpen(s)||!['gi','nogi','no'].includes(a))return 0;const d=today();
-    BK.batch([['set','plan/'+MYPID+'_'+d,{pid:MYPID,d,a,at:Date.now()}]]).then(()=>toast(t('poll_saved')),bad);return 0},
+  poll:b=>{const s=meS(),a=b.dataset.v;if(!s||!pollOpen(s)||!['gi','nogi','no'].includes(a))return 0;const d=today();gateSent=d;renderGate();
+    BK.batch([['set','plan/'+MYPID+'_'+d,{pid:MYPID,d,a,at:Date.now()}]]).then(()=>toast(t('poll_saved')),e=>{gateSent='';bad(e);render()});return 0},
   req_no:b=>{const pid=b.dataset.id,r=(DOCS.reqs||{})[pid];if(!r)return 0;BK.batch([['set','reqs/'+pid,Object.assign({},r,{st:'rejected',at:Date.now()})]]).catch(bad);return 0}
 });
 /* выбор раздела при регистрации: радиокнопки, чтобы не стирать введённое */

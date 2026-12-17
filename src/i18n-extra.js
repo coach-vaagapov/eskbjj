@@ -498,3 +498,14 @@ tr:{g_members:n=>'Üye: '+n,g_note:'Kulübün ortak sohbeti: tüm sporcular ve a
  rec_t:'Önerilen',rec_note:'kilo, yaş ve kuşak olarak sana en yakın',all_t:'Diğer tüm sporcular'}};
 for(const l in DX23)Object.assign(D[l],DX23[l]);
 D.ru.mark_from=h=>'Отметиться «был» или «не был» можно сегодня с '+h+'.';D.en.mark_from=h=>'You can mark “I was there” or “I wasn’t” today from '+h+'.';D.tr.mark_from=h=>'“Geldim” veya “Gelmedim” işaretini bugün '+h+' itibaren yapabilirsin.';
+const DX24={
+ru:{th_row:'Оформление',th_classic:'Классическая',th_sport:'Спортивная',th_bw:'Чёрно-белая',th_emoji:'Со смайликами',
+ lv_t:h=>'Сегодня тренировка в '+h,lv_soon:'Скоро',lv_now:'Идёт',lv_left:'До начала',lv_started:'Тренировка началась. Итог опроса:',lv_go:'Придут',lv_no:'Не идут',lv_ab:'Воздержались',
+ pg_today:'Сегодня тренировка',pg_time:h=>'Начало в '+h,pg_note:'Ответ можно поменять в профиле до начала тренировки.'},
+en:{th_row:'Appearance',th_classic:'Classic',th_sport:'Sport',th_bw:'Black & white',th_emoji:'With emoji',
+ lv_t:h=>'Training today at '+h,lv_soon:'Soon',lv_now:'On now',lv_left:'Starts in',lv_started:'Training has started. Poll result:',lv_go:'Coming',lv_no:'Not coming',lv_ab:'No answer',
+ pg_today:'Training today',pg_time:h=>'Starts at '+h,pg_note:'You can change your answer in your profile before training.'},
+tr:{th_row:'Görünüm',th_classic:'Klasik',th_sport:'Spor',th_bw:'Siyah-beyaz',th_emoji:'Emojili',
+ lv_t:h=>'Bugün antrenman saat '+h,lv_soon:'Yakında',lv_now:'Sürüyor',lv_left:'Başlamasına',lv_started:'Antrenman başladı. Anket sonucu:',lv_go:'Gelecek',lv_no:'Gelmeyecek',lv_ab:'Cevap yok',
+ pg_today:'Bugün antrenman var',pg_time:h=>'Başlangıç '+h,pg_note:'Cevabını antrenmandan önce profilinden değiştirebilirsin.'}};
+for(const l in DX24)Object.assign(D[l],DX24[l]);

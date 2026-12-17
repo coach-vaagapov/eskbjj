@@ -21,7 +21,7 @@ await cOut();
 // 8:30 — опроса ещё нет
 await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();t=await txt();ok(!t.includes('Будешь сегодня в зале'),'no poll before 9:00');
 // 10:00 — опрос появился сам
-await pg.clock.fastForward('01:31:00');await W(800);t=await txt();
+await pg.clock.fastForward('01:31:00');await W(800);await pg.click('.bt[data-v=me]');await W();t=await txt();
 ok(t.toLowerCase().includes('сегодня тренировка в 18:30')&&t.includes('Будешь сегодня в зале'),'poll appears at 9:00 by itself');
 ok(/1\s*События/.test(t),'events badge while unanswered');
 await pg.screenshot({path:'test/p_poll.png',fullPage:true});
@@ -38,7 +38,7 @@ const sum=await pg.evaluate(()=>[...document.querySelectorAll('.card')].find(c=>
 ok(/Gi\s*1\s*Али Алиев/.test(sum)&&/No-Gi\s*1\s*Бек Беков/.test(sum)&&/Не ответили\s*0/.test(sum),'coach summary '+sum.replace(/\n/g,' | '));
 await pg.screenshot({path:'test/p_coach.png',fullPage:true});
 await cOut();
-await login('ali@test.dev');await pg.click('.poll [data-act=poll][data-v=no]');await W(500);await sOut();
+await login('ali@test.dev');await pg.click('.bt[data-v=me]');await W();await pg.click('.poll [data-act=poll][data-v=no]');await W(500);await sOut();
 await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();
 const sum2=await pg.evaluate(()=>[...document.querySelectorAll('.card')].find(c=>/сегодня на тренировке/i.test(c.innerText)).innerText.replace(/\u00a0/g,' '));
 ok(/Gi\s*0/.test(sum2)&&/Не придут\s*1\s*Али Алиев/.test(sum2),'changed answer updates summary');
