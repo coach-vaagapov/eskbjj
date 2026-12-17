@@ -66,8 +66,8 @@ function phDrop(id){Object.keys(PHU).forEach(k=>{if(k===id||k.startsWith(id+'_')
 const vt=o=>o&&(o.uid||o.coach)?`<svg class="vt" viewBox="0 0 24 24" role="img" aria-label="${esc(t('verified'))}"><title>${esc(t('verified'))}</title><circle cx="12" cy="12" r="11"/><path d="M7 12.4l3.3 3.3L17 9"/></svg>`:'';
 const ini=n=>String(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w.charAt(0).toLocaleUpperCase(loc())).join('')||'?';
 function av(s,n){const u=s&&s.ph&&PH[s.id]?phURL(s.id):'';return `<span class="av" style="width:${n}px;height:${n}px;font-size:${Math.round(n*.36)}px">${u?`<img src="${u}" alt="">`:esc(ini(s&&s.name))}</span>`}
-async function setPhoto(file){
-  const s=sc();if(!s||!file)return;
+async function setPhoto(file,coach){
+  const s=coach?CO():sc();if(!s||!file)return;const pid=coach?COACH:s.id;
   const url=URL.createObjectURL(file);
   try{
     const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
@@ -75,7 +75,7 @@ async function setPhoto(file){
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,N,N);
     x.drawImage(img,(w-k)/2,h>w?(h-k)*.2:(h-k)/2,k,k,0,0,N,N);
     const d=c.toDataURL('image/jpeg',.84),tt=Date.now();
-    phDrop(s.id);PH[s.id]={t:tt,d};s.ph=tt;save();render();
+    phDrop(pid);PH[pid]={t:tt,d};s.ph=tt;save();render();
   }catch(e){toast(t('ph_err'))}
   finally{URL.revokeObjectURL(url)}
 }
@@ -157,7 +157,7 @@ const medal=p=>t('place')[p]||t('place')['0'];
 const DEFC=()=>({name:'Khamzat Vagapov',w:85,belt:'Коричневый',log:[],cur:null,
   ach:[{id:uid(),t:'European Champion',p:'1',y:''},{id:uid(),t:'Eurasian Champion',p:'1',y:''}]});
 const CO=()=>{const c=S.coach||(S.coach=DEFC());if(!c.log)c.log=[];return c};
-const COACH='coach',coachF=()=>{const c=CO();return{id:COACH,name:c.name,belt:c.belt,w:c.w,ach:c.ach||[],coach:1}};
+const COACH='coach',coachF=()=>{const c=CO();return{id:COACH,name:c.name,belt:c.belt,w:c.w,ach:c.ach||[],ph:c.ph||0,coach:1}};
 const fighters=()=>S.st.filter(s=>!isInd(s)).concat([coachF()]),fgt=id=>id===COACH?coachF():S.st.find(x=>x.id===id);
 const FG=()=>{const f=S.fight||(S.fight={cnt:3,pairs:[],ex:[]});if(!f.sb)f.sb={};if(!f.res)f.res=[];if(!f.hist)f.hist=[];return f};
 
@@ -195,8 +195,8 @@ function bCard(s){
   const hpRow=own?`<label class="row swrow"><span class="sp">${t('hp_t')}</span><span class="sw"><input type="checkbox" role="switch" data-act="hp_tg" ${hp?'checked':''} aria-label="${esc(t('hp_t'))}"><span class="sl"></span></span></label><div class="mu" style="margin-bottom:4px">${t(hp?'hp_on':ROLE==='coach'?'hp_c_off':'hp_off')}</div>`:ROLE==='coach'?`<div class="mu" style="margin:6px 0 2px">${t(hp?'hp_pub':'hp_priv')}</div>`:'';
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('fights')}</h2>${R.n?`<span class="mu">${t('rec_s',R.txt)}</span>`:''}</div>${hpRow}
 ${(()=>{/* обычные схватки и отказы вместе, по дате (новые сверху) */
-  const L=rs.map((r,i)=>({d:r.d,o:0,i,h:(()=>{const me=r.a===s.id,op=me?r.b:r.a,ms=me?r.ta:r.tb,os=me?r.tb:r.ta,win=r.w===s.id,dr=isDraw(r);return `<div class="li" ${pAct(op)}><div class="sp"><b>${fmt(r.d)}</b> · ${esc(t('vs','',pname(op)).replace(/^ · /,''))}<div class="mu">${t('score',ms,os)}${r.f?' · '+fmtN(r.f):''}</div></div><b class="gain">${fp(ptsFor(r,s.id))}</b><span class="pill ${dr?'n':win?'g':'r'}">${dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r))}</span></div>`})()}))
-  .concat(wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>({d:c.at?dkey(new Date(c.at)):'',o:c.at||0,i:0,h:(()=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li" ${pAct(op)}><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${c.why&&seeWhy?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`})()})))
+  const L=rs.map((r,i)=>({d:r.d,o:0,i,h:(()=>{const me=r.a===s.id,op=me?r.b:r.a,ms=me?r.ta:r.tb,os=me?r.tb:r.ta,win=r.w===s.id,dr=isDraw(r);return `<div class="li" ${pAct(op)}><div class="sp"><b>${fmt(r.d)}</b> · ${esc(t('vs','',pname(op)).replace(/^ · /,''))}${ctagH(op)}<div class="mu">${t('score',ms,os)}${r.f?' · '+fmtN(r.f):''}</div></div><b class="gain">${fp(ptsFor(r,s.id))}</b><span class="pill ${dr?'n':win?'g':'r'}">${dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r))}</span></div>`})()}))
+  .concat(wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>({d:c.at?dkey(new Date(c.at)):'',o:c.at||0,i:0,h:(()=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li" ${pAct(op)}><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${ctagH(op)}${c.why&&seeWhy?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`})()})))
   .sort((x,y)=>y.d.localeCompare(x.d)||y.o-x.o||x.i-y.i);
   return L.length?L.slice(0,15).map(x=>x.h).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_fights')}</p>`})()}</div>`}
 function fRank(){
@@ -209,7 +209,7 @@ function rankCard(){
   const rows=fRank(),shown=frOpen?rows:rows.slice(0,3),more=rows.length>3;
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('f_rank')}</h2><button class="qb ${rkQ?'on':''}" data-act="rkq" aria-label="${esc(t('how_pts'))}" title="${esc(t('how_pts'))}">?</button></div>
 ${rkQ?`<div class="qa"><b>${t('how_pts')}</b><ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:6px 0 0;font-size:13px">${t('hlp_ex')}</p></div>`:''}
-<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li" ${pAct(r.s.id)}><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${vt(r.s)}${r.s.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}${r.wd?' · '+t('wd_row',r.wd,r.wdp):''}${r.br?' · '+t('br_row',r.br*WD_BON):''}</div></div><b>${r.pts<0?'−'+(-r.pts):r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
+<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li" ${pAct(r.s.id)}><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${vt(r.s)}${ctagH(r.s.id)}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}${r.wd?' · '+t('wd_row',r.wd,r.wdp):''}${r.br?' · '+t('br_row',r.br*WD_BON):''}</div></div><b>${r.pts<0?'−'+(-r.pts):r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
 ${more?`<button class="lnk" data-act="frt">${frOpen?t('collapse'):t('show_all',rows.length)}</button>`:''}</div>`}
 
 /* ---------- подбор пар: 1) вес (до 3 кг считается равным), 2) пояс, 3) регалии ---------- */
@@ -273,7 +273,7 @@ const sbT=ev=>ev.reduce((a,e)=>a+e.v,0);
 function vFight(){
   const F=FG(),by=fgt,ps=F.pairs.map(p=>[by(p[0]),by(p[1])]).filter(p=>p[0]&&p[1]),FS=fighters(),ff=F.fmt||'gi';
   const I=cycInfo(),G=F.grp||GRP,vis=FS.filter(inGrp),n=I.act.length,mx=Math.max(1,Math.min(8,Math.floor(n/2))),cnt=Math.min(F.cnt||3,mx),dn=I.act.filter(s=>I.done.has(s.id)).length;
-  const side=(s,r)=>`<div class="sp"${r?' style="text-align:right"':''}><b>${esc(s.name)}</b>${s.coach?` <span class="pl">${t('coach_tag')}</span>`:''}<div class="mu">${s.w?s.w+' '+t('kg'):'—'} · ${beltN(s.belt)}${rtxt(s)?' · '+rtxt(s):''}</div></div>`;
+  const side=(s,r)=>`<div class="sp"${r?' style="text-align:right"':''}><b>${esc(s.name)}</b>${ctagH(s.id)}<div class="mu">${s.w?s.w+' '+t('kg'):'—'} · ${beltN(s.belt)}${rtxt(s)?' · '+rtxt(s):''}</div></div>`;
   return `<h1>${t('superfights')}</h1>
 <div class="card"><h2>${t('matching')}</h2><div class="mu">${t('match_info')}</div>
 <div class="row" style="margin-top:10px"><span class="mu sp">${t('fmt_l')}</span><div class="seg" style="margin:0;flex:0 0 170px"><button data-act="ffmt" data-v="gi" class="${ff==='gi'?'on':''}">Gi</button><button data-act="ffmt" data-v="nogi" class="${ff==='nogi'?'on':''}">No-Gi</button></div></div>
@@ -435,9 +435,11 @@ function vCoach(){
   const c=CO();
   if(cv==='hist')return vHist();
   return `<h1>${t('coach_p')}</h1>
-<div class="card"><input class="nm" data-cf="name" value="${esc(c.name)}">
+<div class="card"><div class="row" style="align-items:flex-start;gap:14px"><label class="avw">${av(coachF(),84)}<span class="mu" style="font-size:12px">${c.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="cphf" class="vh"></label>
+<div class="sp"><input class="nm" data-cf="name" value="${esc(c.name)}"><div style="margin-top:6px">${ctagH(COACH)}</div>${c.ph?`<button class="lnk2" data-act="cphdel">${t('del_ph')}</button>`:''}</div></div>
 <div class="f"><select data-cf="belt" style="flex:2 1 170px">${BELTS.map(x=>`<option value="${x}" ${x===c.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select><label class="lb">${t('weight')}<input type="number" data-cf="w" value="${c.w}" step="any" inputmode="decimal"></label></div>
 <div class="mu" style="margin-top:8px">${t('titles',rtxt(c)||'—')}</div>${recBig(coachF())}</div>
+${coachDuelCard()}
 ${pushCard()}
 ${c.cur?sesCard(c.cur):nextCard()}
 ${achCard(c)}
@@ -456,7 +458,7 @@ function vProf(){
   return `<div class="row"><button class="g" data-act="back">${t('all_st_back')}</button><span class="sp"></span><button class="g" data-act="share">${t('share')}</button></div>
 <div class="card" style="margin-top:12px"><div class="row" style="align-items:flex-start;gap:14px">
 <label class="avw">${av(s,84)}<span class="mu" style="font-size:12px">${s.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="phf" class="vh"></label>
-<div class="sp"><input class="nm" data-f="name" value="${esc(s.name)}"><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}${s.age?' · '+t('years',s.age):''}</div>${s.uid?`<div class="mu vtl">${vt(s)} ${t('verified')}</div>`:''}${isInd(s)?'':recBig(s)}${s.ph?`<button class="lnk2" data-act="phdel">${t('del_ph')}</button>`:''}</div></div>
+<div class="sp"><input class="nm" data-f="name" value="${esc(s.name)}"><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}${s.age?' · '+t('years',s.age):''}</div>${s.uid?`<div class="mu vtl">${vt(s)} ${t('verified')}</div>`:''}${isInd(s)?'':recBig(s)}${s.ph?`<button class="lnk2" data-act="phdel">${t('del_ph')}</button>`:''}</div></div>${coachCallRow(s)}
 <div class="f"><select data-f="g" style="flex:2 1 200px">${pOpts(progSel(s))}</select><select data-f="belt" style="flex:1 1 130px">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></div>
 <div class="f"><label class="lb">${t('weight')}<input type="number" data-f="w" value="${s.w}" step="any" inputmode="decimal"></label><label class="lb">${t('age')}<input type="number" data-f="age" value="${s.age||''}" inputmode="numeric"></label></div></div>
 ${accCard(s)}
@@ -682,6 +684,7 @@ const A={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.closest('.ghost'))return;const f=A[b.dataset.act];if(f&&f(b)!==0)render()});
 document.addEventListener('change',e=>{const el=e.target;
   if(el.id==='phf'){const f=el.files&&el.files[0];el.value='';if(f)setPhoto(f);return}
+  if(el.id==='cphf'){const f=el.files&&el.files[0];el.value='';if(f)setPhoto(f,true);return}
   const f=el.dataset.f,s=sc();if(!f||!s)return;
   if(f==='name'){if(!el.value.trim()){el.value=s.name;return}s.name=el.value.trim()}
   else if(f==='w'||f==='age')s[f]=el.value===''?'':+el.value;

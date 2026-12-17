@@ -47,7 +47,7 @@ const T = {
     poll: h => ['Сегодня тренировка в ' + h, 'Будешь сегодня в зале? Gi или No-Gi? Ответь в приложении'],
     due: D => ['Оплата абонемента', D.kind === 'ind' ? (D.n > 0 ? 'В пакете осталось занятий: ' + D.n + '. Нужно оплатить новый пакет' : 'Пакет занятий закончился. Нужно оплатить новый пакет') : D.kind === 'none' ? 'Оплаты ещё не было. Нужно оплатить абонемент' : D.n > 0 ? 'Абонемент заканчивается через ' + dRu(D.n) + ' (' + fmt(D.until) + '). Нужно оплатить' : D.n === 0 ? 'Абонемент заканчивается сегодня. Нужно оплатить' : 'Абонемент закончился ' + dRu(-D.n) + ' назад. Нужно оплатить'],
     // тренеру
-    c_msg: n => n, c_ch: (a, b) => ['Новый вызов', a + ' вызвал ' + b], c_ch_me: a => ['Вам вызов', a + ' вызывает вас на схватку'], c_acc: (a, b) => ['Нужно подтвердить схватку', b + ' принял вызов: ' + a + ' — ' + b],
+    c_msg: n => n, c_ch: (a, b) => ['Новый вызов', a + ' вызвал ' + b], c_acc_me: n => ['Вызов принят', n + ' принял ваш вызов. Схватка подтверждена'], c_dec_me: n => ['Вызов отклонён', n + ' отказался от вашего вызова'], c_ch_me: a => ['Вам вызов', a + ' вызывает вас на схватку'], c_acc: (a, b) => ['Нужно подтвердить схватку', b + ' принял вызов: ' + a + ' — ' + b],
     c_wd: (a, b, r) => ['Отказ от схватки', a + ' отказался от схватки с ' + b + (r ? '. Причина: ' + r : '')], c_att: (n, s) => ['Отметка ученика', n + (s ? ': был на тренировке' : ': не был на тренировке')],
     c_link: n => ['Новый аккаунт', n + ' выбрал свой профиль. Нужно подтвердить'], c_join: n => ['Новая анкета', n + ' хочет записаться на тренировки'],
     c_pay: n => ['Отметка об оплате', n + ' отметил, что оплатил. Нужно подтвердить'], c_req: n => ['Заявка на индивидуальные', n + ' хочет перейти на индивидуальные'],
@@ -84,7 +84,9 @@ function chalEvents(b, a, name) {
   const out = [], st0 = b ? b.st : '', st = a ? a.st : '';
   if (!a || st === st0) return out;
   const coachIs = id => id === 'coach';
-  if (st === 'sent') { if (coachIs(a.to)) out.push({ to: 'coach', c: ['c_ch_me', name(a.from)] }); else { out.push({ to: a.to, s: ['ch_in', name(a.from)] }); out.push({ to: 'coach', c: ['c_ch', name(a.from), name(a.to)] }); } }
+  if (st === 'sent') { if (coachIs(a.to)) out.push({ to: 'coach', c: ['c_ch_me', name(a.from)] }); else if (coachIs(a.from)) out.push({ to: a.to, s: ['ch_in', name(a.from)] }); else { out.push({ to: a.to, s: ['ch_in', name(a.from)] }); out.push({ to: 'coach', c: ['c_ch', name(a.from), name(a.to)] }); } }
+  else if (st === 'approved' && coachIs(a.from) && st0 === 'sent') out.push({ to: 'coach', c: ['c_acc_me', name(a.to)] }); // ученик принял вызов тренера
+  else if (st === 'declined' && coachIs(a.from)) out.push({ to: 'coach', c: ['c_dec_me', name(a.to)] });
   else if (st === 'accepted') { out.push({ to: a.from, s: ['ch_acc', name(a.to)] }); out.push({ to: 'coach', c: ['c_acc', name(a.from), name(a.to)] }); }
   else if (st === 'declined') out.push({ to: a.from, s: ['ch_dec', name(a.to)] });
   else if (st === 'approved') { out.push({ to: a.from, s: ['ch_ok', name(a.to)] }); out.push({ to: a.to, s: ['ch_ok', name(a.from)] }); }

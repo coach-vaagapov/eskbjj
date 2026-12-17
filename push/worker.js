@@ -91,7 +91,7 @@ async function send(env, db, list, make) {
 }
 const toStudent = async (env, db, pid, key, ...a) => (!pid || pid === 'coach') ? 0 : send(env, db, await devices(db, pid), lang => L.tr(lang, key, ...a));
 const toCoach = async (env, db, key, ...a) => send(env, db, await devices(db, 'coach'), () => { const v = L.tr('ru', key, ...a); return Array.isArray(v) ? v : [v, '']; });
-async function nameOf(db, pid, cache) { if (pid === 'coach') return 'Тренер'; if (cache[pid]) return cache[pid]; const p = await db.get('people/' + pid); return (cache[pid] = (p && p.name) || '—'); }
+async function nameOf(db, pid, cache) { if (cache[pid]) return cache[pid]; if (pid === 'coach') { const c = await db.get('people/coach'); return (cache[pid] = (c && c.name) || 'Тренер'); } const p = await db.get('people/' + pid); return (cache[pid] = (p && p.name) || '—'); }
 
 /* что отправить по документу: kind — какой это документ, id — его номер */
 const KINDS = { msg: 'msgs', bcast: 'bcast', chal: 'challenges', att: 'att', user: 'users', pay: 'payreq', req: 'reqs' };

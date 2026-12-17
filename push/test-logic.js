@@ -18,6 +18,9 @@ let e=L.chalEvents(null,{from:'a',to:'b',st:'sent'},nm);ok(e.length===2&&e[0].to
 e=L.chalEvents({st:'sent'},{from:'a',to:'b',st:'accepted'},nm);ok(e.length===2&&e[0].to==='a'&&e[1].c[0]==='c_acc','accepted → challenger + coach');
 e=L.chalEvents({st:'approved'},{from:'a',to:'b',st:'withdrawn',by:'b',why:'травма'},nm);ok(e.length===2&&e[0].to==='a'&&L.tr('ru',...e[1].c)[1]==='Бек отказался от схватки с Али. Причина: травма','withdrawn');
 e=L.chalEvents(null,{from:'a',to:'coach',st:'sent'},nm);ok(e.length===1&&e[0].to==='coach'&&e[0].c[0]==='c_ch_me','challenge to coach');
+e=L.chalEvents(null,{from:'coach',to:'b',st:'sent'},nm);ok(e.length===1&&e[0].to==='b'&&e[0].s[0]==='ch_in','coach challenge → only student');
+e=L.chalEvents({st:'sent'},{from:'coach',to:'b',st:'approved'},nm);ok(e.length===1&&e[0].to==='coach'&&L.tr('ru',...e[0].c)[1]==='Бек принял ваш вызов. Схватка подтверждена','student accepted coach challenge → coach');
+e=L.chalEvents({st:'sent'},{from:'coach',to:'b',st:'declined'},nm);ok(e.length===1&&e[0].to==='coach'&&e[0].c[0]==='c_dec_me','student declined coach challenge → coach');
 e=L.chalEvents({st:'accepted'},{from:'a',to:'coach',st:'approved'},nm);ok(e.length===1&&e[0].to==='a','approved with coach: only student');
 ok(L.tr('tr','due',{kind:'grp',n:2,until:'2026-12-19'})[1]==='Üyeliğin 2 gün sonra bitiyor (19.12). Ödeme yap','TR text');
 ok(L.tr('ru','due',{kind:'grp',n:-5,until:'2026-12-12'})[1]==='Абонемент закончился 5 дней назад. Нужно оплатить','RU plural');

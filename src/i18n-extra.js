@@ -454,3 +454,18 @@ ru:{cs_t:n=>'Вызов: '+n,cs_rm:n=>'Реванш: '+n,cs_q:'Как хочеш
 en:{cs_t:n=>'Challenge: '+n,cs_rm:n=>'Rematch: '+n,cs_q:'How do you want to fight?',gi_s:'in a kimono',nogi_s:'no kimono',cs_cancel:'Cancel',hp_hidden:'This is a hidden profile',hp_hidden2:'The athlete chose not to show the fight history.'},
 tr:{cs_t:n=>'Meydan okuma: '+n,cs_rm:n=>'Rövanş: '+n,cs_q:'Maçı nasıl yapmak istersin?',gi_s:'kimonoyla',nogi_s:'kimonosuz',cs_cancel:'İptal',hp_hidden:'Bu gizli bir profil',hp_hidden2:'Sporcu maç geçmişini göstermemeyi seçti.'}};
 for(const l in DX20)Object.assign(D[l],DX20[l]);
+const DX21={
+ru:{rest_me_c:(d,f)=>'Вы боролись в суперсхватке '+d+'. Следующие 2 тренировки — отдых: бросать вызовы можно с '+f+'. Принимать вызовы можно, схватка будет назначена не раньше этой даты.',
+ rm_hint_c:n=>'Вы проиграли '+n+'. Можно вызвать на реванш сразу на следующую тренировку: кнопка «Реванш» в списке ниже.',
+ cd_t:'Мои суперсхватки',cd_note:'Вызовите ученика: когда он примет вызов, схватка сразу подтверждена. Правила те же: отдых 2 тренировки, не больше 2 суперсхваток в день, реванш.',
+ in_calls_c:'Вас вызвали',cd_call:'Вызвать на суперсхватку',cd_rest:f=>'У вас отдых после суперсхватки: вызывать можно с '+f+'.',coach_tag:'тренер'},
+en:{rest_me_c:(d,f)=>'You fought a superfight on '+d+'. The next 2 trainings are rest: you can challenge from '+f+'. You can still accept challenges; the fight will be set no earlier than that date.',
+ rm_hint_c:n=>'You lost to '+n+'. You can call a rematch at the very next training: the “Rematch” button is in the list below.',
+ cd_t:'My superfights',cd_note:'Challenge a student: once they accept, the fight is confirmed at once. Same rules: 2 trainings of rest, no more than 2 superfights a day, rematch.',
+ in_calls_c:'You were challenged',cd_call:'Challenge to a superfight',cd_rest:f=>'You are resting after a superfight: you can challenge from '+f+'.',coach_tag:'coach'},
+tr:{rest_me_c:(d,f)=>d+' tarihinde süper maç yaptınız. Sonraki 2 antrenman dinlenme: '+f+' tarihinden itibaren meydan okuyabilirsiniz. Meydan okumaları kabul edebilirsiniz; maç bu tarihten önce olmaz.',
+ rm_hint_c:n=>n+' rakibine yenildiniz. Hemen sonraki antrenmanda rövanş isteyebilirsiniz: aşağıdaki listede “Rövanş” düğmesi var.',
+ cd_t:'Süper maçlarım',cd_note:'Bir öğrenciye meydan okuyun: kabul ettiğinde maç hemen onaylanır. Kurallar aynı: 2 antrenman dinlenme, günde en fazla 2 süper maç, rövanş.',
+ in_calls_c:'Size meydan okundu',cd_call:'Süper maça çağır',cd_rest:f=>'Süper maç sonrası dinleniyorsunuz: '+f+' tarihinden itibaren meydan okuyabilirsiniz.',coach_tag:'antrenör'}};
+for(const l in DX21)Object.assign(D[l],DX21[l]);
+D.ru.cs_q_c='Как хотите провести схватку?';D.en.cs_q_c='How do you want to fight?';D.tr.cs_q_c='Maçı nasıl yapmak istersiniz?';

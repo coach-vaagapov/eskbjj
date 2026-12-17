@@ -171,7 +171,10 @@ service cloud.firestore {
     // Вызовы на схватку: соперник принимает, тренер подтверждает
     match /challenges/{id} {
       allow read: if approved();
-      allow create: if approved() && !isCoach()
+      // тренер тоже бросает вызовы ученикам
+      allow create: if (isCoach() && request.resource.data.from == 'coach' && request.resource.data.st == 'sent'
+          && request.resource.data.keys().hasOnly(['from', 'to', 'st', 'd', 'at', 'f', 'fd', 'rm', 'rof']))
+        || (approved() && !isCoach()
         && request.resource.data.from == myPid()
         && request.resource.data.to != myPid()
         && request.resource.data.st == 'sent'
@@ -179,13 +182,14 @@ service cloud.firestore {
         && (!('f' in request.resource.data) || request.resource.data.f in ['gi', 'nogi'])
         && (!('fd' in request.resource.data) || (request.resource.data.fd is string && request.resource.data.fd.size() == 10))
         && (!('rm' in request.resource.data) || request.resource.data.rm is bool)
-        && (!('rof' in request.resource.data) || (request.resource.data.rof is string && request.resource.data.rof.size() <= 60));
+        && (!('rof' in request.resource.data) || (request.resource.data.rof is string && request.resource.data.rof.size() <= 60)));
       // соперник принимает/отклоняет; вызвавший бесплатно отменяет, пока вызов не принят;
       // после договорённости любой из двоих может отказаться, причина обязательна (штраф в рейтинге считает приложение); при принятии приложение ставит дату схватки (fd)
       allow update: if isCoach() || (approved() && (
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'fd'])
           && (!('fd' in request.resource.data) || (request.resource.data.fd is string && request.resource.data.fd.size() == 10))
           && ((resource.data.to == myPid() && resource.data.st == 'sent' && request.resource.data.st in ['accepted', 'declined'])
+              || (resource.data.to == myPid() && resource.data.st == 'sent' && resource.data.from == 'coach' && request.resource.data.st == 'approved')
               || (resource.data.from == myPid() && resource.data.st == 'sent' && request.resource.data.st == 'cancelled')))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'by', 'why', 'wst'])
           && resource.data.st in ['accepted', 'approved']
