@@ -22,12 +22,12 @@ await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();awai
 // 1) профиль тренера: значок, фото, блок «Мои суперсхватки»
 await pg.click('.tab:nth-child(3)');await W();let t=await vtxt();
 ok(t.includes('ТРЕНЕР')&&!!(await pg.$('#view .ctag svg')),'coach profile: bold badge with icon');
-ok(t.includes('МОИ СУПЕРСХВАТКИ')||t.toLowerCase().includes('мои суперсхватки'),'coach: "Мои суперсхватки" card');
 await pg.setInputFiles('#cphf','test/icon.png');await W(900);let D=await dump();
 ok(D['photos/coach']&&D['photos/coach'].d&&D['people/coach'].ph>0,'coach photo saved');
 ok(!!(await pg.$('#view .card label.avw img')),'coach photo shown in profile');
 
-// 2) тренер вызывает Али из своего блока: окно Gi/No-Gi
+// 2) тренер вызывает Али прямо из рейтинга на вкладке «Схватки»: окно Gi/No-Gi
+await pg.click('.tab:nth-child(2)');await W();
 await pg.click('#view [data-act=c_new][data-id=a]');await W();t=await txt();
 ok(t.includes('Вызов: Али Алиев')&&t.includes('Как хотите провести схватку?')&&t.includes('Дата схватки: вт, 15.12.26'),'coach: sheet with Gi/No-Gi and date');
 await pg.screenshot({path:'test/c_sheet.png'});
@@ -55,7 +55,7 @@ await pg.click('[data-act=lang][data-v=tr]');await W();t=await vtxt();ok(t.inclu
 await pg.click('[data-act=lang][data-v=ru]');await W();await sOut();
 
 // 4) тренер проводит схватку и побеждает; потом отдых тренера и реванш для Али
-await login('coach@test.dev');await pg.click('.tab:nth-child(3)');await W();t=await vtxt();ok(t.includes('Али Алиев')&&t.includes('Сегодня')&&t.includes('подтверждена тренером · Gi · вт, 15.12.26'),'coach card: agreed fight today');
+await login('coach@test.dev');await pg.click('.tab:nth-child(2)');await W();t=await vtxt();ok(t.includes('Мои суперсхватки')&&t.includes('Али Алиев')&&t.includes('Сегодня')&&t.includes('подтверждена тренером · Gi · вт, 15.12.26'),'coach card: agreed fight today');
 await pg.click('.tab:nth-child(2)');await W();await pg.click('.card:has-text("Вызовы на схватку") [data-act=bout]');await W(500);
 ok(!!(await pg.$('[data-act=bfmt][data-v=gi].on')),'scoreboard in Gi');
 const ids=await pg.evaluate(()=>[...document.querySelectorAll('[data-act=win]')].map(b=>b.dataset.id));
@@ -63,7 +63,7 @@ await pg.click('[data-act=win][data-id=coach]');await pg.click('[data-act=how][d
 C=await chal();ok(C.find(c=>c.to==='a').st==='done','fight done '+JSON.stringify(ids));
 await pg.click('[data-act=bback]');await W();
 let rk=await pg.evaluate(()=>{const c=[...document.querySelectorAll('.card')].find(c=>/рейтинг схваток/i.test(c.innerText));return c?c.innerText:''});ok(/Khamzat Vagapov\s*ТРЕНЕР/.test(rk),'rank: coach name with badge');
-await pg.click('.tab:nth-child(3)');await W();t=await vtxt();ok(t.includes('Вы боролись в суперсхватке 15.12.26')&&!(await pg.$('#view [data-act=c_new]')),'coach rests: no challenge buttons');
+await pg.click('.tab:nth-child(2)');await W();t=await vtxt();ok(t.includes('Вы боролись в суперсхватке 15.12.26')&&!(await pg.$('#view [data-act=c_new]')),'coach rests: no challenge buttons');
 await cOut();
 await login('ali@test.dev');await pg.click('.tab:nth-child(3)');await W();
 ok(!!(await pg.$('[data-act=c_new][data-id=coach][data-rm="1"]')),'Ali can call a rematch against the coach');

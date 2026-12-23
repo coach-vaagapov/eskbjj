@@ -177,16 +177,18 @@ const wdPen=c=>c&&c.wst==='accepted'?WD_PEN_ACC:WD_PEN;
 const NS_WIN=2,NS_PEN=4,isNS=r=>!!r&&r.m==='ns',fp=n=>n<0?'−'+(-n):'+'+n;
 const ptsFor=(r,id)=>isDraw(r)?DRAWP:r.w===id?winPts(r):isNS(r)?-NS_PEN:LOSS;
 /* серия «победы-поражения-ничьи», как 29-0-0 */
-function recOf(id){let w=0,l=0,d=0;FG().res.forEach(r=>{if(r.a!==id&&r.b!==id)return;if(isDraw(r))d++;else if(r.w===id)w++;else l++});
+/* тренер может обнулить свою историю: его схватки до hcut не считаются в его рекорде, очках и истории, у соперников всё остаётся */
+const cCut=()=>{const p=(DOCS.people||{})[COACH];return p&&+p.hcut||0},hid=(id,at)=>id===COACH&&cCut()>0&&(+at||0)<=cCut();
+function recOf(id){let w=0,l=0,d=0;FG().res.forEach(r=>{if(r.a!==id&&r.b!==id||hid(id,r.ts))return;if(isDraw(r))d++;else if(r.w===id)w++;else l++});
   /* отказ от схватки в рекорде: отказавшемуся поражение, сопернику победа */
-  wdList().forEach(c=>{if(c.by===id)l++;else if(c.from===id||c.to===id)w++});return{w,l,d,n:w+l+d,txt:w+'-'+l+'-'+d}}
+  wdList().forEach(c=>{if(hid(id,c.at))return;if(c.by===id)l++;else if(c.from===id||c.to===id)w++});return{w,l,d,n:w+l+d,txt:w+'-'+l+'-'+d}}
 const recBig=o=>`<div class="rec"><b>${recOf(o.id).txt}</b><span>${t('rec_l')}</span></div>`;
 const fmtN=f=>f==='gi'?'Gi':'No-Gi';
 const bIdx=(id,st)=>st!=null?st:BI((fgt(id)||{}).belt);
 /* очки победителя: способ + Gi, бонус за старший пояс соперника, меньше за младший */
 function winPts(r){if(isNS(r))return NS_WIN;const m=mOf(r),wa=r.w===r.a,lo=wa?r.b:r.a,d=bIdx(lo,wa?r.bb:r.ab)-bIdx(r.w,wa?r.ab:r.bb);
   let p=BASE[m]+(r.f==='gi'?GIB:0);if(d>0)p+=d*BON[m];else if(d<0)p=Math.max(MINW,p+d);return p}
-function bRecs(id){return FG().res.map((r,i)=>({r,i})).filter(x=>x.r.a===id||x.r.b===id).sort((x,y)=>y.r.d.localeCompare(x.r.d)||y.i-x.i).map(x=>x.r)}
+function bRecs(id){return FG().res.map((r,i)=>({r,i})).filter(x=>(x.r.a===id||x.r.b===id)&&!hid(id,x.r.ts)).sort((x,y)=>y.r.d.localeCompare(x.r.d)||y.i-x.i).map(x=>x.r)}
 const pname=id=>{const o=fgt(id);return o?o.name:t('deleted')};
 function bCard(s){
   const rs=bRecs(s.id),R=recOf(s.id);
@@ -196,20 +198,26 @@ function bCard(s){
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('fights')}</h2>${R.n?`<span class="mu">${t('rec_s',R.txt)}</span>`:''}</div>${hpRow}
 ${(()=>{/* обычные схватки и отказы вместе, по дате (новые сверху) */
   const L=rs.map((r,i)=>({d:r.d,o:0,i,h:(()=>{const me=r.a===s.id,op=me?r.b:r.a,ms=me?r.ta:r.tb,os=me?r.tb:r.ta,win=r.w===s.id,dr=isDraw(r);return `<div class="li" ${pAct(op)}><div class="sp"><b>${fmt(r.d)}</b> · ${esc(t('vs','',pname(op)).replace(/^ · /,''))}${ctagH(op)}<div class="mu">${t('score',ms,os)}${r.f?' · '+fmtN(r.f):''}</div></div><b class="gain">${fp(ptsFor(r,s.id))}</b><span class="pill ${dr?'n':win?'g':'r'}">${dr?t('draw'):isNS(r)&&!win?t('ns_t'):t(win?'win':'loss')+' · '+t('ml_'+mOf(r))}</span></div>`})()}))
-  .concat(wdList().filter(c=>c.from===s.id||c.to===s.id).map(c=>({d:c.at?dkey(new Date(c.at)):'',o:c.at||0,i:0,h:(()=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li" ${pAct(op)}><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${ctagH(op)}${c.why&&seeWhy?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`})()})))
+  .concat(wdList().filter(c=>(c.from===s.id||c.to===s.id)&&!hid(s.id,c.at)).map(c=>({d:c.at?dkey(new Date(c.at)):'',o:c.at||0,i:0,h:(()=>{const me=c.by===s.id,op=c.from===s.id?c.to:c.from;return `<div class="li" ${pAct(op)}><div class="sp"><b>${c.at?fmt(dkey(new Date(c.at))):''}</b> · ${esc(me?t('wd_l',pname(op)):t('br_l',pname(op)))}${ctagH(op)}${c.why&&seeWhy?`<div class="mu">${esc(t('wd_why',c.why))}</div>`:''}</div><b class="gain">${me?'−'+wdPen(c):'+'+WD_BON}</b><span class="pill ${me?'r':'g'}">${t(me?'wd_p':'br_p')}</span></div>`})()})))
   .sort((x,y)=>y.d.localeCompare(x.d)||y.o-x.o||x.i-y.i);
-  return L.length?L.slice(0,15).map(x=>x.h).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_fights')}</p>`})()}</div>`}
+  return L.length?L.slice(0,15).map(x=>x.h).join(''):`<p class="mu" style="margin:8px 0 0">${t('no_fights')}</p>`})()}${ROLE==='coach'&&s.id===COACH?chdBox():''}</div>`}
 function fRank(){
   const F=FG(),m={};fighters().forEach(s=>{m[s.id]={s,w:0,l:0,d:0,ws:0,pts:0}});
-  F.res.forEach(r=>{if(isDraw(r)){[r.a,r.b].forEach(id=>{if(m[id]){m[id].d++;m[id].pts+=DRAWP}});return}const lo=r.w===r.a?r.b:r.a,k=mOf(r);if(m[r.w]){m[r.w].w++;m[r.w].pts+=winPts(r);if(k==='sub')m[r.w].ws++}if(m[lo]){m[lo].l++;m[lo].pts+=isNS(r)?-NS_PEN:LOSS}});
+  F.res.forEach(r=>{if(isDraw(r)){[r.a,r.b].forEach(id=>{if(m[id]&&!hid(id,r.ts)){m[id].d++;m[id].pts+=DRAWP}});return}const lo=r.w===r.a?r.b:r.a,k=mOf(r);if(m[r.w]&&!hid(r.w,r.ts)){m[r.w].w++;m[r.w].pts+=winPts(r);if(k==='sub')m[r.w].ws++}if(m[lo]&&!hid(lo,r.ts)){m[lo].l++;m[lo].pts+=isNS(r)?-NS_PEN:LOSS}});
   /* отказ от договорённой схватки: отказавшемуся −2 или −3 (wdPen), сопернику +WD_BON */
-  wdList().forEach(c=>{const op=c.from===c.by?c.to:c.from;if(m[c.by]){const p=wdPen(c);m[c.by].pts-=p;m[c.by].l++;m[c.by].wd=(m[c.by].wd||0)+1;m[c.by].wdp=(m[c.by].wdp||0)+p}if(m[op]){m[op].pts+=WD_BON;m[op].w++;m[op].br=(m[op].br||0)+1}});
+  wdList().forEach(c=>{const op=c.from===c.by?c.to:c.from;if(m[c.by]&&!hid(c.by,c.at)){const p=wdPen(c);m[c.by].pts-=p;m[c.by].l++;m[c.by].wd=(m[c.by].wd||0)+1;m[c.by].wdp=(m[c.by].wdp||0)+p}if(m[op]&&!hid(op,c.at)){m[op].pts+=WD_BON;m[op].w++;m[op].br=(m[op].br||0)+1}});
   return Object.values(m).filter(x=>x.w+x.l+x.d>0||x.wd||x.br).map(x=>({...x,n:x.w+x.l+x.d})).sort((a,b)=>b.pts-a.pts||b.ws-a.ws||b.w-a.w||b.n-a.n||cmpN(a.s,b.s))}
+/* единый список: вверху те, у кого уже есть рекорд (по очкам), ниже — кто ещё не боролся; вызвать можно прямо отсюда */
+const RK_N=8;
 function rankCard(){
-  const rows=fRank(),shown=frOpen?rows:rows.slice(0,3),more=rows.length>3;
-  return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('f_rank')}</h2><button class="qb ${rkQ?'on':''}" data-act="rkq" aria-label="${esc(t('how_pts'))}" title="${esc(t('how_pts'))}">?</button></div>
-<div style="margin-top:6px" ${more?'data-act="frt"':''}>${rows.length?shown.map((r,i)=>`<div class="li" ${pAct(r.s.id)}><span class="rk ${i===0?'r1':''}">${i+1}</span>${av(r.s,34)}<div class="sp"><b>${esc(r.s.name)}</b>${vt(r.s)}${ctagH(r.s.id)}<div class="mu"><b class="rk2">${r.w}-${r.l}-${r.d}</b>${r.ws?' · '+t('by_sub',r.ws):''}${r.wd?' · '+t('wd_row',r.wd,r.wdp):''}${r.br?' · '+t('br_row',r.br*WD_BON):''}</div></div><b>${r.pts<0?'−'+(-r.pts):r.pts}</b></div>`).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
-${more?`<button class="lnk" data-act="frt">${frOpen?t('collapse'):t('show_all',rows.length)}</button>`:''}</div>`}
+  const me=MEF(),R=ROLE==='student'?recFor(me):[],mw=+(fgt(me)||{}).w||0,rk=fRank(),has=new Set(rk.map(x=>x.s.id)),ri=id=>{const i=R.indexOf(id);return i<0?99:i};
+  const no=fighters().filter(s=>!has.has(s.id)&&s.id!==me).sort((a,b)=>ri(a.id)-ri(b.id)||Math.abs((+a.w||0)-mw)-Math.abs((+b.w||0)-mw)||cmpN(a,b)).map(s=>({s,no:1}));
+  const all=rk.concat(no),shown=frOpen?all:all.slice(0,RK_N),more=all.length>RK_N;
+  const row=(r,i)=>{const s=r.s,mine=s.id===me,b=mine?'':callBtn(s),sub=[s.w?s.w+' '+t('kg'):'',beltN(s.belt)].filter(Boolean).join(' · ');
+    return `${r.no&&(i===0||!shown[i-1].no)?`<div class="rkh">${t('rk_no')}</div>`:''}<div class="li rkr${i===0&&!r.no?' top1':''}${mine?' mine':''}" data-rk="${esc(s.id)}"><div class="row sp rkm" ${pAct(s.id)}>${r.no?'':`<span class="rk ${i===0?'r1':''}">${i+1}</span>`}${av(s,42)}<div class="sp"><b>${esc(s.name)}</b>${vt(s)}${ctagH(s.id)}<div class="mu"><b class="rk2">${r.no?recOf(s.id).txt:r.w+'-'+r.l+'-'+r.d}</b>${sub?' · '+sub:''}</div>${r.ws||r.wd||r.br?`<div class="mu">${[r.ws?t('by_sub',r.ws):'',r.wd?t('wd_row',r.wd,r.wdp):'',r.br?t('br_row',r.br*WD_BON):''].filter(Boolean).join(' · ')}</div>`:''}${mine?`<span class="tagm">${t('rk_you')}</span>`:R.includes(s.id)?`<span class="tagm">${t('rk_fit')}</span>`:''}${!mine&&sfResting(s.id)?`<div class="mu rst">${esc(t('rest_op',fmt(sfLast(s.id)),fdTxt(sfFree(s.id))))}</div>`:''}</div></div><div class="rks">${r.no?'':`<span class="ptsv"><b>${r.pts<0?'−'+(-r.pts):r.pts}</b> ${t('rk_pts')}</span>`}${b}</div></div>`};
+  return `<div class="card" id="rkcard"><div class="row"><h2 class="sp" style="margin:0">${t('f_rank')}</h2><button class="qb ${rkQ?'on':''}" data-act="rkq" aria-label="${esc(t('how_pts'))}" title="${esc(t('how_pts'))}">?</button></div><div class="mu" style="margin-top:2px">${t(ROLE==='coach'?'rk_note_c':'rk_note')}</div>
+<div style="margin-top:8px">${shown.length?shown.map(row).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
+${more?`<button class="lnk" data-act="frt">${frOpen?t('collapse'):t('rk_all',all.length)}</button>`:''}</div>`}
 
 /* ---------- подбор пар: 1) вес (до 3 кг считается равным), 2) пояс, 3) регалии ---------- */
 const BI=b=>Math.max(0,BELTS.indexOf(b)),WTOL=8,pk=(a,b)=>[a,b].sort().join('|');
@@ -281,6 +289,7 @@ ${dn?`<div class="row" style="margin-top:10px;align-items:flex-start"><div class
 ${fMsg.map(m=>`<p class="pill o" style="margin:10px 0 0;white-space:normal;display:block">${t(m[0],m[1])}</p>`).join('')}</div>
 ${ps.length?`<div class="card"><h2>${t('fights')}</h2>${ps.map((p,i)=>{const k=p[0].id+'|'+p[1].id,sb=F.sb[k],rr=sb&&sb.rid?F.res.find(r=>r.id===sb.rid):null,mid=sb&&(sb.a.length||sb.b.length)?`<b>${sbT(sb.a)} : ${sbT(sb.b)}</b>`:'<b>VS</b>',wn=rr&&!isDraw(rr)?by(rr.w):null,bf=(rr&&rr.f)||(sb&&sb.f)||ff;
   return `<div class="li pair" style="display:block" data-act="bout" data-k="${k}"><div class="row" style="gap:6px"><span class="pl">${fmtN(bf)}</span>${i===0&&regs(p[0]).pts+regs(p[1]).pts>0?`<span class="pill o">${t('main_ev')}</span>`:''}</div><div class="row" style="margin-top:6px">${side(p[0])}${mid}${side(p[1],1)}</div><div class="mu" style="margin-top:4px">${why(p[0],p[1])}</div>${wn?`<div style="margin-top:4px;font-size:13px">${t('winner_is','<b>'+esc(wn.name)+'</b>')} · ${t('ml_'+mOf(rr))} · <b>+${winPts(rr)}</b></div>`:isDraw(rr)?`<div style="margin-top:4px;font-size:13px"><b>${t('draw')}</b> · ${t('draw_each',DRAWP)}</div>`:''}</div>`}).join('')}<div class="mu" style="margin-top:8px">${t('tap_fight')}</div></div>`:''}
+${coachDuelCard()}
 ${chCard()}
 ${rankCard()}
 <div class="card"><h2>${t('groups_l')}</h2><div class="chips">${GRP.map(g=>`<button class="chip ${G.includes(g)?'on':''}" data-act="fgrp" data-v="${g}">${GN(g)}<small>${S.st.filter(s=>!isInd(s)&&(s.g||'o')===g).length}</small></button>`).join('')}</div>
@@ -438,7 +447,6 @@ function vCoach(){
 <div class="sp"><input class="nm" data-cf="name" value="${esc(c.name)}"><div style="margin-top:6px">${ctagH(COACH)}</div>${c.ph?`<button class="lnk2" data-act="cphdel">${t('del_ph')}</button>`:''}</div></div>
 <div class="f"><select data-cf="belt" style="flex:2 1 170px">${BELTS.map(x=>`<option value="${x}" ${x===c.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select><label class="lb">${t('weight')}<input type="number" data-cf="w" value="${c.w}" step="any" inputmode="decimal"></label></div>
 <div class="mu" style="margin-top:8px">${t('titles',rtxt(c)||'—')}</div>${recBig(coachF())}</div>
-${coachDuelCard()}
 ${pushCard()}
 ${c.cur?sesCard(c.cur):nextCard()}
 ${achCard(c)}
@@ -587,7 +595,7 @@ async function shareFile(k){
 function renderSheet(){
   const el=$('#sheet');if(!el)return;
   const s=shr&&S.st.find(q=>q.id===shr.sid);
-  if(!s){shr=null;el.innerHTML='';document.body.classList.remove('lock');return}
+  if(!s){shr=null;sheetOut(el);el.innerHTML='';document.body.classList.remove('lock');return}
   const shs=S.st.find(x=>x.id===shr.sid),O=[['ach',t('ach').split(' ')[0]],['fit',t('fights')],['pay',isInd(shs)?t('pkg_t'):t('payment')],['att',t('attendance')]].filter(x=>!(x[0]==='fit'&&isInd(shs))),rd=shr.png&&!shr.busy;
   el.innerHTML=`<div class="ov" data-act="shx"></div><div class="sh${shr.fresh?' up':''}">
 <div class="row"><b class="sp" style="font-size:17px">${t('share_t')}</b><button class="x" data-act="shx" aria-label="${esc(t('close'))}">×</button></div>
@@ -698,13 +706,47 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
 
 /* ---------- отрисовка и переходы ---------- */
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-function slide(v,html,m,y){
+/* ---------- плавность ----------
+   Экран «вырастает» из строки, на которую нажали, а фото перелетает на своё место; назад — складывается обратно.
+   Вкладки выезжают в нужную сторону, карточки поднимаются по очереди. Раскрытие блоков раздвигает соседние карточки. */
+const EZ='cubic-bezier(.32,.72,0,1)',FXON=()=>!RM()&&!!Element.prototype.animate;
+let TAPR=null;
+document.addEventListener('click',e=>{TAPR=null;const b=e.target.closest&&e.target.closest('[data-act]');if(!b||b.closest('.ghost'))return;
+  const row=b.closest('.li,.si,.srow,.card')||b,r=row.getBoundingClientRect(),a=row.querySelector('.av,.gav'),ar=a&&a.getBoundingClientRect();
+  TAPR={at:Date.now(),t:r.top,l:r.left,w:r.width,h:r.height,av:ar&&{t:ar.top,l:ar.left,w:ar.width}}},true);
+const tapped=()=>TAPR&&Date.now()-TAPR.at<120?TAPR:null;
+const rise=(els,o)=>{if(!FXON())return;[...els].slice(0,9).forEach((el,i)=>el.animate([{opacity:0,transform:`translate(${o&&o.x||0}px,${o&&o.y!=null?o.y:16}px)`},{opacity:1,transform:'none'}],{duration:420,delay:i*32,easing:EZ,fill:'backwards'}))};
+/* обрезка элемента до прямоугольника нажатой строки (координаты экрана) */
+const clipTo=(el,z)=>{const r=el.getBoundingClientRect(),n=x=>Math.max(0,x).toFixed(1)+'px';return `inset(${n(z.t-r.top)} ${n(r.right-z.l-z.w)} ${n(r.bottom-z.t-z.h)} ${n(z.l-r.left)} round 20px)`};
+const flyAv=(el,a,back)=>{if(!el||!a)return;const r=el.getBoundingClientRect();if(!r.width)return;const f={transformOrigin:'0 0',transform:`translate(${a.l-r.left}px,${a.t-r.top}px) scale(${a.w/r.width})`},o={transformOrigin:'0 0',transform:'none'};el.animate(back?[o,f]:[f,o],{duration:460,easing:EZ,fill:back?'forwards':'none'})};
+/* раскрытие и сворачивание на том же экране */
+const flipSnap=v=>{const o={};[...v.children].forEach((c,i)=>{const h=c.querySelector&&c.querySelector('h2'),k=(h?h.textContent:c.tagName+i),r=c.getBoundingClientRect();if(!(k in o))o[k]={t:r.top,h:r.height}});return o};
+const flipPlay=(v,o)=>{if(!o||!FXON())return;[...v.children].forEach((c,i)=>{const h=c.querySelector&&c.querySelector('h2'),k=(h?h.textContent:c.tagName+i),p=o[k],r=c.getBoundingClientRect();if(r.top>innerHeight*1.5)return;
+  if(!p){if(c.classList.contains('card'))c.animate([{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],{duration:320,easing:EZ});return}
+  const dy=p.t-r.top,dh=r.height-p.h,K=[{},{}];if(Math.abs(dy)>1){K[0].transform=`translateY(${dy}px)`;K[1].transform='none'}
+  if(dh>2){K[0].clipPath=`inset(0 0 ${dh}px 0 round 20px)`;K[1].clipPath='inset(0 0 0 0 round 20px)'}
+  if(K[0].transform||K[0].clipPath)c.animate(K,{duration:380,easing:EZ})})};
+/* окна снизу уезжают вниз, а не пропадают */
+function sheetOut(el){if(!el||!el.innerHTML||!FXON())return;const g=document.createElement('div');g.className='shx';g.setAttribute('aria-hidden','true');const sh=el.querySelector('.sh'),st=sh?sh.scrollTop:0;while(el.firstChild)g.appendChild(el.firstChild);
+  g.querySelectorAll('[id],[data-act]').forEach(x=>{x.removeAttribute('id');x.removeAttribute('data-act')});document.body.appendChild(g);
+  const s=g.querySelector('.sh'),o=g.querySelector('.ov');if(s){s.classList.remove('up');s.scrollTop=st;s.animate([{transform:'none'},{transform:'translateY(105%)'}],{duration:300,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'})}
+  if(o)o.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'});setTimeout(()=>g.remove(),310)}
+function slide(v,html,m,y,z){
   document.querySelectorAll('.ghost').forEach(g=>g.remove());
   const r=v.getBoundingClientRect(),g=document.createElement('div');
   g.className='ghost g-'+m;g.style.top=r.top+'px';g.style.left=r.left+'px';g.style.width=r.width+'px';
   while(v.firstChild)g.appendChild(v.firstChild);
   g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
   document.body.appendChild(g);
-  v.innerHTML=html;v.className='a-'+m;scrollTo(0,y);
-  clearTimeout(aT);aT=setTimeout(()=>{document.querySelectorAll('.ghost').forEach(q=>q.remove());v.className=''},380);
+  if(!FXON()||!z){v.innerHTML=html;v.className='a-'+m;scrollTo(0,y);
+    clearTimeout(aT);aT=setTimeout(()=>{document.querySelectorAll('.ghost').forEach(q=>q.remove());v.className=''},380);return}
+  const D={duration:460,easing:EZ,fill:'both'};let an;
+  if(m==='push'){v.innerHTML=html;v.className='z-top';scrollTo(0,y);
+    const p=z.av;an=v.animate([{clipPath:clipTo(v,z)},{clipPath:clipTo(v,{t:-40,l:-40,w:innerWidth+80,h:v.getBoundingClientRect().bottom+80})}],D);
+    g.animate([{transform:'none',opacity:1},{transform:'scale(.94)',opacity:.35}],D);
+    const a=v.querySelector('.av,.gav');flyAv(a,p);rise([...v.children].slice(1),{y:26})}
+  else{g.className='ghost z-top';g.style.minHeight='100vh';v.innerHTML=html;v.className='z-un';scrollTo(0,y);
+    g.animate([{clipPath:clipTo(g,{t:-40,l:-40,w:innerWidth+80,h:innerHeight+80}),opacity:1},{opacity:1,offset:.6},{clipPath:clipTo(g,z),opacity:0}],D);flyAv(g.querySelector('.av,.gav'),z.av,1);
+    an=v.animate([{transform:'scale(.94)',opacity:.35},{transform:'none',opacity:1}],D)}
+  clearTimeout(aT);aT=setTimeout(()=>{document.querySelectorAll('.ghost').forEach(q=>q.remove());v.className='';if(an)an.cancel()},470);
 }

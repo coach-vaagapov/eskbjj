@@ -69,7 +69,7 @@ await pg.click('[data-act=smark][data-v="1"]');await W(400);d=await dump();ok(d[
 await sOut();
 // --- групповой ученик просит индивидуальные
 await login('ali@test.dev','secret1');await pg.click('[data-act=guide_ok]');await W();
-ok((await tabs()).length===5,'group tabs');
+ok((await tabs()).length===4,'group tabs');
 await pg.click('.tab:nth-child(3)');await W();t=await txt();ok(!t.includes('Инд Индов'),'individual not in challenge list');
 await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(t.toLowerCase().includes('индивидуальные занятия'),'ind card for group');
 await pg.click('[data-act=ind_more]');await W();t=await txt();ok(t.includes('10 занятий за 15 000 ₺')&&t.includes('20:00–21:00'),'ind info');

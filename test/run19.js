@@ -20,11 +20,11 @@ await login('coach@test.dev');await pg.click('.tab:nth-child(4)');await W();awai
 // 1) нижнее меню и шапка
 await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();
 const nav=await pg.$$eval('#bnav .bt',L=>L.map(b=>b.dataset.v+':'+b.querySelector('.bl').innerText.trim()+':'+!!b.querySelector('.bi svg')));
-ok(JSON.stringify(nav)===JSON.stringify(['inbox:События:true','duel:Вызовы:true','rank:Рейтинг:true','chat:Чат:true','me:Профиль:true']),'bottom menu: События, Вызовы, Рейтинг, Чат, Профиль with icons '+JSON.stringify(nav));
+ok(JSON.stringify(nav)===JSON.stringify(['inbox:События:true','rank:Рейтинг:true','chat:Чат:true','me:Профиль:true']),'bottom menu: События, Рейтинг, Чат, Профиль with icons '+JSON.stringify(nav));
 ok(await pg.$eval('#bnav .bt.on',b=>b.dataset.v)==='rank','starts on Рейтинг');
 ok(!(await pg.$('#tabs .tab'))&&!(await pg.$('#lang button'))&&!!(await pg.$('#gear [data-act=sset]')),'header: only the gear');
 const box=await pg.$eval('#bnav',e=>{const r=e.getBoundingClientRect();return{b:Math.round(r.bottom),h:Math.round(r.height),pos:getComputedStyle(e).position}});ok(box.pos==='fixed'&&box.b===844,'menu fixed at the bottom '+JSON.stringify(box));
-await pg.click('#bnav .bt[data-v=duel]');await W();ok((await vtxt()).startsWith('Вызовы')&&await pg.$eval('#bnav .bt.on',b=>b.dataset.v)==='duel','tap Вызовы');
+await pg.click('#bnav .bt[data-v=rank]');await W();ok((await vtxt()).startsWith('Рейтинг')&&await pg.$eval('#bnav .bt.on',b=>b.dataset.v)==='rank','tap Рейтинг');
 await pg.click('#bnav .bt[data-v=inbox]');await W();ok(await pg.$eval('#bnav .bt.on',b=>b.dataset.v)==='inbox','tap События');
 
 // 2) окно настроек
@@ -33,7 +33,7 @@ ok(!!(await pg.$('.sh.half'))&&t.includes('Настройки')&&t.includes('Я�
 const hh=await pg.$eval('.sh.half',e=>e.getBoundingClientRect().height);ok(hh>=844*0.49,'about half the screen '+hh);
 const order=await pg.$$eval('.sh .srow',L=>L.map(b=>b.dataset.v));ok(order[order.length-1]==='ct','Контакты at the very bottom '+JSON.stringify(order));
 await pg.click('[data-act=ssec][data-v=lang]');await W();await pg.click('.ssub [data-act=lang][data-v=en]');await W();t=await txt();
-ok(t.includes('Settings')&&t.includes('Language')&&t.includes('English')&&(await pg.$$eval('#bnav .bl',L=>L.map(x=>x.innerText).join(',')))==='Events,Duels,Ranking,Chat,Profile','language switched to English in the sheet');
+ok(t.includes('Settings')&&t.includes('Language')&&t.includes('English')&&(await pg.$$eval('#bnav .bl',L=>L.map(x=>x.innerText).join(',')))==='Events,Ranking,Chat,Profile','language switched to English in the sheet');
 await pg.click('.ssub [data-act=lang][data-v=ru]');await W();
 await pg.click('[data-act=ssec][data-v=ct]');await W();t=await txt();
 const hrefs=await pg.$$eval('.ssub a.ct',L=>L.map(a=>a.href));ok(t.includes('Чат с тренером')&&hrefs.includes('https://instagram.com/eskbjj')&&hrefs.includes('https://wa.me/79380232005'),'contacts: chat, Instagram, WhatsApp '+JSON.stringify(hrefs));

@@ -37,7 +37,7 @@ await tap('[data-act=peer_back]');t=await vtxt();ok(t.includes('Рейтинг �
 // имя в списке вызовов тоже открывает страницу
 await tap('.tab:nth-child(3)');ok(!!(await pg.$('[data-act=peer][data-id=a]')),'duel list: athlete row opens page');
 await tap('[data-act=peer][data-id=a]');t=await vtxt();ok(t.includes('Это скрытый профиль'),'opened from challenge list');
-await tap('[data-act=peer_back]');t=await vtxt();ok(t.toLowerCase().includes('бросить вызов'),'back to challenge list');
+await tap('[data-act=peer_back]');t=await vtxt();ok(t.toLowerCase().includes('рейтинг схваток'),'back to challenge list');
 await sOut();
 
 // 2) Али: рейтинг → Бек (история открыта) → нажатие на строку истории → Али → назад → Бек → назад

@@ -61,7 +61,7 @@ await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]')
 // --- Али: рейтинг, профиль, отметка, вызов
 await login('ali@test.dev','secret1');
 t=await txt();ok(t.includes('Как пользоваться приложением'),'welcome guide');await pg.click('[data-act=guide_ok]');await W(300);
-t=await txt();ok(t.includes('Рейтинг')&&t.includes('Профиль')&&t.includes('Вызовы'),'student tabs');
+t=await txt();ok(t.includes('Рейтинг')&&t.includes('Профиль')&&!t.includes('Вызовы\n')&&t.includes('Вызвать'),'student tabs');
 await pg.screenshot({path:'test/s_rank.png',fullPage:true});
 ok(t.toLowerCase().includes('рейтинг посещаемости')&&t.toLowerCase().includes('рейтинг схваток'),'student rankings');
 await pg.clock.setSystemTime(new Date('2026-12-17T20:30:00'));await pg.click('.tab:nth-child(2)');await W();
@@ -100,6 +100,6 @@ await pg.click('.tab:nth-child(3)');await W();await pg.click('[data-act=a_out]')
 await login('ali@test.dev','secret1');await pg.click('.tab:nth-child(5)');await W();
 t=await txt();ok(t.includes('подтвердил твою отметку')&&t.includes('подтвердил схватку'),'student events');
 await pg.screenshot({path:'test/s_events.png',fullPage:true});
-await pg.click('[data-act=lang][data-v=tr]');t=await txt();const left=(t.match(/[А-Яа-яЁё]+/g)||[]).filter(w=>!['Али','Алиев','Бек','Беков','Вахид','Вахидов'].includes(w));ok(left.length===0,'TR no Russian: '+left.slice(0,10));
+await pg.click('[data-act=lang][data-v=tr]');await W(500);t=await txt();const left=(t.match(/[А-Яа-яЁё]+/g)||[]).filter(w=>!['Али','Алиев','Бек','Беков','Вахид','Вахидов'].includes(w));ok(left.length===0,'TR no Russian: '+left.slice(0,10));
 await pg.click('[data-act=lang][data-v=ru]');
 console.log('ERRORS:',errs);await br.close()})();

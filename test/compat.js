@@ -2,7 +2,7 @@
 // Теперь у ученика нижнее меню (События, Вызовы, Рейтинг, Чат, Профиль), язык и контакты — в окне по шестерёнке,
 // выход — в «Профиле». Здесь старые действия проверок переводятся на новое расположение.
 let done=false;
-const OLD={1:'rank',2:'me',3:'duel',4:'chat',5:'inbox'},OLDC={1:'st',2:'fight',3:'coach',4:'inbox'};
+const OLD={1:'rank',2:'me',3:'rank',4:'chat',5:'inbox'},OLDC={1:'st',2:'fight',3:'coach',4:'inbox'};
 const role=pg=>pg.evaluate(()=>document.body.classList.contains('hasbn')?((document.getElementById('bnav')||{}).dataset||{}).role||'s':'').catch(()=>'');
 const stu=pg=>role(pg).then(r=>r==='s');
 // элементы в снимке старой страницы во время перехода (.ghost) не считаются: нажать на них нельзя

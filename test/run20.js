@@ -51,9 +51,9 @@ await pg.click('[data-act=chat_back]');await W();await sOut();
 // 4) Али: рекомендации и общий чат
 await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W();
 ok(await pg.$eval('#bnav .bt[data-v=chat] .cnt',e=>e.innerText)==='2','Ali: 2 unread in group');
-await pg.click('#bnav .bt[data-v=duel]');await W();t=await vtxt();
-const ids=await pg.$$eval('#view .li.itm [data-act=peer]',L=>L.map(e=>e.dataset.id));
-ok(t.includes('Рекомендуем')&&t.includes('Все остальные спортсмены')&&JSON.stringify(ids.slice(0,5))===JSON.stringify(['e','h','g','b','d']),'recommended 5 first '+JSON.stringify(ids));
+await pg.click('#bnav .bt[data-v=rank]');await W();await pg.click('#rkcard [data-act=frt]');await W();t=await vtxt();
+const ids=await pg.$$eval('#rkcard [data-rk]:not(.mine) [data-act=peer]',L=>L.map(e=>e.dataset.id));
+ok(t.includes('Подходит тебе')&&JSON.stringify(ids.slice(0,5))===JSON.stringify(['b','e','h','g','d']),'recommended first (with a record on top) '+JSON.stringify(ids));
 ok(ids.length===9&&['c','f','i','coach'].every(x=>ids.slice(5).includes(x)),'then all others, anyone can be challenged');
 await pg.screenshot({path:'test/rec_duel.png',fullPage:true});
 await pg.click('#bnav .bt[data-v=chat]');await W();await pg.click('[data-act=schat_g]');await W();t=await vtxt();ok(t.includes('Бек Беков')&&t.includes('Я буду!'),'Ali sees Bek in group');

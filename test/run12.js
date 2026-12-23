@@ -35,7 +35,7 @@ await pg.fill('#wd_r','травма колена');await pg.click('[data-act=c_w
 C=await chal();const w=C.find(c=>c.st==='withdrawn');ok(w&&w.by==='b'&&w.why==='травма колена'&&w.wst==='accepted','withdrawn with reason, wst=accepted');
 t=await txt();ok(t.includes('Схватка отменена: −2 очка'),'toast −2');
 await pg.click('.tab:nth-child(1)');await W();let r=await rankTxt();
-ok(/Али Алиев \| 2-0-0 · болевым 1 · за готовность \+1 \| 7/.test(r)&&/Бек Беков \| 0-2-0 · отказов 1 \(−2\) \| −1/.test(r),'rank: Ali 6+1=7, Bek 1−2=−1 :: '+r);
+ok(/Али Алиев \| 2-0-0 [^|]*\| болевым 1 · за готовность \+1 \|( [^|]*\|)? 7 очк/.test(r)&&/Бек Беков \| 0-2-0 [^|]*\| отказов 1 \(−2\) \|( [^|]*\|)? −1 очк/.test(r),'rank: Ali 6+1=7, Bek 1−2=−1 :: '+r);
 await pg.click('.tab:nth-child(2)');await W();t=await txt();ok(t.includes('отказ от схватки с Али Алиев')&&t.includes('−2')&&t.includes('Поражение · отказ')&&t.includes('0-2-0'),'Bek profile shows withdrawal −2 as loss, record 0-2-0');
 await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Ты отказался от схватки с Али Алиев: −2'),'Bek event −2');
 await sOut();
@@ -53,7 +53,7 @@ await pg.click('[data-act=wd_open]');await W();t=await txt();ok(t.includes('Сх
 await pg.click('[data-act=c_wd]');await W(500);C=await chal();ok(C.filter(c=>c.st==='withdrawn').length===1,'approved: empty reason blocked');
 await pg.fill('#wd_r','семейные обстоятельства');await pg.click('[data-act=c_wd]');await W(600);C=await chal();ok(C.filter(c=>c.st==='withdrawn').length===2&&C.some(c=>c.st==='withdrawn'&&c.by==='a'&&c.why==='семейные обстоятельства'&&c.wst==='approved'),'withdraw after approval with reason, wst=approved');
 t=await txt();ok(t.includes('Схватка отменена: −3 очка'),'toast −3');
-await pg.click('.tab:nth-child(1)');await W();r=await rankTxt();ok(/Али Алиев \| 2-1-0 · болевым 1 · отказов 1 \(−3\) · за готовность \+1 \| 4/.test(r)&&/Бек Беков \| 1-2-0 · отказов 1 \(−2\) · за готовность \+1 \| 0/.test(r),'after 2nd: Ali 7−3=4, Bek −1+1=0 :: '+r);
+await pg.click('.tab:nth-child(1)');await W();r=await rankTxt();ok(/Али Алиев \| 2-1-0 [^|]*\| болевым 1 · отказов 1 \(−3\) · за готовность \+1 \|( [^|]*\|)? 4 очк/.test(r)&&/Бек Беков \| 1-2-0 [^|]*\| отказов 1 \(−2\) · за готовность \+1 \|( [^|]*\|)? 0 очк/.test(r),'after 2nd: Ali 7−3=4, Bek −1+1=0 :: '+r);
 await pg.click('[data-act=rkq]');await W();t=await txt();ok(t.includes('Отказ от схватки после согласия соперника: −2 очка. Если схватку уже подтвердил и тренер: −3. Причина обязательна.'),'rule text');
 await sOut();await login('bek@test.dev');await pg.click('.tab:nth-child(5)');await W();t=await txt();ok(t.includes('Али Алиев отказался от схватки с тобой. Причина: семейные обстоятельства. Тебе +1'),'Bek event with reason');await sOut();
 // 5) неявка: договорились, тренер подтвердил, Бек не пришёл

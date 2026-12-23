@@ -23,7 +23,7 @@ await login('ali@test.dev');await pg.click('[data-act=guide_ok]');await W(600);
 let g=await pg.evaluate(()=>{const e=document.querySelector('.pgate');return e&&{bg:getComputedStyle(e).backgroundColor,z:getComputedStyle(e).zIndex,txt:e.innerText}});
 ok(g&&g.bg==='rgb(255, 212, 0)'&&+g.z>=150&&g.txt.includes('Будешь сегодня в зале')&&g.txt.includes('18:30'),'yellow poll screen over everything');
 await pg.screenshot({path:'test/gate.png'});
-let blocked=false;try{await pg.click('.bt[data-v=duel]',{timeout:1500})}catch(e){blocked=true}ok(blocked,'app blocked until answered');
+let blocked=false;try{await pg.click('.bt[data-v=rank]',{timeout:1500})}catch(e){blocked=true}ok(blocked,'app blocked until answered');
 await pg.click('.pgate [data-act=poll][data-v=gi]');await W(600);
 ok(!(await pg.$('.pgate')),'answer → screen disappears');
 let D=await pg.evaluate(()=>__mock.dump().docs['plan/a_2026-12-17']);ok(D&&D.a==='gi','answer saved');
@@ -31,10 +31,10 @@ await pg.click('.bt[data-v=me]');await W();let t=await vtxt();ok(t.toLowerCase()
 await pg.click('#view [data-act=poll][data-v=nogi]');await W(500);D=await pg.evaluate(()=>__mock.dump().docs['plan/a_2026-12-17']);ok(D.a==='nogi','changed in profile');
 // 2) рейтинг: схватки выше посещаемости, подсказки внизу
 await pg.click('.bt[data-v=rank]');await W();t=(await vtxt()).toLowerCase();
-const iF=t.indexOf('рейтинг схваток'),iA=t.indexOf('рейтинг посещаемости'),iH1=t.indexOf('как считаются очки'),iH2=t.indexOf('как считается рейтинг посещаемости');
+const iF=t.indexOf('рейтинг схваток'),iA=t.indexOf('рейтинг посещаемости'),iH1=t.indexOf('как работают вызовы и очки'),iH2=t.indexOf('как считается рейтинг посещаемости');
 ok(iF>0&&iF<iA,'fights ranking above attendance');ok(iH1>iA&&iH2>iA,'help blocks at the bottom');
 await pg.click('#view [data-act=rkq]');await W(500);ok((await vtxt()).includes('Победа: болевой 5'),'"?" opens rules at the bottom');
-await pg.click('.bt[data-v=duel]');await W();t=(await vtxt()).toLowerCase();ok(t.lastIndexOf('как работают вызовы')>t.indexOf('бросить вызов'),'duel help at the bottom');
+await pg.click('.bt[data-v=rank]');await W();t=(await vtxt()).toLowerCase();ok(t.lastIndexOf('как работают вызовы')>t.indexOf('рейтинг схваток'),'duel help at the bottom');
 // 3) «События»: отсчёт и счёт
 await pg.click('.bt[data-v=inbox]');await W();t=await vtxt();
 ok(/Придут\s*1\/3/.test(t)&&/Не идут\s*0\/3/.test(t)&&/Воздержались\s*2\/3/.test(t)&&/02:29:\d\d/.test(t),'events: live count + countdown '+(t.match(/\d\d:\d\d:\d\d/)||[''])[0]);
@@ -46,7 +46,7 @@ const opts=await pg.$$eval('.ssub [data-act=theme]',L=>L.map(b=>b.innerText.trim
 await pg.click('.ssub [data-act=theme][data-v=sport]');await W();ok(await pg.evaluate(()=>document.documentElement.dataset.theme==='sport'&&getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()==='#e10600'),'sport theme applied');
 await pg.click('.sh button.x[data-act=sset_close]');await W();await pg.screenshot({path:'test/th_sport.png'});
 await pg.click('[data-act=sset]');await W();await pg.click('[data-act=ssec][data-v=theme]');await W();await pg.click('.ssub [data-act=theme][data-v=emoji]');await W();await pg.click('.sh button.x[data-act=sset_close]');await W();
-ok((await pg.$$eval('#bnav .emo',L=>L.map(e=>e.textContent).join('')))==='🔔⚔️🏆💬👤','emoji theme: emoji menu');await pg.screenshot({path:'test/th_emoji.png'});
+ok((await pg.$$eval('#bnav .emo',L=>L.map(e=>e.textContent).join('')))==='🔔🏆💬👤','emoji theme: emoji menu');await pg.screenshot({path:'test/th_emoji.png'});
 await pg.reload();await W(900);ok(await pg.evaluate(()=>document.documentElement.dataset.theme)==='emoji','theme kept after reload');
 await pg.click('[data-act=sset]');await W();await pg.click('[data-act=ssec][data-v=theme]');await W();await pg.click('.ssub [data-act=theme][data-v=bw]');await W();await pg.click('.sh button.x[data-act=sset_close]');await W();await pg.screenshot({path:'test/th_bw.png'});
 // 5) Бек: видит общий счёт с ответом Али
