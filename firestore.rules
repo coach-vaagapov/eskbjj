@@ -53,6 +53,8 @@ service cloud.firestore {
       allow read: if isCoach() || (approved() && myPid() == pid);
       allow write: if isCoach();
     }
+    // Страница для гостей (team/): только имя, пояс, регалии и фото тех, кого тренер решил показать. Читать может любой
+    match /show/{id} { allow read: if true; allow write: if isCoach(); }
     // Личные тренировки тренера в зале
     match /coach/{id} { allow read, write: if isCoach(); }
 

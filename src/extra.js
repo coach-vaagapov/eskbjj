@@ -44,7 +44,7 @@ function ensureAtt(){
 function startCoach(){
   ['people','private','photos','results','stats','users','challenges'].forEach(c=>subC(c==='challenges'?'chal':c,c));
   subC('pend','att',[['st','==','pending']]);subC('reqs','reqs');subC('payreq','payreq');subC('gone','gone');
-  subD('fights','fights/state');subD('gym','coach/gym');subD('roster','roster/main');
+  subD('fights','fights/state');subD('gym','coach/gym');subC('show','show');subD('pubc','coach/pub');subD('roster','roster/main');
   subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);subC('gmsg','gmsg',[['at','>=',Date.now()-180*864e5]]);subC('chat','chat');subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);
   ensureAtt();
 }
@@ -61,7 +61,7 @@ function ensureInd(){if(ROLE!=='coach')return;const P=DOCS.people||{},want=Objec
   want.forEach(id=>{if(IAU[id])return;IAU[id]=BK.subCol('att',[['pid','==',id]],o=>{DOCS['ia_'+id]=o;soon()},e=>console.error(e))});
   Object.keys(IAU).forEach(id=>{if(want.includes(id))return;try{IAU[id]()}catch(e){}delete IAU[id];delete DOCS['ia_'+id]})}
 function onData(){
-  if(ROLE==='coach'){ensureInd();if(!READY&&allReady(COACH_NEED))READY=true;if(READY){buildCoach();if(!buildCoach.fixed){buildCoach.fixed=1;fixUsernames()}updRec()}}
+  if(ROLE==='coach'){ensureInd();if(!READY&&allReady(COACH_NEED))READY=true;if(READY){buildCoach();if(!buildCoach.fixed){buildCoach.fixed=1;fixUsernames()}updRec();updShow()}}
   else if(ROLE==='student'&&MYPID){if(!READY&&allReady(STU_NEED))READY=true;if(READY)buildStudent()}
   chatMarks();render();checkNotify();
 }
@@ -532,6 +532,26 @@ function recCalc(){const L=fighters(),out={};L.forEach(a=>{if(a.coach)return;out
 let recT=0;function updRec(){if(ROLE!=='coach'||!READY)return;clearTimeout(recT);recT=setTimeout(()=>{if(ROLE!=='coach'||!READY)return;const r=recCalc(),F=FG();if(JSON.stringify(r)!==JSON.stringify(F.rec||{})){F.rec=r;sync()}},800)}
 const recFor=me=>{const r=(FG().rec||{})[me];const ok=id=>id!==me&&fgt(id)&&!isInd(fgt(id));if(r&&r.length)return r.filter(ok).slice(0,5);
   const m=fgt(me);if(!m)return [];return fighters().filter(o=>ok(o.id)).map(o=>[o.id,recDist({w:m.w,belt:m.belt},{w:o.w,belt:o.belt})]).sort((x,y)=>x[1]-y[1]).slice(0,5).map(x=>x[0])};
+/* ---------- страница для гостей (team/): тренер решает, кого показывать; рекорды, посещаемость, вес и оплаты туда не попадают ---------- */
+const SHOW_URL='https://coach-vaagapov.github.io/eskbjj/team/';let showT=0,showB=false,gpOpen=false;
+const pubC=()=>Object.assign({on:{},ph:false},DOCS.pubc||{});
+/* ученик показан, если тренер сам так выбрал; без выбора показаны все, кроме тех, кому точно меньше 18 */
+const pubOn=s=>{const v=pubC().on[s.id];return v===undefined?!(+s.age>0&&+s.age<18):!!v};
+const achP=o=>(o.ach||[]).map(x=>({t:String(x.t||''),p:String(x.p||'0'),y:String(x.y||'')}));
+const showMain=()=>{const c=CO();return JSON.stringify({coach:{n:c.name,b:c.belt,a:achP(c)},list:S.st.filter(pubOn).map(s=>({id:s.id,n:s.name,b:s.belt,a:achP(s)})).sort((a,b)=>b.a.length-a.a.length||a.n.localeCompare(b.n,'ru'))})};
+const thumb=d=>loadImg(d).then(i=>{if(!i)return '';const c=document.createElement('canvas');c.width=c.height=240;c.getContext('2d').drawImage(i,0,0,240,240);return c.toDataURL('image/jpeg',.82)});
+function updShow(){if(ROLE!=='coach'||!READY)return;clearTimeout(showT);showT=setTimeout(async()=>{
+  if(ROLE!=='coach'||!READY||showB||!RDY.show||!RDY.pubc)return;showB=true;
+  try{const H=DOCS.show||{},ops=[],m=showMain(),want={};if(!H.main||H.main.v!==m)ops.push(['set','show/main',{v:m}]);
+    if(PH[COACH])want[COACH]=PH[COACH];if(pubC().ph)S.st.filter(pubOn).forEach(s=>{if(s.ph&&PH[s.id])want[s.id]=PH[s.id]});
+    for(const id in want){const h=H['ph_'+id];if(h&&h.t===want[id].t)continue;const d=await thumb(want[id].d);if(d)ops.push(['set','show/ph_'+id,{d,t:want[id].t}])}
+    Object.keys(H).forEach(k=>{if(k.startsWith('ph_')&&!want[k.slice(3)])ops.push(['del','show/'+k])});
+    if(ops.length&&ROLE==='coach')await BK.batch(ops)}catch(e){console.error('show',e)}finally{showB=false}},900)}
+function guestCard(){const P=pubC(),L=S.st.slice().sort(cmpN),n=L.filter(pubOn).length,sw=(on,act,id,lbl)=>`<label class="row swrow"><span class="sp">${lbl}</span><span class="sw"><input type="checkbox" role="switch" data-act="${act}" data-id="${id}" ${on?'checked':''} aria-label="${esc(lbl)}"><span class="sl"></span></span></label>`;
+  return `<div class="card"><h2>${t('gp_t')}</h2><div class="mu">${t('gp_n')}</div><div class="mu" style="margin-top:8px;overflow-wrap:anywhere;color:var(--tx)"><b>${SHOW_URL.replace('https://','')}</b></div>
+<div class="f"><button class="p" data-act="gp_copy">${t('gp_copy')}</button><a class="g" style="text-decoration:none" href="${SHOW_URL}" target="_blank" rel="noopener">${t('gp_open')}</a></div>
+${sw(P.ph,'gp_ph','',t('gp_ph'))}<div class="mu">${t('gp_ph_n')}</div>
+<button class="lnk" data-act="gp_list">${gpOpen?t('collapse'):t('gp_who',n,L.length)}</button>${gpOpen?`<div class="mu">${t('gp_18')}</div>${L.map(s=>sw(pubOn(s),'gp_on',esc(s.id),esc(s.name))).join('')}`:''}</div>`}
 function vPeer(){const s=fgt(PEER);if(!s){PEER='';return vRank()}const pub=s.id===MYPID||hpOf(s.id);
   return `<div class="row" style="margin-bottom:10px"><button class="g" data-act="peer_back">${t('pv_back')}</button></div>
 <div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}${ctagH(s.id)}</div><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${recBig(s)}</div></div>${s.id===MYPID?'':(x=>x?`<div class="f" style="margin-top:14px">${x}</div>`:'')(callBtn(s))}</div>
@@ -673,6 +693,10 @@ Object.assign(A,AX,{
     BK.update('challenges/'+b.dataset.id,w).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   peer:b=>{const id=b.dataset.id;if(!id||id===PEER||!fgt(id))return 0;if(PEER)PSTK.push({id:PEER,y:scrollY});else mem[page]=scrollY;PEER=id;CALL={id:'',f:'',rm:false};go('push')},
   peer_back:()=>{if(PSTK.length){const e=PSTK.pop();PEER=e.id;POPY=e.y}else PEER='';go('pop')},
+  gp_list:()=>{gpOpen=!gpOpen},
+  gp_copy:()=>{const f=()=>toast(SHOW_URL);try{navigator.clipboard.writeText(SHOW_URL).then(()=>toast(t('gp_copied')),f)}catch(e){f()}return 0},
+  gp_ph:()=>{const P=pubC();BK.batch([['set','coach/pub',{on:P.on,ph:!P.ph}]]).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
+  gp_on:b=>{const s=S.st.find(x=>x.id===b.dataset.id);if(!s)return 0;const P=pubC();BK.batch([['set','coach/pub',{on:Object.assign({},P.on,{[s.id]:!pubOn(s)}),ph:!!P.ph}]]).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
   chd:b=>{CHD=b.dataset.v},
   chd_undo:()=>{BK.batch([['upd','people/'+COACH,{hcut:0}]]).then(()=>toast(t('chd_back')),e=>{console.error(e);toast(t('sync_err'))});return 0},
   chd_go:b=>{const all=b.dataset.v==='all',bad=e=>{console.error(e);toast(t('sync_err'))};CHD='';

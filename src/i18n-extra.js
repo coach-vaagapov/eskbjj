@@ -527,3 +527,9 @@ tr:{rk_note_c:'Profilini açmak için sporcuya dokunun ya da hemen meydan okuyun
  chd_all_w:n=>'Silinecek kayıt: '+n+'. Rakiplerinizden de silinecek.',chd_next:'Devam',chd_all_w2:'Son onay: bu maçlar geri getirilemez.',chd_all_go:'Kalıcı olarak sil',
  chd_ok:'Maç geçmişiniz silindi.',chd_undo:'Maç geçmişimi geri getir',chd_back:'Geçmiş geri getirildi.'}};
 for(const l in DX25)Object.assign(D[l],DX25[l]);
+/* страница для гостей */
+const DX26={
+ru:{gp_t:'Страница для гостей',gp_n:'Ссылка для шапки Instagram: тренер, спортсмены с регалиями, адрес зала и запись. Рекордов, посещаемости и цен там нет.',gp_copy:'Скопировать ссылку',gp_open:'Открыть',gp_copied:'Ссылка скопирована.',gp_ph:'Показывать фото учеников',gp_ph_n:'Фото увидит любой в интернете. Сначала спросите учеников.',gp_who:(n,m)=>'Кого показывать ('+n+' из '+m+')',gp_18:'Ученики младше 18 лет скрыты, пока вы сами их не включите.'},
+en:{gp_t:'Guest page',gp_n:'A link for your Instagram bio: the coach, athletes with titles, the gym address and sign-up. No records, attendance or prices.',gp_copy:'Copy link',gp_open:'Open',gp_copied:'Link copied.',gp_ph:'Show students’ photos',gp_ph_n:'Anyone on the internet will see the photos. Ask your students first.',gp_who:(n,m)=>'Who is shown ('+n+' of '+m+')',gp_18:'Students under 18 are hidden until you turn them on.'},
+tr:{gp_t:'Ziyaretçi sayfası',gp_n:'Instagram profiliniz için bağlantı: antrenör, dereceleriyle sporcular, salon adresi ve kayıt. Rekor, yoklama ve fiyat görünmez.',gp_copy:'Bağlantıyı kopyala',gp_open:'Aç',gp_copied:'Bağlantı kopyalandı.',gp_ph:'Öğrenci fotoğraflarını göster',gp_ph_n:'Fotoğrafları internette herkes görür. Önce öğrencilere sorun.',gp_who:(n,m)=>'Kimler görünsün ('+n+'/'+m+')',gp_18:'18 yaşından küçükler siz açana kadar gizlidir.'}};
+for(const l in DX26)Object.assign(D[l],DX26[l]);

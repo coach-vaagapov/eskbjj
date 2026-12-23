@@ -1,0 +1,41 @@
+// Страница для гостей: что публикуется, переключатели тренера, сама страница (запись, профиль, языки).
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,locale:'ru-RU'});const pg=await ctx.newPage();
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};const W=ms=>pg.waitForTimeout(ms||650);pg.on('pageerror',e=>errs.push(e.message));
+const docs=()=>pg.evaluate(()=>__mock.dump().docs);
+await pg.goto('http://localhost:8766/index.html');
+await pg.evaluate(()=>{localStorage.clear();localStorage.setItem('bjjlang','ru');const c=document.createElement('canvas');c.width=c.height=360;const x=c.getContext('2d');x.fillStyle='#a87';x.fillRect(0,0,360,360);x.fillStyle='#345';x.beginPath();x.arc(180,150,80,0,7);x.fill();const d=c.toDataURL('image/jpeg'),docs={},users={};
+ docs['people/coach']={name:'Khamzat Vagapov',belt:'Коричневый',w:85,ach:[{id:'1',t:'European Champion',p:'1',y:'2025'},{id:'2',t:'Eurasian Champion',p:'1',y:''}],ph:5,coach:true};docs['photos/coach']={d,t:5};
+ [['Адам Мусаев','Белый',22,[{id:'q',t:'Ankara Open',p:'2',y:'2026'},{id:'w',t:'<img src=x onerror=window.HACK=1>',p:'3',y:''}]],['Бек Беков','Синий',30,[]],['Вахид Юный','Белый',14,[]]].forEach((r,i)=>{docs['people/s'+i]={name:r[0],belt:r[1],w:77,ach:r[3],ph:i?0:7,uid:null,un:'nick'+i};docs['private/s'+i]={g:'o',age:r[2],pays:[{id:'p',d:'2026-12-10',a:3500}]}});docs['photos/s0']={d,t:7};
+ docs['results/r']={id:'r',a:'s0',b:'s1',w:'s0',m:'sub',f:'gi',d:'2026-12-01',ta:1,tb:0,ts:5};docs['fights/state']={v:'{}'};docs['coach/gym']={v:'{}'};docs['roster/main']={list:[]};
+ users['coach@test.dev']={uid:'uc',email:'coach@test.dev',pass:'secret1',verified:true};localStorage.setItem('eskmock',JSON.stringify({docs,users,cur:null}))});
+await pg.reload();await W(1200);await pg.fill('#a_e','coach@test.dev');await pg.fill('#a_p','secret1');await pg.click('[data-act=a_login]');await W(2500);
+let D=await docs(),M=JSON.parse(D['show/main'].v);
+ok(M.coach.n==='Khamzat Vagapov'&&M.coach.a.length===2&&JSON.stringify(M.list.map(x=>x.id))==='["s0","s1"]','published by itself; under-18 hidden by default');
+ok(M.list.every(x=>Object.keys(x).join()==='id,n,b,a')&&!/3500|77|nick|"w"|1-0|age/.test(D['show/main'].v),'no weight, record, attendance, payments, nick, age');
+ok(!!D['show/ph_coach']&&!D['show/ph_s0'],'coach photo yes, student photos off by default');
+await pg.click('#bnav .bt[data-v=coach]');await W();ok(await pg.evaluate(()=>document.getElementById('view').innerText.includes('Страница для гостей')),'card in the coach tab');
+await pg.click('[data-act=gp_list]');await W();const tg=async s=>{await pg.$eval(s,e=>e.click());await W(1800)};
+await tg('[data-act=gp_on][data-id=s2]');await tg('[data-act=gp_on][data-id=s1]');M=JSON.parse((await docs())['show/main'].v);ok(M.list.map(x=>x.id).sort().join()==='s0,s2','toggles show and hide a student');
+await tg('[data-act=gp_ph]');ok(!!(await docs())['show/ph_s0'],'photos on');await tg('[data-act=gp_on][data-id=s0]');D=await docs();ok(!D['show/ph_s0']&&!D['show/main'].v.includes('Адам'),'hidden student: photo removed too');await tg('[data-act=gp_on][data-id=s0]');await tg('[data-act=gp_on][data-id=s1]');
+D=await docs();const n0=JSON.stringify(Object.entries(D).filter(x=>x[0].startsWith('show/')));await W(2500);ok(n0===JSON.stringify(Object.entries(await docs()).filter(x=>x[0].startsWith('show/'))),'no endless rewriting');
+if(process.env.SH)await pg.locator('.card',{hasText:'Страница для гостей'}).screenshot({path:process.env.SH+'/card.png'});
+// сама страница
+const g=await ctx.newPage();g.on('pageerror',e=>errs.push('guest '+e.message));let mode='ok';
+await g.route('http://guest.test/**',r=>{let p=new URL(r.request().url()).pathname;if(p.endsWith('/'))p+='index.html';const f=path.join('docs',p);if(!fs.existsSync(f))return r.fulfill({status:404});r.fulfill({body:fs.readFileSync(f),contentType:{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(f)]})});
+await g.route('https://firestore.googleapis.com/**',r=>{if(mode==='err')return r.fulfill({status:403,body:'{}'});if(mode==='empty')return r.fulfill({json:{}});r.fulfill({headers:{'access-control-allow-origin':'*'},json:{documents:Object.entries(D).filter(x=>x[0].startsWith('show/')).map(([k,v])=>({name:'projects/eskbjj/databases/(default)/documents/'+k,fields:Object.fromEntries(Object.entries(v).map(([a,b])=>[a,typeof b==='number'?{integerValue:String(b)}:{stringValue:b}]))}))}})});
+const G=()=>g.evaluate(()=>document.body.innerText.replace(/\u00a0/g,' ')),GW=ms=>g.waitForTimeout(ms||700),sh=n=>process.env.SH?g.screenshot({path:process.env.SH+'/'+n+'.png',fullPage:n==='g1'}):0;
+await g.goto('http://guest.test/team/');await GW(1000);let t=await G();
+ok(t.includes('Khamzat Vagapov')&&t.includes('European Champion')&&t.includes('Адам Мусаев')&&t.includes('Yumrukaya Sk. No:4/A')&&t.includes('ЗАПИСАТЬСЯ НА ТРЕНИРОВКУ'),'guest page: coach, titles, athletes, address, button');
+ok(!/1-0-0|0-1-0|3 ?500|₺|77 кг|посещ/i.test(t),'guest page: no record, prices, attendance');ok(!(await g.evaluate(()=>window.HACK)),'student text cannot inject code');
+await sh('g1');await g.click('.ath[data-id=s0]');await GW();t=await G();ok(t.includes('Регалии и достижения')&&t.includes('Ankara Open')&&t.includes('2 место'),'athlete opens with titles');await sh('g2');
+ok(!(await g.evaluate(()=>window.HACK)),'no injection in the sheet');await g.goBack();await GW();ok(!(await g.$('.sh')),'phone back closes it');
+await g.click('#join');await GW();t=await G();ok(t.includes('Групповая')&&t.includes('Индивидуальная')&&!t.includes('18:30'),'choice first');
+await g.click('[data-p=grp]');await GW();t=await G();ok((t.match(/18:30–20:00/g)||[]).length===3&&t.includes('Суббота'),'group: 3 days and time');await sh('g3');
+await g.click('[data-p=ind]');await GW();t=await G();ok((t.match(/20:00–21:00/g)||[]).length===2&&!/₺|15 ?000/.test(t),'individual: 2 days and time, no price');
+ok(decodeURIComponent(await g.$eval('.sched a',a=>a.href)).includes('wa.me/79380232005?text=Здравствуйте! Хочу записаться на индивидуальную'),'WhatsApp with ready text');
+await g.click('.sh [data-x]');await GW();ok(!(await g.$('.sh'))&&!(await g.evaluate(()=>location.hash)),'closes');
+await g.click('[data-l=tr]');await GW(200);t=await G();ok(t.includes('ANTRENMANA KAYIT OL')&&t.includes('Mavi kuşak'),'Turkish');await g.click('[data-l=en]');await GW(200);t=await G();ok(t.includes('SIGN UP FOR TRAINING')&&!/[а-яё]/i.test(t.replace(/Адам Мусаев|Бек Беков|Вахид Юный|АМ|ББ|ВЮ/g,'')),'English, nothing in Russian');
+mode='empty';await g.reload();await GW();t=await G();ok(t.includes('will appear here soon')&&t.includes('Yumrukaya'),'before the first publish: page still works');mode='err';await g.reload();await GW();ok((await G()).includes('Could not load'),'error text');
+for(const w of [320,900]){await g.setViewportSize({width:w,height:800});ok(await g.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll at '+w)}
+console.log('ERRORS',JSON.stringify(errs));await br.close()})();
