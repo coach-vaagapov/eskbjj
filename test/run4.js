@@ -63,9 +63,9 @@ await pg.click('[data-act=lnk_ok]');await W(400);await pg.click('[data-act=lnk_o
 await login('ind@test.dev','secret1');t=await txt();ok(t.includes('Пакет')&&t.includes('Два пропуска подряд'),'individual guide');
 await pg.clock.setSystemTime(new Date('2026-12-17T20:30:00'));await pg.click('[data-act=guide_ok]');await W();await pg.clock.fastForward(31000);await W();
 ok(JSON.stringify(await tabs())==='["inbox","chat","me"]','individual tabs');
-t=await txt();ok(t.includes('Осталось занятий: 3')&&t.includes('Я был на тренировке')&&!t.includes('Индивидуальные занятия')&&!t.toLowerCase().includes('схватки'),'individual profile');
+t=await txt();ok(t.includes('Осталось занятий: 3')&&!t.includes('Индивидуальные занятия')&&!t.toLowerCase().includes('схватки'),'individual profile');
 await pg.screenshot({path:'test/i_student_me.png',fullPage:true});
-await pg.click('[data-act=smark][data-v="1"]');await W(400);d=await dump();ok(d['att/'+pid+'_2026-12-17']&&d['att/'+pid+'_2026-12-17'].st==='pending','individual self mark');
+await pg.click('.bt[data-v=inbox]');await W();await pg.click('[data-act=smark][data-v="1"]');await W(400);d=await dump();ok(d['att/'+pid+'_2026-12-17']&&d['att/'+pid+'_2026-12-17'].st==='pending','individual self mark');
 await sOut();
 // --- групповой ученик просит индивидуальные
 await login('ali@test.dev','secret1');await pg.click('[data-act=guide_ok]');await W();

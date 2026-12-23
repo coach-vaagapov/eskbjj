@@ -260,13 +260,15 @@ function calRO(s){
 /* отметиться «был / не был» можно только в день тренировки с 20:00 (по времени Турции) */
 const MARK_H=20;let markWas=new Date().getHours()>=MARK_H;
 setInterval(()=>{const o=new Date().getHours()>=MARK_H;if(o!==markWas){markWas=o;if(READY)render()}},30000);
+/* отметка и календарь посещаемости: только в «Событиях», только в день тренировки с 20:00 до 23:59 */
+const markOpen=s=>!!s&&new Date().getHours()>=MARK_H&&daysOf(s).includes(new Date().getDay());
+const markNeed=s=>markOpen(s)&&!s.att.some(a=>a.d===today());
+function attNow(s){if(!markOpen(s))return '';if(!cm)cm=today().slice(0,7);return todayCard(s)+calRO(s)}
 function todayCard(s){
-  const td=today(),isT=daysOf(s).includes(new Date().getDay()),r=s.att.find(a=>a.d===td);
-  if(!isT)return `<div class="card"><h2>${t('today_t').split(' ')[0]}</h2><p class="mu" style="margin:0">${t(isInd(s)?'no_train_today_ind':'no_train_today')}</p></div>`;
+  const td=today(),r=s.att.find(a=>a.d===td);
   let body='';
   if(r&&r.by==='coach')body=`<p style="margin:0">${t('coach_marked',r.s)}</p>`;
   else if(r&&r.st!=='pending')body=`<p class="pill ${r.st==='ok'?'g':'r'}" style="margin:0">${t(r.st==='ok'?'mark_ok':'mark_rej')}</p>`;
-  else if(new Date().getHours()<MARK_H)body=`<p class="mu" style="margin:0">${t('mark_from',MARK_H+':00')}</p>`;
   else{const pend=r&&r.st==='pending';
     body=`${pend?`<p class="pill o" style="white-space:normal;display:block;margin:0 0 8px">${t('mark_pending')}</p>`:''}
 <input class="q" id="sm_r" placeholder="${esc(t('reason_opt'))}" value="${esc(r&&r.r||'')}">
@@ -281,9 +283,8 @@ function vMe(){
   const s=meS();if(!s)return READY?`<div class="card"><h2>${t('nocard_t')}</h2><p class="mu" style="margin:0">${t('nocard')}</p></div>${accDelCard()}`:`<p class="mu">${t('loading')}</p>`;
   if(!cm)cm=today().slice(0,7);
   return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${isInd(s)?'':recBig(s)}</div></div><div class="f"><button class="g" data-act="set_open">${t('edit_t')}</button></div></div>
-${pushAsk()}${payDueCard(s)}${pollCard(s)}${todayCard(s)}
+${pushAsk()}${payDueCard(s)}${pollCard(s)}
 ${isInd(s)?pkgCardS(s):payCardS(s)}
-${calRO(s)}
 ${achRO(s)}
 ${isInd(s)?'':bCard(s)}
 ${isInd(s)?'':indCard()}
@@ -565,7 +566,7 @@ const getSeen=()=>{try{return +localStorage.getItem(seenKey())||0}catch(e){retur
 function vInboxS(){
   const ev=sEvents(),seen=getSeen();
   setTimeout(()=>{try{localStorage.setItem(seenKey(),String(Date.now()))}catch(e){}},1500);
-  return `<h1>${t('events_t')}</h1>${liveCard(meS())}<div class="card">${ev.length?ev.map(e=>`<div class="li itm${e.due?' due':''}"><div>${e.at>seen||e.due?'<b>':''}${esc(e.txt)}${e.at>seen||e.due?'</b>':''}<div class="mu">${e.at?new Date(e.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div>${e.act?`<div class="f"><button class="p" data-act="c_resp" data-id="${e.act}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${e.act}" data-v="declined">${t('decline')}</button></div>`:''}${e.due?(e.pst==='sent'?`<p class="pill o" style="white-space:normal;display:block;margin:8px 0 0">${t('pd_pend')}</p>`:`<div class="f"><button class="bad" data-act="pay_claim">${t('pd_btn')}</button></div>`):''}${e.poll?`<div class="f">${[['gi','Gi'],['nogi','No-Gi'],['no',t('poll_no')]].map(x=>`<button class="g" data-act="poll" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</div>`).join(''):`<p class="mu" style="margin:0">${t('events_empty')}</p>`}</div>`}
+  return `<h1>${t('events_t')}</h1>${attNow(meS())}${liveCard(meS())}<div class="card">${ev.length?ev.map(e=>`<div class="li itm${e.due?' due':''}"><div>${e.at>seen||e.due?'<b>':''}${esc(e.txt)}${e.at>seen||e.due?'</b>':''}<div class="mu">${e.at?new Date(e.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div>${e.act?`<div class="f"><button class="p" data-act="c_resp" data-id="${e.act}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${e.act}" data-v="declined">${t('decline')}</button></div>`:''}${e.due?(e.pst==='sent'?`<p class="pill o" style="white-space:normal;display:block;margin:8px 0 0">${t('pd_pend')}</p>`:`<div class="f"><button class="bad" data-act="pay_claim">${t('pd_btn')}</button></div>`):''}${e.poll?`<div class="f">${[['gi','Gi'],['nogi','No-Gi'],['no',t('poll_no')]].map(x=>`<button class="g" data-act="poll" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</div>`).join(''):`<p class="mu" style="margin:0">${t('events_empty')}</p>`}</div>`}
 
 /* ---------- входящие тренера ---------- */
 function coachInbox(){
@@ -584,7 +585,7 @@ function coachInbox(){
 const seenDKey=()=>'eskseend_'+(ME?ME.uid:'');
 const seenWKey=()=>'eskseenw_'+(ME?ME.uid:'');
 const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.from))+'</b>','<b>'+esc(pname(c.to))+'</b>')}${chTag(c)}<div class="mu">${esc(chMeta(c))}</div><div class="mu">${t('wait_st',esc(pname(c.to)))} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(c.d||today())}</div></div><div class="f"><button class="g" data-act="ch_set" data-id="${esc(c.id)}" data-v="rejected">${t('ch_cancel_c')}</button></div></div>`;
-function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.poll||e.due||e.at>seen).length}return 0}
+function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.poll||e.due||e.at>seen).length+(markNeed(meS())?1:0)}return 0}
 function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=readAt(MYPID);return Object.values(DOCS.msgs||{}).filter(m=>m.from==='c'&&m.at>r).length+bcList().filter(b=>b.at>r).length}
 function vInbox(){
   if(chatPid)return chatPid===BC_ID?vBcast():chatPid===G_ID?vGChat():vChat(chatPid);
@@ -651,7 +652,7 @@ async function importData(file){
 
 /* ---------- действия новой части ---------- */
 Object.assign(A,AX,{
-  smark:b=>{const s=meS();if(!s)return 0;if(new Date().getHours()<MARK_H){toast(t('mark_from',MARK_H+':00'));render();return 0}const td=today(),v=+b.dataset.v,r=val('sm_r'),k=MYPID+'_'+td;
+  smark:b=>{const s=meS();if(!s)return 0;if(!markOpen(s)){toast(t('mark_from',MARK_H+':00'));render();return 0}const td=today(),v=+b.dataset.v,r=val('sm_r'),k=MYPID+'_'+td;
     const ops=[['set','att/'+k,{pid:MYPID,d:td,s:v,t:$('#sm_t')?$('#sm_t').value:'',st:'pending',by:'student',at:Date.now()}]];
     if(r)ops.push(['set','attNote/'+k,{pid:MYPID,d:td,r}]);
     BK.batch(ops).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},

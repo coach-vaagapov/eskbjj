@@ -65,9 +65,9 @@ t=await txt();ok(t.includes('Рейтинг')&&t.includes('Профиль')&&!t.
 await pg.screenshot({path:'test/s_rank.png',fullPage:true});
 ok(t.toLowerCase().includes('рейтинг посещаемости')&&t.toLowerCase().includes('рейтинг схваток'),'student rankings');
 await pg.clock.setSystemTime(new Date('2026-12-17T20:30:00'));await pg.click('.tab:nth-child(2)');await W();
-t=await txt();ok(t.toLowerCase().includes('сегодня тренировка')&&t.includes('Осталось'),'student me: today + days left');
+t=await txt();ok(t.includes('Осталось')&&!(await pg.$('#view .cal')),'student me: days left, no calendar');
 ok(!t.includes('3 500')&&!t.includes('2 000 ₺'),'no prices of others shown');
-await pg.fill('#sm_r','');await pg.selectOption('#sm_t','gi');await pg.click('[data-act=smark][data-v="1"]');await W(500);
+await pg.click('.tab:nth-child(5)');await W();await pg.fill('#sm_r','');await pg.selectOption('#sm_t','gi');await pg.click('[data-act=smark][data-v="1"]');await W(500);
 t=await txt();ok(t.includes('Ждёт подтверждения тренера'),'student mark pending');
 await pg.screenshot({path:'test/s_me.png',fullPage:true});
 await pg.click('.tab:nth-child(3)');await W();
