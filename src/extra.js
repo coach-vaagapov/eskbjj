@@ -43,7 +43,7 @@ function ensureAtt(){
 }
 function startCoach(){
   ['people','private','photos','results','stats','users','challenges'].forEach(c=>subC(c==='challenges'?'chal':c,c));
-  subC('pend','att',[['st','==','pending']]);subC('reqs','reqs');subC('payreq','payreq');subC('gone','gone');
+  subC('pend','att',[['st','==','pending']]);subC('reqs','reqs');subC('payreq','payreq');subC('gone','gone');subC('leads','leads');
   subD('fights','fights/state');subD('gym','coach/gym');subC('show','show');subD('pubc','coach/pub');subD('roster','roster/main');
   subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);subC('gmsg','gmsg',[['at','>=',Date.now()-180*864e5]]);subC('chat','chat');subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);
   ensureAtt();
@@ -73,7 +73,7 @@ function buildCoach(){
   Object.keys(IAU).forEach(id=>Object.assign(AT,clean(DOCS['ia_'+id]||{})));Object.assign(AT,clean(DOCS.att||{}));
   const st=[];
   Object.keys(P).forEach(id=>{if(id==='coach')return;const p=P[id],r=R[id]||{};
-    st.push({id,name:p.name||'',belt:p.belt||'',w:p.w===undefined?'':p.w,ach:p.ach||[],ph:p.ph||0,uid:p.uid||null,un:p.un||'',prog:p.prog==='ind'?'ind':'grp',ps:r.ps||'',age:r.age||'',g:r.g||'o',pays:r.pays||[],att:[],_p:p,_r:r})});
+    st.push({id,name:p.name||'',belt:p.belt||'',w:p.w===undefined?'':p.w,ach:p.ach||[],ph:p.ph||0,uid:p.uid||null,un:p.un||'',prog:p.prog==='ind'?'ind':'grp',ps:r.ps||'',age:r.age||'',tel:r.tel||'',g:r.g||'o',pays:r.pays||[],att:[],_p:p,_r:r})});
   const by={};st.forEach(s=>{by[s.id]=s});
   Object.keys(AT).forEach(k=>{const a=AT[k],s=by[a.pid];if(!s)return;const n=AN[k];
     s.att.push({id:k,d:a.d,s:a.s?1:0,t:a.t||'',st:a.st||'ok',by:a.by||'coach',r:n?n.r||'':'',_a:a})});
@@ -106,7 +106,7 @@ function wantCoach(all){
   const W={},inR=d=>all||(ATTR&&d.slice(0,7)>=ATTR.from&&d.slice(0,7)<=ATTR.to),months=new Set();
   S.st.forEach(s=>{
     W['people/'+s.id]=Object.assign({},s._p||{},{name:s.name,belt:s.belt||'',w:s.w===undefined?'':s.w,ach:s.ach||[],ph:s.ph||0,uid:s.uid||null,un:s.un||''},isInd(s)?{prog:'ind'}:(s._p&&s._p.prog?{prog:'grp'}:{}));
-    W['private/'+s.id]=Object.assign({},s._r||{},{g:s.g||'o',pays:s.pays||[]},s.ps?{ps:s.ps}:{},(s.age||(s._r&&s._r.age))?{age:s.age||''}:{});
+    W['private/'+s.id]=Object.assign({},s._r||{},{g:s.g||'o',pays:s.pays||[]},s.ps?{ps:s.ps}:{},(s.age||(s._r&&s._r.age))?{age:s.age||''}:{},s.tel?{tel:s.tel}:{});
     (s.att||[]).forEach(a=>{if(!a.d||!inR(a.d))return;const k=s.id+'_'+a.d;months.add(a.d.slice(0,7));
       const o=Object.assign({},a._a||{},{pid:s.id,d:a.d,s:a.s?1:0,t:a.t||'',st:a.st||'ok',by:a.by||'coach'});if(a.ct)o.ct=a.ct;W['att/'+k]=o;
       if(a.r)W['attNote/'+k]={pid:s.id,d:a.d,r:a.r}});
@@ -134,7 +134,7 @@ function sync(){
   const dels=Object.keys(B).filter(p=>!(p in W));
   if(dels.length>Math.max(60,Object.keys(B).length*.5)){console.warn('mass delete blocked',dels);toast(t('sync_guard'))}
   else dels.forEach(p=>ops.push(['del',p]));
-  if(ops.length)BK.batch(ops).catch(e=>{console.error(e);toast(t('sync_err'))});
+  return ops.length?BK.batch(ops).then(()=>true,e=>{console.error(e);toast(t('sync_err'));return false}):Promise.resolve(true);
 }
 function save(){sync()}
 
@@ -588,6 +588,15 @@ function vInboxS(){
   setTimeout(()=>{try{localStorage.setItem(seenKey(),String(Date.now()))}catch(e){}},1500);
   return `<h1>${t('events_t')}</h1>${attNow(meS())}${liveCard(meS())}<div class="card">${ev.length?ev.map(e=>`<div class="li itm${e.due?' due':''}"><div>${e.at>seen||e.due?'<b>':''}${esc(e.txt)}${e.at>seen||e.due?'</b>':''}<div class="mu">${e.at?new Date(e.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div>${e.act?`<div class="f"><button class="p" data-act="c_resp" data-id="${e.act}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${e.act}" data-v="declined">${t('decline')}</button></div>`:''}${e.due?(e.pst==='sent'?`<p class="pill o" style="white-space:normal;display:block;margin:8px 0 0">${t('pd_pend')}</p>`:`<div class="f"><button class="bad" data-act="pay_claim">${t('pd_btn')}</button></div>`):''}${e.poll?`<div class="f">${[['gi','Gi'],['nogi','No-Gi'],['no',t('poll_no')]].map(x=>`<button class="g" data-act="poll" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</div>`).join(''):`<p class="mu" style="margin:0">${t('events_empty')}</p>`}</div>`}
 
+/* ---------- анкеты с гостевой страницы ---------- */
+/* номер в вид для wa.me: 05xx и 5xx — Турция, 8 9xx — Россия */
+const waNum=x=>{let d=String(x||'').replace(/\D/g,'').replace(/^00/,'');if(/^05\d{9}$/.test(d))d='9'+d;else if(/^5\d{9}$/.test(d))d='90'+d;else if(/^8\d{10}$/.test(d))d='7'+d.slice(1);return d};
+const waUrl=(x,m)=>'https://wa.me/'+waNum(x)+(m?'?text='+encodeURIComponent(m):'');
+let leadDel='';const leadPh=l=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(l.ph||'')?l.ph:'';
+const leadCard=L=>L.length?`<div class="card" id="leads"><h2>${t('ld_t')}</h2>${L.map(l=>{const nm=((l.first||'')+' '+(l.last||'')).trim(),id=esc(l.id),p=leadPh(l),ini=nm.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+  return `<div class="li itm"><div class="row"><span class="av" style="width:64px;height:64px;font-size:22px">${p?`<img src="${p}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc(ini)}</span><div class="sp"><b>${esc(nm)}</b><div class="mu">${esc(t('join_line',l.w,l.age,beltN(l.belt)+(l.belt==='Белый'?' ('+t('ld_nov')+')':''),t(l.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc(l.tel)} · ${new Date(l.at||0).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div></div></div>
+<div class="f">${l.prog==='ind'?'':`<select id="lg_${id}" style="flex:1 1 100%"><option value="">${t('join_g')}</option>${gOpts('')}</select>`}<button class="p" data-act="ld_ok" data-id="${id}">${t('join_add')}</button><a class="g" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(waUrl(l.tel,(D[l.lg]||D.ru).ld_msg(l.first||'',CO().name)))}">WhatsApp</a>${leadDel===l.id?`<button class="bad" data-act="ld_no" data-id="${id}">${t('ld_del2')}</button>`:`<button class="g" data-act="ld_no" data-id="${id}">${t('reject')}</button>`}</div></div>`}).join('')}</div>`:'';
+
 /* ---------- входящие тренера ---------- */
 function coachInbox(){
   const marks=Object.entries(DOCS.pend||{}).map(([id,a])=>Object.assign({id},a)).sort((a,b)=>(a.at||0)-(b.at||0));
@@ -601,7 +610,8 @@ function coachInbox(){
   const wds=wdList().filter(c=>(c.at||0)>Date.now()-30*864e5).sort((a,b)=>(b.at||0)-(a.at||0)),seenD=+lsGet(seenDKey())||0,newD=wds.filter(c=>(c.at||0)>seenD).length;
   const pays=Object.entries(DOCS.payreq||{}).filter(([,r])=>r&&r.st==='sent').map(([pid,r])=>Object.assign({},r,{pid})).sort((a,b)=>(a.at||0)-(b.at||0));
   const gone=Object.entries(DOCS.gone||{}).map(([uid,g])=>Object.assign({uid},g)).sort((a,b)=>(a.at||0)-(b.at||0));
-  return{marks,links,ch,un,reqs,joins,waitc,newW,pays,wds,newD,gone,n:marks.length+links.length+ch.length+un+reqs.length+joins.length+newW+pays.length+newD+gone.length}}
+  const leads=Object.entries(DOCS.leads||{}).map(([id,l])=>Object.assign({},l,{id})).sort((a,b)=>(a.at||0)-(b.at||0));
+  return{marks,links,ch,un,reqs,joins,waitc,newW,pays,wds,newD,gone,leads,n:leads.length+marks.length+links.length+ch.length+un+reqs.length+joins.length+newW+pays.length+newD+gone.length}}
 const seenDKey=()=>'eskseend_'+(ME?ME.uid:'');
 const seenWKey=()=>'eskseenw_'+(ME?ME.uid:'');
 const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.from))+'</b>','<b>'+esc(pname(c.to))+'</b>')}${chTag(c)}<div class="mu">${esc(chMeta(c))}</div><div class="mu">${t('wait_st',esc(pname(c.to)))} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(c.d||today())}</div></div><div class="f"><button class="g" data-act="ch_set" data-id="${esc(c.id)}" data-v="rejected">${t('ch_cancel_c')}</button></div></div>`;
@@ -616,6 +626,7 @@ function vInbox(){
 ${PS}
 ${I.gone.length?`<div class="card"><h2>${t('gone_t')}</h2>${I.gone.map(g=>`<div class="li"><div class="sp">${esc(t('gone_line',g.name||'—'))}<div class="mu">${g.at?new Date(g.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div><button class="g" data-act="gone_ok" data-id="${esc(g.uid)}">${t('gone_ok')}</button></div>`).join('')}</div>`:''}
 ${I.n||I.waitc.length||I.wds.length||PS?'':`<div class="card"><p class="mu" style="margin:0">${t('inbox_empty')}</p></div>`}
+${leadCard(I.leads)}
 ${`<div class="card"><h2>${t('in_chats')}</h2>${gRow()}${bcRow()}${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${isTyping(x.pid)?`<span class="typl">${t('typing')}</span>`:esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`}
 ${I.marks.length?`<div class="card"><h2>${t('in_marks')}</h2>${I.marks.map(a=>{const n=notes[a.id];return `<div class="li itm"><div><b>${nm(a.pid)}</b> · ${fmt(a.d)}<div class="mu">${t(a.s?'mark_was':'mark_wasnt')}${a.t?' · '+(a.t==='gi'?'Gi':'No-Gi'):''}${n&&n.r?' · '+esc(n.r):''}</div></div><div class="f"><button class="p" data-act="apr" data-id="${a.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${a.id}" data-v="rejected">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
 ${I.joins.length?`<div class="card"><h2>${t('in_joins')}</h2>${I.joins.map(u=>`<div class="li itm"><div><b>${esc(((u.first||'')+' '+(u.last||'')).trim())}</b><div class="mu">${esc(t('join_line',u.w,u.age,beltN(u.belt),t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc((u.un?'@'+u.un+' · ':'')+(u.email||''))}</div></div>
@@ -926,6 +937,14 @@ Object.assign(A,{
     const pid=uid()+uid().slice(0,3),s={id:pid,name:((u.first||'')+' '+(u.last||'')).trim()||'—',g,belt:BELTS.includes(u.belt)?u.belt:'Белый',w:u.w===''||u.w===undefined?'':+u.w,ach:[],pays:[],att:[],ph:0,uid:id,un:u.un||'',prog:ind?'ind':'grp',ps:ind?today():'',age:u.age||''};
     S.st.push(s);sync();
     BK.batch([['set','users/'+id,Object.assign({},u,{st:'ok',pid,at:Date.now()})]]).then(()=>toast(t('join_done',s.name)),bad);return 0},
+  ld_ok:b=>{const id=b.dataset.id,l=(DOCS.leads||{})[id];if(!l)return 0;const ind=l.prog==='ind',sel=$('#lg_'+id),g=ind?'o':(sel?sel.value:'');
+    if(!ind&&!GRP.includes(g)){toast(t('join_pick_g'));return 0}
+    const pid='g'+id;if(S.st.some(x=>x.id===pid))return 0;const P=pubC(),p=leadPh(l),tt=p?Date.now():0;
+    const s={id:pid,name:((l.first||'')+' '+(l.last||'')).trim()||'—',g,belt:BELTS.includes(l.belt)?l.belt:'Белый',w:+l.w||'',ach:[],pays:[],att:[],ph:tt,uid:null,un:'',prog:ind?'ind':'grp',ps:ind?today():'',age:+l.age||'',tel:String(l.tel||'')};
+    if(p)PH[pid]={t:tt,d:p};S.st.push(s);const saved=sync();
+    /* гость обещано: анкету видит только тренер, поэтому на странице для гостей он скрыт, пока тренер не включит */
+    BK.batch([['set','coach/pub',{on:Object.assign({},P.on,{[pid]:false}),ph:!!P.ph}]]).then(()=>saved).then(ok=>ok?BK.batch([['del','leads/'+id]]).then(()=>toast(t('join_done',s.name))):0).catch(bad);return 0},
+  ld_no:b=>{const id=b.dataset.id;if(leadDel!==id){leadDel=id;return}leadDel='';BK.batch([['del','leads/'+id]]).catch(bad);return 0},
   join_no:b=>{const id=b.dataset.id,u=(DOCS.users||{})[id];if(!u)return 0;BK.batch([['set','users/'+id,Object.assign({},u,{st:'rejected',at:Date.now()})]]).catch(bad);return 0},
   bsend:()=>{const el=$('#bmsg');if(!el||BSENDING||ROLE!=='coach')return 0;const tx=el.value.trim().slice(0,2000);if(!tx)return 0;el.value='';BSENDING=true;
     (async()=>{const src=LG||'ru',T={[src]:tx},fail=[];render();

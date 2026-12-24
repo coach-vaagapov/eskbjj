@@ -533,3 +533,9 @@ ru:{gp_t:'Страница для гостей',gp_n:'Ссылка для шап
 en:{gp_t:'Guest page',gp_n:'A link for your Instagram bio: the coach, athletes with titles, the gym address and sign-up. No records, attendance or prices.',gp_copy:'Copy link',gp_open:'Open',gp_copied:'Link copied.',gp_ph:'Show students’ photos',gp_ph_n:'Anyone on the internet will see the photos. Ask your students first.',gp_who:(n,m)=>'Who is shown ('+n+' of '+m+')',gp_18:'Students under 18 are hidden until you turn them on.'},
 tr:{gp_t:'Ziyaretçi sayfası',gp_n:'Instagram profiliniz için bağlantı: antrenör, dereceleriyle sporcular, salon adresi ve kayıt. Rekor, yoklama ve fiyat görünmez.',gp_copy:'Bağlantıyı kopyala',gp_open:'Aç',gp_copied:'Bağlantı kopyalandı.',gp_ph:'Öğrenci fotoğraflarını göster',gp_ph_n:'Fotoğrafları internette herkes görür. Önce öğrencilere sorun.',gp_who:(n,m)=>'Kimler görünsün ('+n+'/'+m+')',gp_18:'18 yaşından küçükler siz açana kadar gizlidir.'}};
 for(const l in DX26)Object.assign(D[l],DX26[l]);
+/* анкеты с гостевой страницы */
+const DX27={
+ru:{ld_t:'Анкеты с гостевой страницы',ld_nov:'новичок',ld_del2:'Точно удалить анкету?',tel_l:'Телефон',ld_msg:(n,c)=>'Здравствуйте, '+n+'! Это '+c+', тренер ESKBJJ. Получил вашу анкету.'},
+en:{ld_t:'Forms from the guest page',ld_nov:'beginner',ld_del2:'Delete this form?',tel_l:'Phone',ld_msg:(n,c)=>'Hello '+n+'! This is '+c+', the ESKBJJ coach. I got your form.'},
+tr:{ld_t:'Ziyaretçi sayfasından başvurular',ld_nov:'yeni başlayan',ld_del2:'Başvuru silinsin mi?',tel_l:'Telefon',ld_msg:(n,c)=>'Merhaba '+n+'! Ben '+c+', ESKBJJ antrenörü. Başvurunu aldım.'}};
+for(const l in DX27)Object.assign(D[l],DX27[l]);

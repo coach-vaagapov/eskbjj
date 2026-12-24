@@ -63,6 +63,11 @@ DB['challenges/c1'].st = 'accepted'; fcm.length = 0; await call('chal', 'c1'); o
 fcm.length = 0; await call('chal', 'c1'); ok(fcm.length === 0, 'same state: nothing');
 fcm.length = 0; await call('pay', 'a'); ok(fcm.length === 1 && fcm[0].token === 'TC' && fcm[0].webpush.notification.body === 'Али отметил, что оплатил. Нужно подтвердить', 'payment note → coach');
 DB['payreq/a'].st = 'ok'; fcm.length = 0; await call('pay', 'a'); ok(fcm.length === 1 && fcm[0].token === 'T1' && fcm[0].webpush.notification.title === 'Оплата подтверждена', 'payment ok → Ali');
+DB['leads/abc123def456'] = { first: 'Али', last: 'Гость', at: 1 };
+const lead = id => W.default.fetch(new Request('https://w.dev/lead', { method: 'POST', body: JSON.stringify({ id }) }), env);
+fcm.length = 0; r = await lead('abc123def456'); ok(r.status === 200 && fcm.length === 1 && fcm[0].token === 'TC' && fcm[0].webpush.notification.body.startsWith('Али Гость'), 'guest form → coach, no sign-in');
+fcm.length = 0; await lead('abc123def456'); ok(fcm.length === 0, 'guest form: no repeat'); r = await lead('nosuchform000'); ok(r.status === 400 && fcm.length === 0, 'guest form: unknown id refused');
+DB['ntf/leadday_' + new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)] = { n: 30 }; DB['leads/zzz123def456'] = { first: 'Б', last: 'Б' }; await lead('zzz123def456'); ok(fcm.length === 0, 'guest form: daily limit');
 r = await call('msg', '../x'); ok(r.status === 400, 'bad id refused');
 // утренний опрос: четверг, Бек уже ответил
 const realNow = Date.now; Date.now = () => new Date('2026-12-17T06:00:00Z').getTime();

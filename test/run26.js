@@ -1,0 +1,40 @@
+// Анкета с гостевой страницы: заполнение, проверки, отправка, приём у тренера.
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
+(async()=>{const br=await chromium.launch();const errs=[];const ctx=await br.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,locale:'ru-RU'});const g=await ctx.newPage();
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)errs.push('FAIL '+m)};g.on('pageerror',e=>errs.push('guest '+e.message));
+let mode='ok',posts=[],pushes=[];const H={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
+await g.route('http://guest.test/**',r=>{let p=new URL(r.request().url()).pathname;if(p.endsWith('/'))p+='index.html';const f=path.join('docs',p);if(!fs.existsSync(f))return r.fulfill({status:404});r.fulfill({body:fs.readFileSync(f),contentType:{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(f)]})});
+await g.route('https://firestore.googleapis.com/**',r=>{const q=r.request();if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:H});if(q.method()==='POST'){if(mode==='err')return r.fulfill({status:403,headers:H,body:'{}'});posts.push({u:q.url(),b:q.postDataJSON()});return r.fulfill({headers:H,json:{}})}return r.fulfill({headers:H,json:{}})});
+await g.route('https://eskbjj-push.hamzvu16.workers.dev/**',r=>{if(r.request().method()==='POST')pushes.push([r.request().url(),r.request().postDataJSON()]);r.fulfill({headers:H,json:{}})});
+const G=()=>g.evaluate(()=>document.body.innerText.replace(/\u00a0/g,' ')),GW=ms=>g.waitForTimeout(ms||650),sh=n=>process.env.SH?g.screenshot({path:process.env.SH+'/'+n+'.png'}):0;
+await g.goto('http://guest.test/team/');await GW(900);await g.click('#join');await GW();ok(!(await g.$('[data-form]')),'form button only after the choice');
+await g.click('[data-p=grp]');await GW();ok(!!(await g.$('[data-form]')),'form button appears');await sh('f0');await g.click('[data-form]');await GW();let t=await G();
+ok(['Добавить фото профиля','Имя','Фамилия','Возраст','Вес, кг','Пояс','ХОЧУ ТРЕНИРОВАТЬСЯ','Групповая'].every(x=>t.includes(x)),'all fields');ok(/Белый \(новичок\/начинающий\)/.test(t),'white belt explained');
+await sh('f1');await g.click('.goo');await GW(300);ok((await g.$$('.fl.er')).length===5&&!posts.length,'empty form is not sent, errors shown');await sh('f2');
+fs.writeFileSync('/tmp/p.png',Buffer.from((await g.evaluate(()=>{const c=document.createElement('canvas');c.width=900;c.height=1400;const x=c.getContext('2d');x.fillStyle='#a87';x.fillRect(0,0,900,1400);x.fillStyle='#345';x.beginPath();x.arc(450,500,260,0,7);x.fill();return c.toDataURL()})).split(',')[1],'base64'));
+await g.fill('#f_fn','Тимур');await g.fill('#f_ln','Гостев');await g.fill('#f_age','24.5');await g.fill('#f_kg','78,5');await g.fill('#f_tel','0532 111 22 33');await g.setInputFiles('#f_ph','/tmp/p.png');await GW();
+ok(!!(await g.$('.ph img'))&&await g.inputValue('#f_fn')==='Тимур','photo shown, typed text kept');await g.click('.goo');await GW(300);ok((await G()).includes('целое число')&&!posts.length,'age must be whole');
+await g.fill('#f_age','24');await g.click('.bl label:nth-of-type(2)');await g.evaluate(()=>{document.querySelector('.bl label').click()});await GW(200);await sh('f3');mode='err';await g.click('.goo');await GW();ok((await G()).includes('Не отправилось')&&await g.inputValue('#f_ln')==='Гостев','network error: nothing lost');
+mode='ok';await g.click('.goo');await GW(900);ok(posts.length===1&&(await G()).includes('Анкета отправлена')&&(await G()).includes('Тимур'),'sent');await sh('f4');
+const F=posts[0].b.fields,id=new URL(posts[0].u).searchParams.get('documentId'),val=o=>o.stringValue!==undefined?o.stringValue:o.integerValue!==undefined?+o.integerValue:o.doubleValue,L=Object.fromEntries(Object.entries(F).map(([k,v])=>[k,val(v)]));
+ok(L.first==='Тимур'&&L.age===24&&L.w===78.5&&L.belt==='Белый'&&L.prog==='grp'&&L.ph.startsWith('data:image/jpeg;base64,')&&L.ph.length<150000&&/^[a-z0-9]{12,40}$/.test(id),'data correct, id ok');
+ok(pushes.length===1&&pushes[0][0].endsWith('/lead')&&pushes[0][1].id===id,'coach notification requested');
+await g.click('.done [data-x]');await GW();ok(!(await g.$('.sh')),'closes');await g.click('#join');await GW();await g.click('[data-p=ind]');await GW(200);await g.click('[data-form]');await GW();ok(await g.inputValue('#f_fn')==='','next form is empty');await g.goBack();await GW();
+for(const l of ['tr','en']){await g.click(`[data-l=${l}]`);await g.click('#join');await GW();await g.click('[data-p=ind]');await GW(200);await g.click('[data-form]');await GW();await g.click('.goo');await GW(200);const s=await g.$eval('.sh',e=>e.innerText);ok(!/[а-яё]|undefined/i.test(s),l+' form translated');await g.goBack();await GW()}
+await g.setViewportSize({width:320,height:640});await g.click('#join');await GW();await g.click('[data-p=grp]');await GW(200);await g.click('[data-form]');await GW();ok(await g.evaluate(()=>{const s=document.querySelector('.sh');return s.scrollWidth<=s.clientWidth}),'fits 320');
+// тренер
+const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));const W=ms=>pg.waitForTimeout(ms||650),docs=()=>pg.evaluate(()=>__mock.dump().docs);
+await pg.goto('http://localhost:8766/index.html');await pg.evaluate(([L,id])=>{localStorage.clear();localStorage.setItem('bjjlang','ru');const docs={},users={};
+ docs['people/coach']={name:'Khamzat Vagapov',belt:'Коричневый',w:85,ach:[],ph:0,coach:true};docs['people/s0']={name:'Адам Мусаев',belt:'Белый',w:77,ach:[],ph:0,uid:null,un:''};docs['private/s0']={g:'o',pays:[]};docs['fights/state']={v:'{}'};docs['coach/gym']={v:'{}'};docs['roster/main']={list:[]};
+ docs['leads/'+id]=L;docs['leads/bad000000000']=Object.assign({},L,{first:'<b>Х</b>',last:'Лишний',ph:'"><img src=x onerror=window.HACK=1>',prog:'ind',at:L.at+1});
+ users['coach@test.dev']={uid:'uc',email:'coach@test.dev',pass:'secret1',verified:true};localStorage.setItem('eskmock',JSON.stringify({docs,users,cur:null}))},[L,id]);
+await pg.reload();await W(1200);await pg.fill('#a_e','coach@test.dev');await pg.fill('#a_p','secret1');await pg.click('[data-act=a_login]');await W(1500);
+ok(await pg.$eval('.bt[data-v=inbox] .cw',e=>+e.textContent)===2,'badge 2');await pg.click('.bt[data-v=inbox]');await W();t=await pg.$eval('#leads',e=>e.innerText.replace(/\u00a0/g,' '));
+ok(t.includes('Тимур Гостев')&&t.includes('78.5 кг')&&t.includes('24 года')&&t.includes('новичок')&&t.includes('0532 111 22 33'),'form in the inbox');ok(!(await pg.evaluate(()=>window.HACK)),'no injection');if(process.env.SH)await pg.screenshot({path:process.env.SH+'/c.png'});
+const wa=decodeURIComponent(await pg.$eval('#leads a',a=>a.href));ok(wa.startsWith('https://wa.me/905321112233?text=Здравствуйте, Тимур!'),'WhatsApp number and text');
+await pg.click(`[data-act=ld_ok][data-id=${id}]`);await W();ok(!!(await docs())['leads/'+id],'group is required');await pg.selectOption('#lg_'+id,'o');await pg.click(`[data-act=ld_ok][data-id=${id}]`);await W(2500);
+let D=await docs(),P=D['people/g'+id];ok(P&&P.name==='Тимур Гостев'&&P.w===78.5&&P.ph&&D['photos/g'+id].d===L.ph&&D['private/g'+id].age===24&&D['private/g'+id].tel==='0532 111 22 33'&&!D['leads/'+id],'accepted: student with photo, age, phone');
+ok(!/Тимур/.test(D['show/main'].v)&&!('tel' in P),'not on the guest page, phone stays private');ok(D['roster/main'].list.some(x=>x.name==='Тимур Гостев'),'can pick himself when signing up');
+await pg.click('[data-act=ld_no]');await W(300);ok(!!(await docs())['leads/bad000000000'],'reject asks first');await pg.click('[data-act=ld_no]');await W();ok(!(await docs())['leads/bad000000000']&&!(await pg.$('#leads')),'rejected and gone');
+await pg.click('.bt[data-v=st]');await W();await pg.evaluate(id=>document.querySelector(`[data-id="g${id}"]`).click(),id);await W();ok((await pg.evaluate(()=>document.getElementById('view').innerHTML)).includes('wa.me/905321112233'),'phone in the student profile');
+console.log('ERRORS',JSON.stringify(errs));await br.close()})();

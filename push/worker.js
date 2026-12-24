@@ -200,11 +200,25 @@ function cors(env, req) {
   const o = req.headers.get('Origin') || '', allow = String(env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   return { 'Access-Control-Allow-Origin': allow.includes(o) ? o : allow[0] || '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
+/* анкета с гостевой страницы: отправитель без входа, поэтому проверяем по самой анкете в базе.
+   Одна анкета — одно уведомление, и не больше 30 в день на случай, если кто-то балуется. */
+async function lead(env, id) {
+  if (!/^[a-z0-9]{12,40}$/.test(id)) return { err: 'bad request' };
+  const db = fs(env), d = await db.get('leads/' + id); if (!d) return { err: 'no doc' };
+  const mk = 'ntf/lead_' + id; if (await db.get(mk)) return { sent: 0, dup: true };
+  const dk = 'ntf/leadday_' + L.nowIst().date, n = ((await db.get(dk)) || {}).n || 0; if (n >= 30) return { sent: 0, lim: true };
+  await db.set(mk, { done: 1, at: Date.now() }); await db.set(dk, { n: n + 1 });
+  return { sent: await toCoach(env, db, 'c_join', ((d.first || '') + ' ' + (d.last || '')).trim() || '—') };
+}
 export default {
   async fetch(req, env) {
     const h = cors(env, req), url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     if (req.method === 'GET' && url.pathname === '/') return new Response('ESKBJJ push: ok', { headers: h });
+    if (req.method === 'POST' && url.pathname === '/lead') {
+      try { const b = await req.json(), r = await lead(env, String(b.id || '')); return Response.json(r, { status: r.err ? 400 : 200, headers: h }); }
+      catch (e) { console.log('lead error', e && e.message); return Response.json({ err: 'error' }, { status: 500, headers: h }); }
+    }
     if (req.method !== 'POST' || url.pathname !== '/notify') return new Response('not found', { status: 404, headers: h });
     try {
       await verifyIdToken((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env);
