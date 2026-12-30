@@ -442,7 +442,7 @@ ${s.ex.map(e=>{const d=EXD[e.id];return d?`<div class="li"><span class="sp">${ex
 function vCoach(){
   const c=CO();
   if(cv==='hist')return vHist();
-  return `<h1>${t('coach_p')}</h1>
+  return `<h1>${t('coach_p')}</h1>${window.ESKRules?window.ESKRules.card():''}
 <div class="card"><div class="row" style="align-items:flex-start;gap:14px"><label class="avw">${av(coachF(),84)}<span class="mu" style="font-size:12px">${c.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="cphf" class="vh"></label>
 <div class="sp"><input class="nm" data-cf="name" value="${esc(c.name)}"><div style="margin-top:6px">${ctagH(COACH)}</div>${c.ph?`<button class="lnk2" data-act="cphdel">${t('del_ph')}</button>`:''}</div></div>
 <div class="f"><select data-cf="belt" style="flex:2 1 170px">${BELTS.map(x=>`<option value="${x}" ${x===c.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select><label class="lb">${t('weight')}<input type="number" data-cf="w" value="${c.w}" step="any" inputmode="decimal"></label></div>
