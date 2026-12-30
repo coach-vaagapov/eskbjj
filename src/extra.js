@@ -504,8 +504,11 @@ function dpTick(){if(ROLE!=='coach'||!READY||!RDY.offers||!RDY.picks||planDay!==
   ofList().forEach(o=>{if(o.st==='sent'&&o.ra==='y'&&o.rb==='y'&&!o.cr&&!OFRC[o.id]){OFRC[o.id]=1;setTimeout(()=>{const x=ofList().find(y=>y.id===o.id);if(!x||x.cr)return;const ops=[['upd','offers/'+o.id,{cr:1}]];
     if(!(DOCS.chal||{})['of_'+o.id])ops.unshift(['set','challenges/of_'+o.id,{from:o.a,to:o.b,st:'approved',d:o.d,at:Date.now(),f:o.f,fd:o.d,of:o.id}]);BK.batch(ops).catch(e=>{OFRC[o.id]=0;console.error(e)})},6000)}})}
 const ofWho=id=>{const s=fgt(id);return s?[s.w?s.w+' '+t('kg'):'',s.belt?beltN(s.belt):''].filter(Boolean).join(' · '):''};
-function dayCard(){if(!dpOn())return '';const P=dpDoc(),late=Date.now()>=ofEnd(),L=P?P.p||[]:[],ag=PICK.agreed(chList(),today()).filter(c=>!c.of),plan={};Object.values(DOCS.plan||{}).forEach(x=>{if(x&&x.d===today())plan[x.pid]=x.a});
-  if(!P&&late)return '';
+/* вне времени подбора: когда будет следующий */
+function dpNext(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),POLL_H);while(!GRP_DAYS.includes(d.getDay())||d<=n)d.setDate(d.getDate()+1);const now=dkey(d)===today();
+  return `<div class="card" id="daycard"><h2>${t('dp_t')}</h2>${now?'':`<div class="mu">${t('dp_nod')}</div>`}<p style="margin:8px 0 0"><b>${now?t('dp_nx0'):t('dp_nx',d.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}))}</b></p><p class="mu" style="margin:6px 0 0">${t('dp_how')}</p></div>`}
+function dayCard(){if(!dpOn())return dpNext();const P=dpDoc(),late=Date.now()>=ofEnd(),L=P?P.p||[]:[],ag=PICK.agreed(chList(),today()).filter(c=>!c.of),plan={};Object.values(DOCS.plan||{}).forEach(x=>{if(x&&x.d===today())plan[x.pid]=x.a});
+  if(!P&&late)return dpNext();
   const row=(p,i)=>{const s=dpState(p),A=fgt(p.a),B=fgt(p.b),live=s.k==='draft'||s.k==='wait';
     const who=(id,r)=>{const pl=plan[id],an=s.k==='draft'||s.k==='off'?'':r==='y'?`<span class="pill g">${t('of_y')}</span>`:r==='n'?`<span class="pill r">${t('of_n')}</span>`:`<span class="pill o">${t('of_w')}</span>`;
       return `<div class="row" style="margin-top:8px"><div class="sp" ${pAct(id)}><b>${esc(pname(id))}</b>${ctagH(id)}<div class="mu">${ofWho(id)}</div>${live&&pl&&!(s.k==='wait'&&r)?`<div style="font-size:13px;margin-top:2px${pl==='no'?';color:var(--rt)':''}">${t(pl==='no'?'dp_pn':'dp_py',pl==='nogi'?'No-Gi':'Gi')}</div>`:''}</div>${s.k==='wd'&&s.c.by===id?`<span class="pill r">${t('of_n')}</span>`:s.k==='wd'||s.k==='done'?'':id===COACH&&s.k!=='draft'?'':an}</div>`};
