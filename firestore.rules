@@ -248,5 +248,24 @@ service cloud.firestore {
           && request.resource.data.why.size() > 0 && request.resource.data.why.size() <= 300)));
       allow delete: if isCoach();
     }
+
+    // Схватка на сегодня из автоподбора (сам подбор лежит в coach/picks, его видит только тренер).
+    // Создаёт и отменяет тренер; видят только двое из пары; каждый меняет только свой ответ (ra или rb):
+    // «приду» или «не смогу», до начала тренировки (till). Передумать можно, пока соперник не согласился
+    match /offers/{id} {
+      function answer(mine, other, who) {
+        return resource.data[who] == myPid()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([mine, 'at'])
+          && request.resource.data.at is number
+          && ((resource.data[mine] == '' && request.resource.data[mine] in ['y', 'n'])
+            || (resource.data[mine] == 'y' && resource.data[other] != 'y' && request.resource.data[mine] == 'n'));
+      }
+      allow read: if isCoach() || (approved() && (resource.data.a == myPid() || resource.data.b == myPid()));
+      allow create, delete: if isCoach();
+      allow update: if isCoach() || (approved()
+        && resource.data.st == 'sent'
+        && request.time.toMillis() < resource.data.till
+        && (answer('ra', 'rb', 'a') || answer('rb', 'ra', 'b')));
+    }
   }
 }
