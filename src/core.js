@@ -282,6 +282,7 @@ function vFight(){
   const I=cycInfo(),G=F.grp||GRP,vis=FS.filter(inGrp),n=I.act.length,mx=Math.max(1,Math.min(8,Math.floor(n/2))),cnt=Math.min(F.cnt||3,mx),dn=I.act.filter(s=>I.done.has(s.id)).length;
   const side=(s,r)=>`<div class="sp"${r?' style="text-align:right"':''}><b>${esc(s.name)}</b>${ctagH(s.id)}<div class="mu">${s.w?s.w+' '+t('kg'):'—'} · ${beltN(s.belt)}${rtxt(s)?' · '+rtxt(s):''}</div></div>`;
   return `<h1>${t('superfights')}</h1>
+${dayCard()}
 <div class="card"><h2>${t('matching')}</h2><div class="mu">${t('match_info')}</div>
 <div class="row" style="margin-top:10px"><span class="mu sp">${t('fmt_l')}</span><div class="seg" style="margin:0;flex:0 0 170px"><button data-act="ffmt" data-v="gi" class="${ff==='gi'?'on':''}">Gi</button><button data-act="ffmt" data-v="nogi" class="${ff==='nogi'?'on':''}">No-Gi</button></div></div>
 <div class="f"><select data-fcnt="1">${Array.from({length:mx},(_,i)=>`<option value="${i+1}" ${i+1===cnt?'selected':''}>${t('n_fights',i+1)}</option>`).join('')}</select><button class="p" data-act="fgen">${ps.length?t('reshuffle'):t('do_match')}</button></div>

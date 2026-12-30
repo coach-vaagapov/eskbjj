@@ -1,3 +1,4 @@
+import PICK from '../push/pick.js';
 /* =====================================================================
    Новая часть: вход по паролю, база Firebase, ученики, входящие, вызовы
    ===================================================================== */
@@ -44,7 +45,7 @@ function ensureAtt(){
 function startCoach(){
   ['people','private','photos','results','stats','users','challenges'].forEach(c=>subC(c==='challenges'?'chal':c,c));
   subC('pend','att',[['st','==','pending']]);subC('reqs','reqs');subC('payreq','payreq');subC('gone','gone');subC('leads','leads');
-  subD('fights','fights/state');subD('gym','coach/gym');subC('show','show');subD('pubc','coach/pub');subD('roster','roster/main');
+  subD('fights','fights/state');subD('gym','coach/gym');subC('show','show');subD('pubc','coach/pub');subD('picks','coach/picks');subD('roster','roster/main');
   subC('msgs','msgs',[['at','>=',Date.now()-180*864e5]]);subC('gmsg','gmsg',[['at','>=',Date.now()-180*864e5]]);subC('chat','chat');subC('bcast','bcast',[['at','>=',Date.now()-180*864e5]]);
   ensureAtt();
 }
@@ -61,7 +62,7 @@ function ensureInd(){if(ROLE!=='coach')return;const P=DOCS.people||{},want=Objec
   want.forEach(id=>{if(IAU[id])return;IAU[id]=BK.subCol('att',[['pid','==',id]],o=>{DOCS['ia_'+id]=o;soon()},e=>console.error(e))});
   Object.keys(IAU).forEach(id=>{if(want.includes(id))return;try{IAU[id]()}catch(e){}delete IAU[id];delete DOCS['ia_'+id]})}
 function onData(){
-  if(ROLE==='coach'){ensureInd();if(!READY&&allReady(COACH_NEED))READY=true;if(READY){buildCoach();if(!buildCoach.fixed){buildCoach.fixed=1;fixUsernames()}updRec();updShow()}}
+  if(ROLE==='coach'){ensureInd();if(!READY&&allReady(COACH_NEED))READY=true;if(READY){buildCoach();if(!buildCoach.fixed){buildCoach.fixed=1;fixUsernames()}updRec();updShow();dpTick()}}
   else if(ROLE==='student'&&MYPID){if(!READY&&allReady(STU_NEED))READY=true;if(READY)buildStudent()}
   chatMarks();render();checkNotify();
 }
@@ -241,7 +242,7 @@ function enterAs(u){
 
 /* ---------- ученик: рейтинги, профиль, вызовы, события ---------- */
 const meS=()=>S.st.find(s=>s.id===MYPID);
-function vRank(){return `<h1>${t('tab_rank')}</h1>${duelTop()}${rankCard()}${topCard(S.st.slice().sort(cmpN))}${payDueCard(meS())}${pushAsk()}${rkHelp()}${hlpCard('att',t('hlp_att_t'),`<ol class="gd">${t('hlp_att').map(x=>`<li>${x}</li>`).join('')}</ol>`)}`}
+function vRank(){return `<h1>${t('tab_rank')}</h1>${offerCard()}${duelTop()}${rankCard()}${topCard(S.st.slice().sort(cmpN))}${payDueCard(meS())}${pushAsk()}${rkHelp()}${hlpCard('att',t('hlp_att_t'),`<ol class="gd">${t('hlp_att').map(x=>`<li>${x}</li>`).join('')}</ol>`)}`}
 /* подсказка «как считаются очки» — всегда внизу страницы; «?» в рейтинге открывает её и прокручивает к ней */
 function rkHelp(){return `<div id="rkhelp">${qCard(rkQ,'rkq',t('hlp_duel_t'),`${ROLE==='student'?`<ol class="gd">${t('hlp_duel').map(x=>`<li>${x}</li>`).join('')}</ol><p class="mu vtl" style="margin:8px 0 0">${vt({coach:1})} ${t('vt_note')}</p><h2 style="margin-top:14px">${t('hlp_pts_t')}</h2>`:''}<ul class="rules">${t('rules').map(x=>`<li>${x}</li>`).join('')}</ul><p class="mu" style="margin:6px 0 0;font-size:13px">${t('hlp_ex')}</p>`)}</div>`}
 vFight=(f=>()=>f()+rkHelp())(vFight);
@@ -419,7 +420,7 @@ function pollSummary(){const d=today(),now=new Date(),P=Object.values(DOCS.plan|
   return `<div class="card"><h2>${t('poll_ct',fmt(d))}</h2>${open?'':`<p class="mu" style="margin:0">${t('poll_wait')}</p>`}${blk(grp,t('poll_grp',GRP_T))}${blk(ind,t('poll_ind',IND_T))}</div>`}
 const wdList=()=>chList().filter(c=>c.st==='withdrawn'&&c.by);
 const chList=()=>Object.entries(DOCS.chal||{}).map(([id,c])=>Object.assign({id},c));
-const openCh=(a,b)=>chList().some(c=>['sent','accepted','approved'].includes(c.st)&&((c.from===a&&c.to===b)||(c.from===b&&c.to===a)));
+const openCh=(a,b)=>chList().some(c=>['sent','accepted','approved'].includes(c.st)&&((c.from===a&&c.to===b)||(c.from===b&&c.to===a)))||ofList().some(o=>ofLive(o)&&pk(o.a,o.b)===pk(a,b));
 /* ---------- суперсхватки: дата, отдых 2 тренировки, не больше 2 в день, реванш ----------
    Тренировки: вт, чт, сб (GRP_DAYS). Вызов до 17:00 в день тренировки может быть на этот же вечер.
    Официальная суперсхватка = вызов, по которому тренер записал результат (кроме неявки).
@@ -433,8 +434,8 @@ const sfDone=id=>chList().filter(c=>c.from===id||c.to===id).map(c=>({c,r:chRes(c
 const sfLast=id=>{const x=sfDone(id)[0];return x?x.r.d:''};
 const sfFree=id=>{const l=sfLast(id);return l?tdAdd(l,SF_REST+1):''};
 const sfResting=id=>{const f=sfFree(id);return !!f&&f>sfFirst()};
-const sfSched=(id,ex)=>chList().filter(c=>c.id!==ex&&['accepted','approved'].includes(c.st)&&c.fd&&(c.from===id||c.to===id)).map(c=>c.fd);
-const sfLoad=(d,ex)=>chList().filter(c=>c.id!==ex&&c.fd===d&&['accepted','approved','done'].includes(c.st)).length;
+const sfSched=(id,ex)=>chList().filter(c=>c.id!==ex&&['accepted','approved'].includes(c.st)&&c.fd&&(c.from===id||c.to===id)).map(c=>c.fd).concat(ofList().filter(o=>ofLive(o)&&(o.a===id||o.b===id)).map(o=>o.d));
+const sfLoad=(d,ex)=>chList().filter(c=>c.id!==ex&&c.fd===d&&['accepted','approved','done'].includes(c.st)).length+ofList().filter(o=>o.d===d&&ofLive(o)).length;
 const kMax=(...a)=>a.filter(Boolean).sort().pop();
 /* самая ранняя дата для спортсмена: после отдыха и после уже назначенных схваток (+2 тренировки) */
 const sfMin=(id,ex,noSched)=>{let m=kMax(sfFirst(),sfFree(id));if(!noSched)sfSched(id,ex).forEach(d=>{m=kMax(m,tdAdd(d,SF_REST+1))});return m};
@@ -474,6 +475,70 @@ function renderCallSheet(){let el=$('#csheet');if(!el){el=document.createElement
 <p style="margin:12px 0 4px">${t('fd_l')}: <b>${fdTxt(d)}</b></p>${notes.map(n=>`<p class="mu" style="margin:4px 0">${esc(n)}</p>`).join('')}
 <div class="f" style="margin-top:12px"><button class="p${CALL.f?'':' dim'}" data-act="c_send" data-id="${f.id}">${t(rm?'rm_send':'call_send')}</button><button class="g" data-act="c_back">${t('cs_cancel')}</button></div></div>`;
   CALL.fresh=0;document.body.classList.add('lock')}
+/* ---------- схватки на сегодня: автоподбор в 9:00 → тренер отправляет двоим → оба подтверждают ----------
+   coach/picks — подбор, видит только тренер; offers/{дата_a_b} — предложенная схватка, её видят только эти двое и тренер.
+   Когда согласны оба, появляется обычная подтверждённая схватка challenges/of_{id}: её создаёт отправщик, а если он молчит — приложение тренера. */
+let OFD='',OFU=[],OFASK='',OFRC={},DPB=false;
+const ofEnd=d=>Date.parse((d||today())+'T'+GRP_T+':00+03:00');
+function ensureOffers(){const d=today();if(OFD===d||!BK||(ROLE!=='coach'&&!(ROLE==='student'&&MYPID)))return;OFD=d;OFU.forEach(u=>{try{u()}catch(e){}});DOCS.ofa=DOCS.ofb={};RDY.offers=false;
+  const s=(n,wh)=>BK.subCol('offers',wh,o=>{DOCS[n]=o;RDY.offers=true;soon()},e=>console.error('offers',e));
+  OFU=ROLE==='coach'?[s('ofa',[['d','==',d]])]:[s('ofa',[['a','==',MYPID],['d','==',d]]),s('ofb',[['b','==',MYPID],['d','==',d]])];
+  UNS.push(()=>{OFU.forEach(u=>{try{u()}catch(e){}});OFU=[];OFD=''})}
+const ofList=()=>Object.entries(Object.assign({},DOCS.ofa,DOCS.ofb)).map(([id,o])=>Object.assign({id},o)).filter(o=>o.d===today());
+/* предложенная схватка ещё в силе, но пока не стала подтверждённой: занимает место в дне */
+const ofLive=o=>o.st==='sent'&&!o.cr&&o.ra!=='n'&&o.rb!=='n';
+const dpDoc=()=>DOCS.picks&&DOCS.picks.d===today()?DOCS.picks:null;
+const dpOn=()=>GRP_DAYS.includes(new Date().getDay())&&new Date().getHours()>=POLL_H;
+const ofId=p=>today()+'_'+p.a+'_'+p.b;
+function dpPick(P,max,busy){const no=Object.values(DOCS.plan||{}).filter(x=>x&&x.d===today()&&x.a==='no').map(x=>x.pid);ofList().forEach(o=>{if(o.ra==='n')no.push(o.a);if(o.rb==='n')no.push(o.b)});
+  chList().forEach(c=>{if(c.st==='withdrawn'&&c.fd===today()&&c.by)no.push(c.by)});
+  return PICK.pick({people:S.st,coach:coachF(),fs:FG(),res:FG().res,chal:chList(),date:today(),max,no,busy,skip:P.sk||[],hist:P.h||[]}).map(x=>({a:x[0],b:x[1],f:FG().fmt==='nogi'?'nogi':'gi'}))}
+const dpSave=P=>BK.batch([['set','coach/picks',P]]).catch(e=>{console.error(e);toast(t('sync_err'))});
+/* состояние строки: draft — ещё не отправлена, wait, no, off, ok — подтверждена, wd — отказ после подтверждения, done */
+function dpState(p){const o=ofList().find(x=>x.id===ofId(p));if(!o)return{k:'draft'};const c=(DOCS.chal||{})['of_'+o.id];
+  if(o.st==='off')return{k:'off',o};if(o.ra==='n'||o.rb==='n')return{k:'no',o};if(c)return{k:c.st==='withdrawn'?'wd':c.st==='rejected'?'off':c.st==='done'?'done':'ok',o,c};return{k:'wait',o}}
+/* тренер: если отправщик не сработал, подбор и подтверждение делает открытое приложение */
+function dpTick(){if(ROLE!=='coach'||!READY||!RDY.offers||!RDY.picks||planDay!==today()||!DOCS.plan)return;const n=new Date();
+  if(!DPB&&!dpDoc()&&GRP_DAYS.includes(n.getDay())&&n.getHours()*60+n.getMinutes()>=POLL_H*60+5&&Date.now()<ofEnd()){DPB=true;const o=DOCS.picks||{},ag=PICK.agreed(chList(),today()),h=(o.h||[]).concat((o.p||[]).map(x=>pk(x.a,x.b))).slice(-6);
+    dpSave({d:today(),at:Date.now(),sk:[],h,p:dpPick({h},SF_MAX-ag.length,[].concat(...ag.map(c=>[c.from,c.to])))}).then(()=>{DPB=false})}
+  ofList().forEach(o=>{if(o.st==='sent'&&o.ra==='y'&&o.rb==='y'&&!o.cr&&!OFRC[o.id]){OFRC[o.id]=1;setTimeout(()=>{const x=ofList().find(y=>y.id===o.id);if(!x||x.cr)return;const ops=[['upd','offers/'+o.id,{cr:1}]];
+    if(!(DOCS.chal||{})['of_'+o.id])ops.unshift(['set','challenges/of_'+o.id,{from:o.a,to:o.b,st:'approved',d:o.d,at:Date.now(),f:o.f,fd:o.d,of:o.id}]);BK.batch(ops).catch(e=>{OFRC[o.id]=0;console.error(e)})},6000)}})}
+const ofWho=id=>{const s=fgt(id);return s?[s.w?s.w+' '+t('kg'):'',s.belt?beltN(s.belt):''].filter(Boolean).join(' · '):''};
+function dayCard(){if(!dpOn())return '';const P=dpDoc(),late=Date.now()>=ofEnd(),L=P?P.p||[]:[],ag=PICK.agreed(chList(),today()).filter(c=>!c.of),plan={};Object.values(DOCS.plan||{}).forEach(x=>{if(x&&x.d===today())plan[x.pid]=x.a});
+  if(!P&&late)return '';
+  const row=(p,i)=>{const s=dpState(p),A=fgt(p.a),B=fgt(p.b),live=s.k==='draft'||s.k==='wait';
+    const who=(id,r)=>{const pl=plan[id],an=s.k==='draft'||s.k==='off'?'':r==='y'?`<span class="pill g">${t('of_y')}</span>`:r==='n'?`<span class="pill r">${t('of_n')}</span>`:`<span class="pill o">${t('of_w')}</span>`;
+      return `<div class="row" style="margin-top:8px"><div class="sp" ${pAct(id)}><b>${esc(pname(id))}</b>${ctagH(id)}<div class="mu">${ofWho(id)}</div>${live&&pl&&!(s.k==='wait'&&r)?`<div style="font-size:13px;margin-top:2px${pl==='no'?';color:var(--rt)':''}">${t(pl==='no'?'dp_pn':'dp_py',pl==='nogi'?'No-Gi':'Gi')}</div>`:''}</div>${s.k==='wd'&&s.c.by===id?`<span class="pill r">${t('of_n')}</span>`:s.k==='wd'||s.k==='done'?'':id===COACH&&s.k!=='draft'?'':an}</div>`};
+    const other=late?'':`<button class="g" data-act="dp_other" data-i="${i}">${t('dp_other')}</button>`,st={draft:'',wait:t(late?'of_latet':'dp_wait'),no:t('dp_no'),off:t('dp_off'),ok:t('dp_ok'),wd:t('dp_wd'),done:t('dp_done')}[s.k],f=s.o?s.o.f:p.f;
+    return `<div class="li itm" data-dp="${s.k}">${s.k==='draft'&&!late?'':`<div class="row"><span class="pl">${fmtN(f)}</span><span class="sp"></span>${s.k==='ok'||s.k==='done'?`<span class="pill g">${st}</span>`:''}</div>`}${who(p.a,s.o&&s.o.ra)}${who(p.b,s.o&&s.o.rb)}${A&&B?`<div class="mu" style="margin-top:8px">${why(A,B)}</div>`:''}
+${st&&s.k!=='ok'&&s.k!=='done'?`<div class="mu" style="margin-top:6px"><b>${st}</b></div>`:''}
+${s.k==='draft'&&!late?`<div class="seg" style="margin:10px 0 0">${['gi','nogi'].map(v=>`<button data-act="dp_fmt" data-i="${i}" data-v="${v}" class="${p.f===v?'on':''}">${fmtN(v)}</button>`).join('')}</div><div class="f"><button class="p" data-act="dp_send" data-i="${i}">${t('dp_send')}</button>${other}</div>`:''}
+${s.k==='draft'&&late?`<div class="mu" style="margin-top:6px"><b>${t('dp_late')}</b></div>`:''}${s.k==='wait'&&!late?`<div class="f"><button class="${OFASK===s.o.id?'bad':'g'}" data-act="dp_cancel" data-id="${s.o.id}">${t(OFASK===s.o.id?'dp_cancel2':'dp_cancel')}</button></div>`:''}${s.k==='no'||s.k==='off'||s.k==='wd'?(other?`<div class="f">${other}</div>`:''):''}${s.k==='ok'?`<div class="f"><button class="p" data-act="bout" data-k="${s.c.from}|${s.c.to}" data-cf="${s.c.f||''}">${t('ch_open')}</button></div>`:''}</div>`};
+  return `<div class="card" id="daycard"><h2>${t('dp_t')}</h2><div class="mu">${t('dp_note')}</div>${ag.length?`<p class="mu" style="margin:8px 0 0">${t('dp_ag')}: ${ag.map(c=>esc(pname(c.from)+' — '+pname(c.to))).join('; ')}</p>`:''}
+${L.map(row).join('')}${!P?`<p class="mu" style="margin:10px 0 0">${t('dp_soon')}</p>`:!L.length&&ag.length<SF_MAX?`<p class="mu" style="margin:10px 0 0">${t('dp_none')}</p>`:''}${P&&!late&&L.length+ag.length<SF_MAX?`<div class="f"><button class="g" data-act="dp_add">${t('dp_add')}</button></div>`:''}</div>`}
+/* ученик: вопрос о сегодняшней схватке */
+const ofMine=()=>ofList().filter(o=>o.a===MYPID||o.b===MYPID).map(o=>Object.assign({},o,{me:o.a===MYPID?o.ra:o.rb,op:o.a===MYPID?o.b:o.a,opr:o.a===MYPID?o.rb:o.ra}));
+const ofAsk=o=>o.st==='sent'&&!o.me&&o.opr!=='n'&&Date.now()<ofEnd(o.d);
+function offerCard(){const L=ofMine().filter(o=>!o.cr).sort((a,b)=>(b.at||0)-(a.at||0));if(!L.length||isInd(meS()))return '';
+  return L.map(o=>{const ask=ofAsk(o),no2=OFASK===o.id,nb=`<button class="${no2?'bad':'g'}" data-act="of_ans" data-id="${o.id}" data-v="n">${t(no2?'of_no2':'of_no')}</button>`;
+    const tx=o.st==='off'?t('of_offt'):o.me==='n'?t('of_men'):o.opr==='n'?t('of_opn',pname(o.op)):o.me==='y'?t(o.opr==='y'?'of_both':'of_mey'):ask?'':t('of_latet');
+    return `<div class="card${ask?' ofq':''}" data-of="${o.id}"><h2>${t('of_t')}</h2><div class="row"><div class="sp" ${pAct(o.op)}><b>${esc(pname(o.op))}</b>${ctagH(o.op)}<div class="mu">${ofWho(o.op)}</div></div><span class="pl">${fmtN(o.f)}</span></div>
+${ask?`<p style="margin:10px 0 0">${t('of_q',GRP_T)}</p><p class="mu" style="margin:6px 0 0">${t('of_free',WD_PEN,WD_BON)}</p><div class="f"><button class="p" data-act="of_ans" data-id="${o.id}" data-v="y">${t('of_yes')}</button>${nb}</div>`:`<p class="mu" style="margin:10px 0 0"><b>${esc(tx)}</b></p>${o.st==='sent'&&o.me==='y'&&!o.opr&&Date.now()<ofEnd(o.d)?`<div class="f">${nb}</div>`:''}`}</div>`}).join('')}
+Object.assign(A,{
+  dp_fmt:b=>{const P=dpDoc(),i=+b.dataset.i;if(!P||!P.p[i])return 0;dpSave(Object.assign({},P,{p:P.p.map((x,j)=>j===i?Object.assign({},x,{f:b.dataset.v==='nogi'?'nogi':'gi'}):x)}));return 0},
+  dp_other:b=>{const P=dpDoc(),i=+b.dataset.i;if(!P||!P.p[i]||DPB)return 0;const cu=P.p[i],s=dpState(cu).k;if(s==='wait'||s==='ok'||s==='done')return 0;const Q=Object.assign({},P,{sk:(P.sk||[]).concat(pk(cu.a,cu.b))});
+    const busy=[].concat(...P.p.filter((x,j)=>j!==i&&!['no','off','wd'].includes(dpState(x).k)).map(x=>[x.a,x.b]),...PICK.agreed(chList(),today()).map(c=>[c.from,c.to])),r=dpPick(Q,1,busy);
+    if(!r.length){toast(t('dp_nomore'));return 0}Q.p=P.p.map((x,j)=>j===i?r[0]:x);DPB=true;dpSave(Q).then(()=>{DPB=false});return 0},
+  dp_add:()=>{const P=dpDoc();if(!P||DPB)return 0;const r=dpPick(P,1,[].concat(...P.p.map(x=>[x.a,x.b]),...PICK.agreed(chList(),today()).map(c=>[c.from,c.to])));if(!r.length){toast(t('dp_nomore'));return 0}
+    DPB=true;dpSave(Object.assign({},P,{p:P.p.concat(r)})).then(()=>{DPB=false});return 0},
+  dp_send:b=>{const P=dpDoc(),p=P&&P.p[+b.dataset.i];if(!p||dpState(p).k!=='draft'||Date.now()>=ofEnd())return 0;
+    if(sfLoad(today(),'')>=SF_MAX){toast(t('dp_full'));return 0}
+    const bad=[p.a,p.b].find(id=>!fgt(id)||(id!==COACH&&!fgt(id).uid));if(bad){toast(t('dp_noacc',pname(bad)));return 0}
+    BK.batch([['set','offers/'+ofId(p),{d:today(),a:p.a,b:p.b,f:p.f,ra:p.a===COACH?'y':'',rb:p.b===COACH?'y':'',st:'sent',at:Date.now(),till:ofEnd()}]]).then(()=>toast(t('dp_sent')),e=>{console.error(e);toast(t('sync_err'))});return 0},
+  dp_cancel:b=>{const id=b.dataset.id,o=ofList().find(x=>x.id===id);if(!o||!ofLive(o))return 0;if(OFASK!==id){OFASK=id;return}OFASK='';BK.update('offers/'+id,{st:'off',at:Date.now()}).catch(e=>{console.error(e);toast(t('sync_err'))});return 0},
+  of_ans:b=>{const id=b.dataset.id,v=b.dataset.v,o=ofMine().find(x=>x.id===id);if(!o||o.st!=='sent'||!['y','n'].includes(v))return 0;if(Date.now()>=ofEnd(o.d)){toast(t('of_latet'));return 0}
+    if(v==='n'&&OFASK!==id){OFASK=id;return}OFASK='';BK.update('offers/'+id,{[o.a===MYPID?'ra':'rb']:v,at:Date.now()}).then(()=>toast(t('of_saved')),e=>{console.error(e);toast(t('of_err'))});render();return 0}
+});
 /* ---------- суперсхватки тренера: вызовы ученикам ---------- */
 /* кнопка «Вызвать» / «Реванш» рядом со спортсменом: в рейтинге и на его странице, для ученика и тренера */
 function callBtn(f){const me=MEF();if(!me||f.id===me||(ROLE==='student'&&isInd(meS())))return '';if(openCh(me,f.id))return `<span class="tagm w">${t('has_open')}</span>`;
@@ -589,7 +654,7 @@ const getSeen=()=>{try{return +localStorage.getItem(seenKey())||0}catch(e){retur
 function vInboxS(){
   const ev=sEvents(),seen=getSeen();
   setTimeout(()=>{try{localStorage.setItem(seenKey(),String(Date.now()))}catch(e){}},1500);
-  return `<h1>${t('events_t')}</h1>${window.ESKRules?window.ESKRules.card():''}${attNow(meS())}${liveCard(meS())}<div class="card">${ev.length?ev.map(e=>`<div class="li itm${e.due?' due':''}"><div>${e.at>seen||e.due?'<b>':''}${esc(e.txt)}${e.at>seen||e.due?'</b>':''}<div class="mu">${e.at?new Date(e.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div>${e.act?`<div class="f"><button class="p" data-act="c_resp" data-id="${e.act}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${e.act}" data-v="declined">${t('decline')}</button></div>`:''}${e.due?(e.pst==='sent'?`<p class="pill o" style="white-space:normal;display:block;margin:8px 0 0">${t('pd_pend')}</p>`:`<div class="f"><button class="bad" data-act="pay_claim">${t('pd_btn')}</button></div>`):''}${e.poll?`<div class="f">${[['gi','Gi'],['nogi','No-Gi'],['no',t('poll_no')]].map(x=>`<button class="g" data-act="poll" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</div>`).join(''):`<p class="mu" style="margin:0">${t('events_empty')}</p>`}</div>`}
+  return `<h1>${t('events_t')}</h1>${offerCard()}${window.ESKRules?window.ESKRules.card():''}${attNow(meS())}${liveCard(meS())}<div class="card">${ev.length?ev.map(e=>`<div class="li itm${e.due?' due':''}"><div>${e.at>seen||e.due?'<b>':''}${esc(e.txt)}${e.at>seen||e.due?'</b>':''}<div class="mu">${e.at?new Date(e.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div></div>${e.act?`<div class="f"><button class="p" data-act="c_resp" data-id="${e.act}" data-v="accepted">${t('accept')}</button><button class="g" data-act="c_resp" data-id="${e.act}" data-v="declined">${t('decline')}</button></div>`:''}${e.due?(e.pst==='sent'?`<p class="pill o" style="white-space:normal;display:block;margin:8px 0 0">${t('pd_pend')}</p>`:`<div class="f"><button class="bad" data-act="pay_claim">${t('pd_btn')}</button></div>`):''}${e.poll?`<div class="f">${[['gi','Gi'],['nogi','No-Gi'],['no',t('poll_no')]].map(x=>`<button class="g" data-act="poll" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}</div>`).join(''):`<p class="mu" style="margin:0">${t('events_empty')}</p>`}</div>`}
 
 /* ---------- анкеты с гостевой страницы ---------- */
 /* номер в вид для wa.me: 05xx и 5xx — Турция, 8 9xx — Россия */
@@ -618,7 +683,7 @@ function coachInbox(){
 const seenDKey=()=>'eskseend_'+(ME?ME.uid:'');
 const seenWKey=()=>'eskseenw_'+(ME?ME.uid:'');
 const waitRow=c=>`<div class="li itm"><div>${t('wait_line','<b>'+esc(pname(c.from))+'</b>','<b>'+esc(pname(c.to))+'</b>')}${chTag(c)}<div class="mu">${esc(chMeta(c))}</div><div class="mu">${t('wait_st',esc(pname(c.to)))} · ${c.at?new Date(c.at).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):fmt(c.d||today())}</div></div><div class="f"><button class="g" data-act="ch_set" data-id="${esc(c.id)}" data-v="rejected">${t('ch_cancel_c')}</button></div></div>`;
-function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.poll||e.due||e.at>seen).length+(markNeed(meS())?1:0)}return 0}
+function inboxCount(){if(ROLE==='coach')return READY?coachInbox().n:0;if(ROLE==='student'&&READY){const seen=getSeen();return sEvents().filter(e=>e.act||e.poll||e.due||e.at>seen).length+ofMine().filter(ofAsk).length+(markNeed(meS())?1:0)}return 0}
 function chatCountS(){if(ROLE!=='student'||!READY)return 0;const r=readAt(MYPID);return Object.values(DOCS.msgs||{}).filter(m=>m.from==='c'&&m.at>r).length+bcList().filter(b=>b.at>r).length}
 function vInbox(){
   if(chatPid)return chatPid===BC_ID?vBcast():chatPid===G_ID?vGChat():vChat(chatPid);
@@ -747,7 +812,7 @@ function render(){
   $('#gear').innerHTML=STU?`<button class="gear ${SETS?'on':''}" data-act="sset" aria-label="${esc(t('set_t'))}" title="${esc(t('set_t'))}">${GEAR}</button>`:'';
   if(FIRSTLANG){$('#tabs').innerHTML='';renderBnav([],0,0);v.className='';v.innerHTML=vLang();return}
   if(AUTHV||!READY){FIRSTV=true;$('#tabs').innerHTML='';renderBnav([],0,0);renderSetSheet();v.className='';v.innerHTML=AUTHV?vAuth():`<p class="mu" style="text-align:center;margin-top:40px">${t('loading')}</p>`;$('#st').textContent=ME?t('signed_as',ME.email):'';renderSheet();drawInst();return}
-  if(ROLE==='coach')ensureAtt();ensurePlan();
+  if(ROLE==='coach')ensureAtt();ensurePlan();ensureOffers();
   const tabs=curTabs();if(!tabs.includes(page))page=ROLE==='student'?(tabs.includes('rank')?'rank':'me'):tabs[0];
   if((ROLE==='student'&&page==='chat'&&SCHAT==='c'&&!SETV&&!PEER&&guideSeen())||(ROLE==='coach'&&page==='inbox'&&chatPid&&chatPid!==G_ID))markChatRead();
   if((ROLE==='student'&&page==='chat'&&SCHAT==='g'&&!SETV&&!PEER)||(ROLE==='coach'&&page==='inbox'&&chatPid===G_ID))markGRead();
@@ -1043,7 +1108,7 @@ Object.assign(A,{
 setInterval(()=>{if(READY&&!pushTried&&BK){pushTried=true;pushCheck();if(perm()==='granted')pushSave()}if(!READY)pushTried=false},1500);
 const _lang=A.lang;A.lang=b=>{const r=_lang(b);if(PUSHTOK&&READY)pushSave();return r};
 /* после записи в базу сообщаем отправщику уведомлений (Cloudflare), что произошло; он сам решает, кому и что отправить */
-const NK={msgs:'msg',bcast:'bcast',challenges:'chal',att:'att',users:'user',payreq:'pay',reqs:'req',gone:'gone',gmsg:'gmsg'};
+const NK={msgs:'msg',bcast:'bcast',challenges:'chal',att:'att',users:'user',payreq:'pay',reqs:'req',gone:'gone',gmsg:'gmsg',offers:'offer'};
 function autoNotify(path,data){const u=CFG.pushUrl;if(!u||!BK)return;const P=String(path).split('/'),kind=NK[P[0]],id=P[1];if(!kind||!id||P.length!==2)return;
   if(kind==='att'){const d=data||{},recent=d.ct&&Date.now()-d.ct<120000;if(!(d.st==='pending'||((d.st==='ok'||d.st==='rejected')&&recent)))return}
   BK.idToken().then(tok=>{if(!tok)return;return fetch(u.replace(/\/$/,'')+'/notify',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({kind,id}),keepalive:true})}).catch(()=>{})}
@@ -1052,7 +1117,7 @@ function wrapNotify(){const B0=BK.batch,U0=BK.update;
   BK.update=async(p,d)=>{const r=await U0(p,d);try{autoNotify(p,d)}catch(e){}return r}}
 /* в 9:00 опрос появляется сам, даже если приложение уже открыто */
 let pollWas=new Date().getHours()>=POLL_H;
-setInterval(()=>{const o=new Date().getHours()>=POLL_H;if(o!==pollWas){pollWas=o;if(READY)render()}},60000);
+setInterval(()=>{const o=new Date().getHours()>=POLL_H;if(o!==pollWas){pollWas=o;if(READY)render()}if(READY&&ROLE)ensureOffers();dpTick()},60000);
 
 /* ===================== назад: стрелка, смахивание от левого края, кнопка «назад» телефона ===================== */
 let BSTK=[],HD=0,FROMPOP=false,SWP=null,SWU=null;
