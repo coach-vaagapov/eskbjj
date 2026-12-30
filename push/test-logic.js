@@ -60,4 +60,10 @@ ok(E('', {}) === J(['a:of_in', 'b:of_in']), 'схватка отправлена
 ok(E('sent.y.', { ra: 'y', rb: 'y' }) === J(['a:of_ok', 'b:of_ok', 'coach:c_of_ok']), 'оба согласны: всем троим'); ok(E('sent.y.', { ra: 'y', rb: 'n' }) === J(['coach:c_of_no', 'a:of_no']), 'отказ: тренеру и сопернику');
 ok(E('', { a: 'coach', ra: 'y' }) === J(['b:of_in']), 'пара с тренером: вопрос только ученику'); ok(E('sent.y.', { st: 'off', ra: 'y' }) === J(['a:of_off', 'b:of_off']), 'тренер отменил: обоим');
 ok(/Соперник: Б, No-Gi/.test(L.tr('ru', 'of_in', 'Б', 'No-Gi')[1]) && /Gi/.test(L.tr('tr', 'of_in', 'Б', 'Gi')[1]) && /Opponent/.test(L.tr('en', 'of_in', 'Б', 'Gi')[1]), 'тексты на трёх языках'); }
+
+{ const Q = require('./pick.js'), T = [[59, 1], [66, 2], [70, 3], [77, 3], [77.5, 4], [85, 5], [94, 6], [100, 6], [101, 7], [130, 7], ['', -1], [undefined, -1]];
+  ok(T.every(([w, c]) => Q.cat(w) === c), 'вес попадает в свою категорию');
+  const P = (id, w, belt) => ({ id, w, belt, uid: 'u', g: 'o', prog: 'grp', ach: [] }), run = p => Q.pick({ people: p, coach: null, fs: {}, res: [], chal: [], date: '2026-12-31', max: 1 }).map(x => x.slice().sort().join('|')).join();
+  ok(run([P('x', 77, 'Белый'), P('y', 75, 'Синий'), P('z', 84, 'Белый')]) === 'x|y', 'своя категория важнее пояса');
+  ok(run([P('x', 77, 'Белый'), P('y', 84, 'Белый'), P('z', 101, 'Белый')]) === 'x|y', 'нет своей: берётся соседняя'); }
 process.exit(bad?1:0);

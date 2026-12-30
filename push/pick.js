@@ -1,15 +1,18 @@
 // Автоподбор суперсхваток на сегодня. Один и тот же расчёт для отправщика (9:00) и для приложения («Другая пара»).
-// Порядок тот же, что в ручном подборе: вес (разница до 8 кг равна), пояс, регалии.
-const GRP_DAYS = [2, 4, 6], BELTS = ['Белый', 'Синий', 'Фиолетовый', 'Коричневый', 'Чёрный'], GRP = ['v', 'o', 'e'], WTOL = 8, MAX = 2, REST = 2, COACH = 'coach';
+// Порядок тот же, что в ручном подборе: весовая категория (сначала своя, потом соседняя), пояс, регалии.
+const GRP_DAYS = [2, 4, 6], BELTS = ['Белый', 'Синий', 'Фиолетовый', 'Коричневый', 'Чёрный'], GRP = ['v', 'o', 'e'], MAX = 2, REST = 2, COACH = 'coach';
 const parse = k => { const p = k.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); }, key = d => d.toISOString().slice(0, 10);
 const pk = (a, b) => [a, b].sort().join('|');
 /* n-я тренировка после даты k */
 function tdAdd(k, n) { const d = parse(k); while (n > 0) { d.setUTCDate(d.getUTCDate() + 1); if (GRP_DAYS.includes(d.getUTCDay())) n--; } return key(d); }
 const regs = o => (o.ach || []).reduce((s, x) => s + (x.p === '1' ? 3 : x.p === '2' ? 2 : x.p === '3' ? 1 : .5), 0);
+/* весовые категории: верхняя граница в кг, последняя (100+) хранится как 101. Старый точный вес попадает в ближайшую сверху */
+const CATS = [56, 62, 69, 77, 84, 92, 100, 101];
+const cat = w => { w = +w; if (!(w > 0)) return -1; const i = CATS.findIndex(x => w <= x); return i < 0 ? CATS.length - 1 : i; };
 const BI = b => Math.max(0, BELTS.indexOf(b));
 function cost(a, b) {
-  const known = +a.w && +b.w, wd = known ? Math.abs(a.w - b.w) : 0, band = known ? Math.max(0, Math.ceil(wd / WTOL - 1e-9) - 1) : 3;
-  return band * 1e6 + Math.abs(BI(a.belt) - BI(b.belt)) * 1e4 + Math.min(99, Math.round(Math.abs(regs(a) - regs(b)))) * 1e2 + (known ? wd : WTOL * 3);
+  const ca = cat(a.w), cb = cat(b.w), band = ca < 0 || cb < 0 ? 3 : Math.abs(ca - cb);
+  return band * 1e6 + Math.abs(BI(a.belt) - BI(b.belt)) * 1e4 + Math.min(99, Math.round(Math.abs(regs(a) - regs(b)))) * 1e2;
 }
 /* сколько схваток на этот день уже договорено */
 const agreed = (chal, date) => chal.filter(c => c.fd === date && ['accepted', 'approved', 'done'].includes(c.st));
@@ -47,4 +50,4 @@ function pick(I) {
   if (!best && I.max >= 1 && E.length) best = [E[0]];
   return (best || []).sort((x, y) => regs(y.a) + regs(y.b) - regs(x.a) - regs(x.b)).map(e => e.b.id === COACH ? [e.b.id, e.a.id] : [e.a.id, e.b.id]);
 }
-module.exports = { pick, pk, agreed, tdAdd, MAX, GRP_DAYS };
+module.exports = { cat, CATS, pick, pk, agreed, tdAdd, MAX, GRP_DAYS };
