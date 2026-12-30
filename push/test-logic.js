@@ -24,4 +24,15 @@ e=L.chalEvents({st:'sent'},{from:'coach',to:'b',st:'declined'},nm);ok(e.length==
 e=L.chalEvents({st:'accepted'},{from:'a',to:'coach',st:'approved'},nm);ok(e.length===1&&e[0].to==='a','approved with coach: only student');
 ok(L.tr('tr','due',{kind:'grp',n:2,until:'2026-12-19'})[1]==='Üyeliğin 2 gün sonra bitiyor (19.12). Ödeme yap','TR text');
 ok(L.tr('ru','due',{kind:'grp',n:-5,until:'2026-12-12'})[1]==='Абонемент закончился 5 дней назад. Нужно оплатить','RU plural');
+// итоги месяца: декабрь 2026, 14 тренировок
+ok(L.lastOfMonth('2026-12-31')&&!L.lastOfMonth('2026-12-30')&&L.lastOfMonth('2027-02-28')&&!L.lastOfMonth('2028-02-28')&&L.lastOfMonth('2028-02-29'),'last day of month');
+{const D=['01','03','05','08','10','12'].map(x=>'2026-12-'+x),mk=(pid,y,n,st)=>D.slice(0,y).map(d=>({pid,d,s:1,st:st||'ok'})).concat(D.slice(y,y+n).map(d=>({pid,d,s:0,st:'ok'})));
+const P=[['a','Али'],['b','Бек'],['v','Вахид'],['g','Гость'],['e','Элита'],['i','Инд','ind']].map(([_id,name,prog])=>({_id,name,prog})),G={e:{g:'e'},a:{g:'v'}};
+let R=L.monthTop(P,G,[...mk('a',4,1),...mk('b',5,0),...mk('v',4,2),...mk('g',1,0),...mk('e',6,0),...mk('i',6,0)],'2026-12');
+ok(R.M===14&&R.top.map(r=>r.place+r.id+r.ok).join()==='1b5,2a4'&&R.pend===0,'top 2, no Elite, no individual, fewer absences first');
+R=L.monthTop(P,G,[...mk('a',4,1),...mk('b',5,0),...mk('v',4,1),...mk('g',4,1)],'2026-12');ok(R.top.map(r=>r.place+r.id).join()==='1b,2a,2v,2g','tie for second: all named');
+R=L.monthTop(P,G,[...mk('a',5,0),...mk('b',5,0),...mk('v',4,0)],'2026-12');ok(R.top.map(r=>r.place+r.id).join()==='1a,1b','tie for first: two names, third is out');
+R=L.monthTop(P,G,[...mk('a',2,0),...mk('b',3,0,'pending'),...mk('v',3,0,'rejected'),{pid:'a',d:'2026-12-02',s:1,st:'ok'},{pid:'a',d:'2026-11-03',s:1}],'2026-12');ok(R.top.map(r=>r.id+r.ok).join()==='a2'&&R.pend===3,'pending, rejected, other days and months do not count');
+const m=L.tr('ru','c_month','2026-12',R);ok(m[0]==='Итоги декабря: кому скидка'&&m[1]==='1. Али (2 из 14)\nЖдут подтверждения отметок: 3, места могут измениться','month text '+m[1]);
+ok(L.tr('ru','c_month','2026-02',L.monthTop(P,G,[],'2026-02'))[1]==='Подтверждённых посещений за месяц нет','empty month')}
 process.exit(bad?1:0);

@@ -31,6 +31,21 @@ function payDue(person, priv, att, today) {
   const until = addMonth(paid), n = days(today, until);
   return n <= PAY_WARN ? { kind: 'grp', n, until } : null;
 }
+/* итоги месяца по посещаемости: первые два места среди групповых учеников, без Элиты и индивидуальных.
+   Считается как рейтинг в приложении: подтверждённые посещения в дни тренировок, при равенстве выше тот, у кого меньше пропусков.
+   Полное равенство — общее место, поэтому имён может быть больше двух. pend — сколько отметок тренер ещё не подтвердил. */
+const lastOfMonth = k => { const p = k.split('-').map(Number); return dkey(new Date(Date.UTC(p[0], p[1], 0))) === k; };
+function monthTop(people, priv, att, ym) {
+  const days = []; for (let d = parse(ym + '-01'); dkey(d).slice(0, 7) === ym; d.setUTCDate(d.getUTCDate() + 1)) if (GRP_DAYS.includes(d.getUTCDay())) days.push(dkey(d));
+  const set = new Set(days), rows = {}; let pend = 0;
+  people.forEach(p => { if (p._id !== 'coach' && p.prog !== 'ind' && ((priv[p._id] || {}).g || 'o') !== 'e') rows[p._id] = { id: p._id, name: p.name || '—', ok: new Set(), no: new Set() }; });
+  att.forEach(a => { const r = rows[a.pid]; if (!r || String(a.d).slice(0, 7) !== ym) return; const st = a.st || 'ok';
+    if (st === 'pending') pend++; else if (st === 'ok') { if (!a.s) r.no.add(a.d); else if (set.has(a.d)) r.ok.add(a.d); } });
+  const all = Object.values(rows).map(r => ({ id: r.id, name: r.name, ok: r.ok.size, no: r.no.size })).filter(r => r.ok > 0).sort((a, b) => b.ok - a.ok || a.no - b.no || a.name.localeCompare(b.name, 'ru'));
+  all.forEach((r, i) => { const q = all[i - 1]; r.place = q && q.ok === r.ok && q.no === r.no ? q.place : i + 1; });
+  return { M: days.length, pend, top: all.filter(r => r.place <= 2) };
+}
+const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const isTrainDay = (person, wd) => (person.prog === 'ind' ? IND_DAYS : GRP_DAYS).includes(wd);
 const fmt = k => { const p = k.split('-'); return p[2] + '.' + p[1]; };
 const dRu = n => { n = Math.abs(n); const a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'); };
@@ -50,6 +65,7 @@ const T = {
     c_msg: n => n, c_ch: (a, b) => ['Новый вызов', a + ' вызвал ' + b], c_acc_me: n => ['Вызов принят', n + ' принял ваш вызов. Схватка подтверждена'], c_gone: n => ['Аккаунт удалён', n + ' удалил свою учётную запись. Карточка и история остались в журнале'], c_dec_me: n => ['Вызов отклонён', n + ' отказался от вашего вызова'], c_ch_me: a => ['Вам вызов', a + ' вызывает вас на схватку'], c_acc: (a, b) => ['Нужно подтвердить схватку', b + ' принял вызов: ' + a + ' — ' + b],
     c_wd: (a, b, r) => ['Отказ от схватки', a + ' отказался от схватки с ' + b + (r ? '. Причина: ' + r : '')], c_att: (n, s) => ['Отметка ученика', n + (s ? ': был на тренировке' : ': не был на тренировке')],
     c_link: n => ['Новый аккаунт', n + ' выбрал свой профиль. Нужно подтвердить'], c_join: n => ['Новая анкета', n + ' хочет записаться на тренировки'],
+    c_month: (ym, R) => ['Итоги ' + MON[+ym.slice(5) - 1] + ': кому скидка', (R.top.length ? R.top.map(r => r.place + '. ' + r.name + ' (' + r.ok + ' из ' + R.M + ')').join('\n') : 'Подтверждённых посещений за месяц нет') + (R.pend ? '\nЖдут подтверждения отметок: ' + R.pend + ', места могут измениться' : '')],
     c_pay: n => ['Отметка об оплате', n + ' отметил, что оплатил. Нужно подтвердить'], c_req: n => ['Заявка на индивидуальные', n + ' хочет перейти на индивидуальные'],
   },
   en: {
@@ -94,4 +110,4 @@ function chalEvents(b, a, name) {
   else if (st === 'withdrawn' && a.by) { const op = a.from === a.by ? a.to : a.from; out.push({ to: op, s: ['ch_wd', name(a.by)] }); out.push({ to: 'coach', c: ['c_wd', name(a.by), name(op), cut(a.why, 80)] }); }
   return out.filter(x => x.c || !coachIs(x.to));
 }
-module.exports = { nowIst, addMonth, days, pkgLeft, payDue, isTrainDay, tr, cut, chalEvents, T, GRP_DAYS, IND_DAYS };
+module.exports = { lastOfMonth, monthTop, nowIst, addMonth, days, pkgLeft, payDue, isTrainDay, tr, cut, chalEvents, T, GRP_DAYS, IND_DAYS };

@@ -2,7 +2,8 @@
 // 1) Приложение после действия (сообщение, вызов, отметка, оплата…) вызывает POST /notify {kind, id}
 //    с токеном входа Firebase. Отправщик сам читает документ из базы и решает, кому и что отправить.
 //    Повторный вызов ничего не дублирует: что уже отправлено, помечается в ntf/{kind}_{id}.
-// 2) По расписанию: 09:00 в день тренировки — опрос «Будешь сегодня?», 12:00 — напоминание об оплате.
+// 2) По расписанию: 09:00 в день тренировки — опрос «Будешь сегодня?», 12:00 — напоминание об оплате,
+//    23:59 в последний день месяца — тренеру первые два места рейтинга посещаемости.
 import L from './logic.js';
 
 const enc = new TextEncoder();
@@ -68,6 +69,13 @@ function fs(env) {
       if (!r.ok) throw new Error('query ' + col + ' ' + r.status);
       return (await r.json()).filter(x => x.document).map(x => Object.assign({ _id: x.document.name.split('/').pop() }, decF(x.document.fields)));
     },
+    /* документы, у которых текстовое поле лежит между from и to включительно */
+    async between(col, field, from, to) {
+      const f = (op, v) => ({ fieldFilter: { field: { fieldPath: field }, op, value: encV(v) } });
+      const r = await call(base + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], where: { compositeFilter: { op: 'AND', filters: [f('GREATER_THAN_OR_EQUAL', from), f('LESS_THAN_OR_EQUAL', to)] } } } }) });
+      if (!r.ok) throw new Error('query ' + col + ' ' + r.status);
+      return (await r.json()).filter(x => x.document).map(x => Object.assign({ _id: x.document.name.split('/').pop() }, decF(x.document.fields)));
+    },
     async set(path, obj) { const r = await call(base + '/' + path, { method: 'PATCH', body: JSON.stringify({ fields: encF(obj) }) }); if (!r.ok) throw new Error('set ' + path + ' ' + r.status); },
     async del(path) { await call(base + '/' + path, { method: 'DELETE' }); },
   };
@@ -97,7 +105,7 @@ async function send(env, db, list, make) {
     const t = await gToken(env);
     const r = await fetch('https://fcm.googleapis.com/v1/projects/' + env.PROJECT + '/messages:send', {
       method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: { token: d.token, webpush: { notification: { title: L.cut(m[0], 80), body: L.cut(m[1], 180), icon: env.APP_URL + 'icon-192.png', badge: env.APP_URL + 'icon-192.png' }, fcm_options: { link: env.APP_URL } } } }),
+      body: JSON.stringify({ message: { token: d.token, webpush: { notification: { title: L.cut(m[0], 80), body: L.cut(m[1], m[3] || 180), icon: env.APP_URL + 'icon-192.png', badge: env.APP_URL + 'icon-192.png' }, fcm_options: { link: env.APP_URL } } } }),
     });
     if (r.ok) n++;
     else { const txt = await r.text(); if (r.status === 404 || /UNREGISTERED|registration token is not a valid/i.test(txt)) await db.del('ptok/' + d.token); else console.log('fcm', r.status, txt.slice(0, 200)); }
@@ -195,6 +203,17 @@ async function payReminder(env) {
   return n;
 }
 
+/* итоги месяца тренеру. at — время по расписанию (запуск может опоздать на минуту и попасть уже в новый месяц) */
+async function monthResult(env, at) {
+  const now = L.nowIst(new Date(at || Date.now())); if (!L.lastOfMonth(now.date)) return 0;
+  const db = fs(env), ym = now.date.slice(0, 7), mk = 'ntf/month_' + ym; if (await db.get(mk)) return 0;
+  const ppl = (await db.where('people')).filter(p => p._id !== 'coach'), pr = await db.getMany(ppl.map(p => 'private/' + p._id)), priv = {};
+  ppl.forEach(p => { priv[p._id] = pr['private/' + p._id]; });
+  const m = L.tr('ru', 'c_month', ym, L.monthTop(ppl, priv, await db.between('att', 'd', ym + '-01', now.date), ym));
+  await db.set(mk, { done: 1, at: Date.now() });
+  return send(env, db, await devices(db, 'coach'), () => [m[0], m[1], 'month', 600]);
+}
+
 /* ---------- вход ---------- */
 function cors(env, req) {
   const o = req.headers.get('Origin') || '', allow = String(env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -231,7 +250,7 @@ export default {
     }
   },
   async scheduled(ev, env, ctx) {
-    ctx.waitUntil((ev.cron === '0 6 * * 2,4,6' ? morningPoll(env) : payReminder(env)).then(n => console.log(ev.cron, 'sent', n)));
+    ctx.waitUntil((ev.cron === '0 6 * * 2,4,6' ? morningPoll(env) : ev.cron === '59 20 28-31 * *' ? monthResult(env, ev.scheduledTime) : payReminder(env)).then(n => console.log(ev.cron, 'sent', n)));
   },
 };
-export const _test = { handle, morningPoll, payReminder, verifyIdToken, gToken, fs, encF, decF };
+export const _test = { handle, morningPoll, payReminder, monthResult, verifyIdToken, gToken, fs, encF, decF };

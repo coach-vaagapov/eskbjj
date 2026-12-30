@@ -38,8 +38,9 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.includes('fcm.googleapis.com')) { const m = JSON.parse(init.body).message; fcm.push(m); return m.token === 'DEAD' ? J({ error: { status: 'NOT_FOUND', message: 'UNREGISTERED' } }, 404) : J({ name: 'x' }); }
   const base = 'https://firestore.googleapis.com/v1/' + root;
   if (url.startsWith(base + ':batchGet')) { const b = JSON.parse(init.body); return J(b.documents.map(n => { const p = n.slice(root.length + 1); return DB[p] ? { found: { name: n, fields: encF(DB[p]) } } : { missing: n }; })); }
-  if (url.startsWith(base + ':runQuery')) { const q = JSON.parse(init.body).structuredQuery, col = q.from[0].collectionId, w = q.where && q.where.fieldFilter;
-    return J(Object.keys(DB).filter(k => k.startsWith(col + '/') && k.split('/').length === 2 && (!w || DB[k][w.field.fieldPath] === decF({ v: w.value }).v)).map(k => ({ document: { name: root + '/' + k, fields: encF(DB[k]) } }))); }
+  if (url.startsWith(base + ':runQuery')) { const q = JSON.parse(init.body).structuredQuery, col = q.from[0].collectionId, w = q.where && q.where.fieldFilter, cf = ((q.where && q.where.compositeFilter) || {}).filters || [];
+    const inR = k => cf.every(x => { const y = x.fieldFilter, a = DB[k][y.field.fieldPath], b = decF({ v: y.value }).v; return y.op === 'GREATER_THAN_OR_EQUAL' ? a >= b : y.op === 'LESS_THAN_OR_EQUAL' ? a <= b : false; });
+    return J(Object.keys(DB).filter(k => k.startsWith(col + '/') && k.split('/').length === 2 && (!w || DB[k][w.field.fieldPath] === decF({ v: w.value }).v) && inR(k)).map(k => ({ document: { name: root + '/' + k, fields: encF(DB[k]) } }))); }
   if (url.startsWith(base + '/')) { const p = url.slice(base.length + 1); if (init.method === 'PATCH') { DB[p] = decF(JSON.parse(init.body).fields); return J({}); } if (init.method === 'DELETE') { delete DB[p]; return J({}); } return DB[p] ? J({ name: root + '/' + p, fields: encF(DB[p]) }) : J({ error: { code: 404 } }, 404); }
   throw new Error('unexpected fetch ' + url);
 };
@@ -77,6 +78,14 @@ ok(n === 2 && fcm.some(m => m.token === 'T1' && m.webpush.notification.title ===
 DB['payreq/a'].st = 'sent'; fcm.length = 0; n = await W._test.payReminder(env);
 ok(n === 1 && fcm[0].token === 'T3' && /package is used up/.test(fcm[0].webpush.notification.body), 'pay reminder: only Ind (Ali already claimed) ' + JSON.stringify(fcm.map(m => [m.token, m.webpush.notification.body])));
 DB['payreq/a'].st = 'ok'; fcm.length = 0; n = await W._test.payReminder(env); ok(fcm.some(m => m.token === 'T1' && m.webpush.notification.body === 'Абонемент заканчивается через 2 дня (19.12). Нужно оплатить'), 'pay reminder Ali 2 days');
+// итоги месяца: 31 декабря 23:59 в Стамбуле = 20:59 UTC
+{ const run = async at => { let p; fcm.length = 0; await W.default.scheduled({ cron: '59 20 28-31 * *', scheduledTime: new Date(at).getTime() }, env, { waitUntil: x => { p = x; } }); await p; };
+DB['people/e'] = { name: 'Элита', uid: 'u5' }; DB['private/e'] = { g: 'e' };
+[['a', '01', 1], ['a', '03', 1], ['b', '01', 1], ['x', '01', 1], ['x', '03', 1], ['x', '05', 1], ['e', '01', 1], ['e', '03', 1], ['e', '05', 1], ['e', '08', 1], ['b', '31', 1, 'pending']].forEach(([pid, d, s, st]) => { DB['att/' + pid + '_2026-12-' + d] = { pid, d: '2026-12-' + d, s, st: st || 'ok', by: 'coach' }; });
+DB['att/b_2026-11-05'] = { pid: 'b', d: '2026-11-05', s: 1, st: 'ok' }; DB['att/b_2027-01-02'] = { pid: 'b', d: '2027-01-02', s: 1, st: 'ok' };
+await run('2026-12-30T20:59:00Z'); ok(fcm.length === 0, 'month: 30 December, nothing');
+await run('2026-12-31T20:59:00Z'); const x = fcm[0] && fcm[0].webpush.notification; ok(fcm.length === 1 && fcm[0].token === 'TC' && x.title === 'Итоги декабря: кому скидка' && x.body === '1. Без аккаунта (3 из 14)\n2. Али (2 из 14)\nЖдут подтверждения отметок: 1, места могут измениться', 'month: only the coach ' + JSON.stringify(x));
+await run('2026-12-31T20:59:00Z'); ok(fcm.length === 0, 'month: no repeat'); }
 Date.now = realNow;
 r = await W.default.fetch(new Request('https://w.dev/notify', { method: 'OPTIONS', headers: { Origin: 'https://coach-vaagapov.github.io' } }), env); ok(r.status === 204 && r.headers.get('Access-Control-Allow-Headers').includes('Authorization'), 'preflight');
 process.exit(bad ? 1 : 0);
