@@ -101,14 +101,14 @@ ${flt==='ind'?'':topCard(ls)}
 ${adding?`<div class="card"><h2>${t('new_st')}</h2>
 <input class="q" id="nn" placeholder="${esc(t('fullname'))}">
 <div class="f"><select id="ng">${pOpts(gs)}</select><select id="nb">${BELTS.map(b=>`<option value="${b}">${beltN(b)}</option>`).join('')}</select></div>
-<div class="f"><input type="number" id="nw" placeholder="${esc(t('weight'))}" step="any" inputmode="decimal"></div>
+<div class="f"><label class="lb">${t('weight')}<select id="nw">${wOpts('')}</select></label></div>
 <div class="f"><label class="lb">${t('lastpay_q')}<input type="date" id="np"></label></div>
 <div class="f"><button class="p" data-act="addSt">${t('add')}</button><button class="g" data-act="cancel">${t('cancel')}</button></div>
 <div class="mu" style="margin-top:8px">${t('photo_hint')}</div></div>`:''}
 <div class="card"><div class="row"><div class="sp"><h2 style="margin:0">${ttl}</h2><div class="mu">${flt==='ind'?t('ind_sched')+' · '+t('pkg_price_s'):t('total_m',money(sum))}</div></div><button class="g ${fl?'on':''}" data-act="fopen">${fl?t('filter_on',flt==='ind'?t('prog_ind_s'):GN(flt)):t('filter')}</button><button class="plus" data-act="add" title="${esc(t('add_title'))}">+</button></div>
 ${fOpen?`<div class="chips">${[['all',t('all_n',all.length)],...GRP.map(g=>[g,GN(g)+' ('+cnt(g)+')']),['ind',t('prog_ind_s')+' ('+all.filter(isInd).length+')']].map(x=>`<button class="chip ${x[0]===flt?'on':''}" data-act="flt" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:''}
 ${all.length>5?`<input class="q" id="q" placeholder="${esc(t('search'))}" style="margin-top:10px">`:''}
-<div style="margin-top:6px">${ls.length?ls.map(s=>{const b=badge(s),p=paidD(s);return `<div class="si" data-act="open" data-id="${s.id}" data-n="${esc(s.name.toLowerCase())}">${av(s,42)}<div class="sp"><b>${esc(s.name)}</b>${vt(s)}<i class="bd" style="background:${BC[s.belt]||'#ccc'}"></i><div class="mu">${beltN(s.belt)}${s.w?' · '+s.w+' '+t('kg'):''}${rtxt(s)?' · '+rtxt(s):''}</div></div><div style="text-align:right"><span class="pill ${b[1]}">${b[0]}</span><div class="mu">${isInd(s)?t('tag_ind'):s.g==='e'?t('free'):p?t('paid_on',fmt(p)):t('no_pays')}</div></div></div>`}).join(''):`<p class="mu">${t('empty')}</p>`}</div></div>`;
+<div style="margin-top:6px">${ls.length?ls.map(s=>{const b=badge(s),p=paidD(s);return `<div class="si" data-act="open" data-id="${s.id}" data-n="${esc(s.name.toLowerCase())}">${av(s,42)}<div class="sp"><b>${esc(s.name)}</b>${vt(s)}<i class="bd" style="background:${BC[s.belt]||'#ccc'}"></i><div class="mu">${beltN(s.belt)}${s.w?' · '+wT(s.w)+' '+t('kg'):''}${rtxt(s)?' · '+rtxt(s):''}</div></div><div style="text-align:right"><span class="pill ${b[1]}">${b[0]}</span><div class="mu">${isInd(s)?t('tag_ind'):s.g==='e'?t('free'):p?t('paid_on',fmt(p)):t('no_pays')}</div></div></div>`}).join(''):`<p class="mu">${t('empty')}</p>`}</div></div>`;
 }
 
 /* ---------- календарь и рейтинг посещаемости ---------- */
@@ -210,21 +210,24 @@ function fRank(){
 /* единый список: вверху те, у кого уже есть рекорд (по очкам), ниже — кто ещё не боролся; вызвать можно прямо отсюда */
 const RK_N=8;
 function rankCard(){
-  const me=MEF(),R=ROLE==='student'?recFor(me):[],mw=+(fgt(me)||{}).w||0,rk=fRank(),has=new Set(rk.map(x=>x.s.id)),ri=id=>{const i=R.indexOf(id);return i<0?99:i};
-  const no=fighters().filter(s=>!has.has(s.id)&&s.id!==me).sort((a,b)=>ri(a.id)-ri(b.id)||Math.abs((+a.w||0)-mw)-Math.abs((+b.w||0)-mw)||cmpN(a,b)).map(s=>({s,no:1}));
+  const me=MEF(),R=ROLE==='student'?recFor(me):[],mw=wCat((fgt(me)||{}).w),rk=fRank(),has=new Set(rk.map(x=>x.s.id)),ri=id=>{const i=R.indexOf(id);return i<0?99:i};
+  const no=fighters().filter(s=>!has.has(s.id)&&s.id!==me).sort((a,b)=>ri(a.id)-ri(b.id)||Math.abs(wCat(a.w)-mw)-Math.abs(wCat(b.w)-mw)||cmpN(a,b)).map(s=>({s,no:1}));
   const all=rk.concat(no),shown=frOpen?all:all.slice(0,RK_N),more=all.length>RK_N;
-  const row=(r,i)=>{const s=r.s,mine=s.id===me,b=mine?'':callBtn(s),sub=[s.w?s.w+' '+t('kg'):'',beltN(s.belt)].filter(Boolean).join(' · ');
+  const row=(r,i)=>{const s=r.s,mine=s.id===me,b=mine?'':callBtn(s),sub=[s.w?wT(s.w)+' '+t('kg'):'',beltN(s.belt)].filter(Boolean).join(' · ');
     return `${r.no&&(i===0||!shown[i-1].no)?`<div class="rkh">${t('rk_no')}</div>`:''}<div class="li rkr${i===0&&!r.no?' top1':''}${mine?' mine':''}" data-rk="${esc(s.id)}"><div class="row sp rkm" ${pAct(s.id)}>${r.no?'':`<span class="rk ${i===0?'r1':''}">${i+1}</span>`}${av(s,42)}<div class="sp"><b>${esc(s.name)}</b>${vt(s)}${ctagH(s.id)}<div class="mu"><b class="rk2">${r.no?recOf(s.id).txt:r.w+'-'+r.l+'-'+r.d}</b>${sub?' · '+sub:''}</div>${r.ws||r.wd||r.br?`<div class="mu">${[r.ws?t('by_sub',r.ws):'',r.wd?t('wd_row',r.wd,r.wdp):'',r.br?t('br_row',r.br*WD_BON):''].filter(Boolean).join(' · ')}</div>`:''}${mine?`<span class="tagm">${t('rk_you')}</span>`:R.includes(s.id)?`<span class="tagm">${t('rk_fit')}</span>`:''}${!mine&&sfResting(s.id)?`<div class="mu rst">${esc(t('rest_op',fmt(sfLast(s.id)),fdTxt(sfFree(s.id))))}</div>`:''}</div></div><div class="rks">${r.no?'':`<span class="ptsv"><b>${r.pts<0?'−'+(-r.pts):r.pts}</b> ${t('rk_pts')}</span>`}${b}</div></div>`};
   return `<div class="card" id="rkcard"><div class="row"><h2 class="sp" style="margin:0">${t('f_rank')}</h2><button class="qb ${rkQ?'on':''}" data-act="rkq" aria-label="${esc(t('how_pts'))}" title="${esc(t('how_pts'))}">?</button></div><div class="mu" style="margin-top:2px">${t(ROLE==='coach'?'rk_note_c':'rk_note')}</div>
 <div style="margin-top:8px">${shown.length?shown.map(row).join(''):`<p class="mu" style="margin:8px 0 0">${t('f_rank_empty')}</p>`}</div>
 ${more?`<button class="lnk" data-act="frt">${frOpen?t('collapse'):t('rk_all',all.length)}</button>`:''}</div>`}
 
-/* ---------- подбор пар: 1) вес (до 3 кг считается равным), 2) пояс, 3) регалии ---------- */
-const BI=b=>Math.max(0,BELTS.indexOf(b)),WTOL=8,pk=(a,b)=>[a,b].sort().join('|');
+/* ---------- весовые категории: 56 … 100, 100+ ---------- */
+const wCat=w=>PICK.cat(w),wT=w=>{const i=wCat(w);return i<0?'':i===PICK.CATS.length-1?'100+':String(PICK.CATS[i])};
+const wOpts=w=>{const c=wCat(w);return (c<0?`<option value="" selected>${t('w_pick')}</option>`:'')+PICK.CATS.map((x,i)=>`<option value="${x}" ${i===c?'selected':''}>${wT(x)} ${t('kg')}</option>`).join('')};
+/* ---------- подбор пар: 1) весовая категория (сначала своя, потом соседняя), 2) пояс, 3) регалии ---------- */
+const BI=b=>Math.max(0,BELTS.indexOf(b)),pk=(a,b)=>[a,b].sort().join('|');
 function pcost(a,b){
-  const known=a.w&&b.w,wd=known?Math.abs(a.w-b.w):0,band=known?Math.max(0,Math.ceil(wd/WTOL-1e-9)-1):3;
+  const ca=wCat(a.w),cb=wCat(b.w),band=ca<0||cb<0?3:Math.abs(ca-cb);
   const bd=Math.abs(BI(a.belt)-BI(b.belt)),rd=Math.min(99,Math.round(Math.abs(regs(a).pts-regs(b).pts)));
-  return band*1e6+bd*1e4+rd*1e2+(known?wd:WTOL*3)+Math.random()*.3}
+  return band*1e6+bd*1e4+rd*1e2+Math.random()*.3}
 /* точный перебор с отсечением: выбираем cnt непересекающихся пар с минимальной суммой */
 function bestPairs(pool,cnt,forbid,pen){
   const E=[];
@@ -272,7 +275,7 @@ function genFights(shuffle){
   const keys=new Set(F.pairs.map(p=>p[0]+'|'+p[1]));chList().filter(c=>c.st==='approved').forEach(c=>keys.add(c.from+'|'+c.to));Object.keys(F.sb).forEach(k=>{if(!keys.has(k))delete F.sb[k]});
   return msg}
 function why(a,b){const bd=Math.abs(BI(a.belt)-BI(b.belt)),x=regs(a).pts,y=regs(b).pts,o=[];
-  o.push(a.w&&b.w?(a.w===b.w?t('w_same'):t('wdiff',String(Math.round(Math.abs(a.w-b.w)*10)/10).replace('.',LG==='en'?'.':','))):t('w_unknown'));
+  const wd=Math.abs(wCat(a.w)-wCat(b.w));o.push(a.w&&b.w?(wd===0?t('w_same'):wd===1?t('w_adj'):t('wdiff',wd)):t('w_unknown'));
   o.push(bd===0?t('same_belt'):bd===1?t('adj_belt'):t('diff_belt',bd));
   o.push(x>0&&y>0?t('both_t'):x>0||y>0?t('one_t'):t('no_t'));
   return o.join(' · ')}
@@ -280,7 +283,7 @@ const sbT=ev=>ev.reduce((a,e)=>a+e.v,0);
 function vFight(){
   const F=FG(),by=fgt,ps=F.pairs.map(p=>[by(p[0]),by(p[1])]).filter(p=>p[0]&&p[1]),FS=fighters(),ff=F.fmt||'gi';
   const I=cycInfo(),G=F.grp||GRP,vis=FS.filter(inGrp),n=I.act.length,mx=Math.max(1,Math.min(8,Math.floor(n/2))),cnt=Math.min(F.cnt||3,mx),dn=I.act.filter(s=>I.done.has(s.id)).length;
-  const side=(s,r)=>`<div class="sp"${r?' style="text-align:right"':''}><b>${esc(s.name)}</b>${ctagH(s.id)}<div class="mu">${s.w?s.w+' '+t('kg'):'—'} · ${beltN(s.belt)}${rtxt(s)?' · '+rtxt(s):''}</div></div>`;
+  const side=(s,r)=>`<div class="sp"${r?' style="text-align:right"':''}><b>${esc(s.name)}</b>${ctagH(s.id)}<div class="mu">${s.w?wT(s.w)+' '+t('kg'):'—'} · ${beltN(s.belt)}${rtxt(s)?' · '+rtxt(s):''}</div></div>`;
   return `<h1>${t('superfights')}</h1>
 ${dayCard()}
 <div class="card"><h2>${t('matching')}</h2><div class="mu">${t('match_info')}</div>
@@ -314,7 +317,7 @@ function vBout(){
   const sb=F.sb[bout]||{a:[],b:[]},ta=sbT(sb.a),tb=sbT(sb.b),l=tleft(),rr=curRes(sb),dr=isDraw(rr),ns=isNS(rr),nsLo=ns?(rr.w===rr.a?rr.b:rr.a):'',wid=rr?(dr?'':rr.w):(sb.pw||''),mm=rr&&!dr&&!ns?mOf(rr):'',bf=(rr&&rr.f)||sb.f||F.fmt||'gi';
   const info=l===0?(ta===tb?t('t_end_tie'):t('t_end_lead',esc((ta>tb?a:b).name),Math.max(ta,tb),Math.min(ta,tb))):(ta===tb?t('tie'):t('leads',esc((ta>tb?a:b).name)));
   const col=(s,x)=>{const ev=sb[s],o=sb[s==='a'?'b':'a'],tt=sbT(ev),na=ev.filter(e=>e.t==='a').length,np=o.filter(e=>e.t==='p').length,lead=ta!==tb&&tt===Math.max(ta,tb);
-    return `<div class="sc ${lead?'lead':''}"><div style="min-height:40px"><b>${esc(x.name)}</b><div class="mu">${beltN(x.belt)}${x.w?' · '+x.w+' '+t('kg'):''}</div></div>
+    return `<div class="sc ${lead?'lead':''}"><div style="min-height:40px"><b>${esc(x.name)}</b><div class="mu">${beltN(x.belt)}${x.w?' · '+wT(x.w)+' '+t('kg'):''}</div></div>
 <div class="tot">${tt}</div><div class="mu" style="text-align:center"><span class="ca">A ${na}</span> · <span class="cp">P ${np}</span></div>
 <div class="g3">${[2,3,4].map(n=>`<button class="p" data-act="sc" data-s="${s}" data-v="${n}">+${n}</button>`).join('')}</div>
 <div class="row mid"><button class="ba" data-act="sa" data-s="${s}">A</button><button class="bp" data-act="sp2" data-s="${s}">P</button></div>
@@ -446,7 +449,7 @@ function vCoach(){
   return `<h1>${t('coach_p')}</h1>${window.ESKRules?window.ESKRules.card():''}
 <div class="card"><div class="row" style="align-items:flex-start;gap:14px"><label class="avw">${av(coachF(),84)}<span class="mu" style="font-size:12px">${c.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="cphf" class="vh"></label>
 <div class="sp"><input class="nm" data-cf="name" value="${esc(c.name)}"><div style="margin-top:6px">${ctagH(COACH)}</div>${c.ph?`<button class="lnk2" data-act="cphdel">${t('del_ph')}</button>`:''}</div></div>
-<div class="f"><select data-cf="belt" style="flex:2 1 170px">${BELTS.map(x=>`<option value="${x}" ${x===c.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select><label class="lb">${t('weight')}<input type="number" data-cf="w" value="${c.w}" step="any" inputmode="decimal"></label></div>
+<div class="f"><select data-cf="belt" style="flex:2 1 170px">${BELTS.map(x=>`<option value="${x}" ${x===c.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select><label class="lb">${t('weight')}<select data-cf="w">${wOpts(c.w)}</select></label></div>
 <div class="mu" style="margin-top:8px">${t('titles',rtxt(c)||'—')}</div>${recBig(coachF())}</div>
 ${pushCard()}
 ${c.cur?sesCard(c.cur):nextCard()}
@@ -467,9 +470,9 @@ function vProf(){
   return `<div class="row"><button class="g" data-act="back">${t('all_st_back')}</button><span class="sp"></span><button class="g" data-act="share">${t('share')}</button></div>
 <div class="card" style="margin-top:12px"><div class="row" style="align-items:flex-start;gap:14px">
 <label class="avw">${av(s,84)}<span class="mu" style="font-size:12px">${s.ph?t('change_ph'):t('add_ph')}</span><input type="file" accept="image/*" id="phf" class="vh"></label>
-<div class="sp"><input class="nm" data-f="name" value="${esc(s.name)}"><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}${s.age?' · '+t('years',s.age):''}</div>${s.tel?`<div class="mu"><a href="${esc(waUrl(s.tel))}" target="_blank" rel="noopener" style="color:inherit">WhatsApp ${esc(s.tel)}</a></div>`:''}${s.uid?`<div class="mu vtl">${vt(s)} ${t('verified')}</div>`:''}${isInd(s)?'':recBig(s)}${s.ph?`<button class="lnk2" data-act="phdel">${t('del_ph')}</button>`:''}</div></div>${coachCallRow(s)}
+<div class="sp"><input class="nm" data-f="name" value="${esc(s.name)}"><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+wT(s.w)+' '+t('kg'):''}${s.age?' · '+t('years',s.age):''}</div>${s.tel?`<div class="mu"><a href="${esc(waUrl(s.tel))}" target="_blank" rel="noopener" style="color:inherit">WhatsApp ${esc(s.tel)}</a></div>`:''}${s.uid?`<div class="mu vtl">${vt(s)} ${t('verified')}</div>`:''}${isInd(s)?'':recBig(s)}${s.ph?`<button class="lnk2" data-act="phdel">${t('del_ph')}</button>`:''}</div></div>${coachCallRow(s)}
 <div class="f"><select data-f="g" style="flex:2 1 200px">${pOpts(progSel(s))}</select><select data-f="belt" style="flex:1 1 130px">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></div>
-<div class="f"><label class="lb">${t('weight')}<input type="number" data-f="w" value="${s.w}" step="any" inputmode="decimal"></label><label class="lb">${t('age')}<input type="number" data-f="age" value="${s.age||''}" inputmode="numeric"></label></div></div>
+<div class="f"><label class="lb">${t('weight')}<select data-f="w">${wOpts(s.w)}</select></label><label class="lb">${t('age')}<input type="number" data-f="age" value="${s.age||''}" inputmode="numeric"></label></div></div>
 ${accCard(s)}
 ${achCard(s)}
 ${isInd(s)?'':bCard(s)}
@@ -520,7 +523,7 @@ async function drawProfile(s,o){
     T(clipT(x,s.name,MW),X,yy+70);
     x.fillStyle=BC[s.belt]||'#ccc';rrect(x,X,yy+104,120,30,6);x.fill();if(s.belt==='Белый'){x.strokeStyle='#b5b5b5';x.lineWidth=2;x.stroke()}
     F(500,32);T(t('beltOf',beltN(s.belt)),X+140,yy+131);
-    F(400,30);T(clipT(x,[s.w?s.w+' '+t('kg'):'',(isInd(s)?t('prog_ind'):t('group_of',GN(s.g)))].filter(Boolean).join(' · '),MW),X,yy+192,SCL.mu)}}]);
+    F(400,30);T(clipT(x,[s.w?wT(s.w)+' '+t('kg'):'',(isInd(s)?t('prog_ind'):t('group_of',GN(s.g)))].filter(Boolean).join(' · '),MW),X,yy+192,SCL.mu)}}]);
   if(o.ach){const a=(s.ach||[]).slice(0,12);
     block([ttl(t('ach')),...(a.length?a.map((q,i)=>({h:68,d:yy=>{if(i)sep(yy+2);F(600,24);const tg=medal(q.p),tw=x.measureText(tg).width+28;x.strokeStyle=SCL.bd;x.lineWidth=2;rrect(x,L,yy+14,tw,42,8);x.stroke();T(tg,L+14,yy+43,SCL.mu);
       F(400,24);const yw=q.y?x.measureText(q.y).width+20:0;if(q.y){x.textAlign='right';T(q.y,R,yy+44,SCL.mu);x.textAlign='left'}

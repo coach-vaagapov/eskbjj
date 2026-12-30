@@ -183,7 +183,7 @@ ${L.length>8?`<input class="q" id="q" placeholder="${esc(t('search'))}" style="m
   if(AUTHV==='join'){const u=UDOC||{},v=(k,d)=>esc(JF[k]!==undefined?JF[k]:(d===undefined||d===null?'':d)),bl=JF.b||u.belt||'Белый';
     return wrap(`<h1>${t('join_t')}</h1><p class="mu">${t('join_note')}</p>
 <div class="f"><label class="lb">${t('first')}<input id="j_f" autocomplete="given-name" value="${v('f',u.first)}"></label><label class="lb">${t('last')}<input id="j_l" autocomplete="family-name" value="${v('l',u.last)}"></label></div>
-<div class="f"><label class="lb">${t('weight')}<input type="number" id="j_w" step="any" inputmode="decimal" value="${v('w',u.w)}"></label><label class="lb">${t('age')}<input type="number" id="j_a" inputmode="numeric" value="${v('a',u.age)}"></label></div>
+<div class="f"><label class="lb">${t('weight')}<select id="j_w">${wOpts(JF.w!==undefined?JF.w:u.w)}</select></label><label class="lb">${t('age')}<input type="number" id="j_a" inputmode="numeric" value="${v('a',u.age)}"></label></div>
 <label class="lb" style="margin-top:10px">${t('belt_l')}<select id="j_b">${BELTS.map(x=>`<option value="${x}" ${x===bl?'selected':''}>${beltN(x)}</option>`).join('')}</select></label>
 <div class="lb" style="margin-top:12px">${t('reg_prog')}</div>${progRadio('j_prog')}
 <div class="f"><button class="p wb" data-act="a_jsend" ${authBusy?'disabled':''}>${t('join_send')}</button></div>
@@ -286,7 +286,7 @@ function payCardS(s){
 function vMe(){
   const s=meS();if(!s)return READY?`<div class="card"><h2>${t('nocard_t')}</h2><p class="mu" style="margin:0">${t('nocard')}</p></div>${accDelCard()}`:`<p class="mu">${t('loading')}</p>`;
   if(!cm)cm=today().slice(0,7);
-  return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${isInd(s)?'':recBig(s)}</div></div><div class="f"><button class="g" data-act="set_open">${t('edit_t')}</button></div></div>
+  return `<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}</div><div class="mu">${UDOC&&UDOC.un?'@'+esc(UDOC.un)+' · ':''}${t('beltOf',beltN(s.belt))}${' · '+(s.w?wT(s.w)+' '+t('kg'):t('w_unknown'))}</div><div class="mu">${rtxt(s)}</div>${isInd(s)?'':recBig(s)}</div></div><div class="f"><button class="g" data-act="set_open">${t('edit_t')}</button></div></div>
 ${pushAsk()}${payDueCard(s)}${pollCard(s)}
 ${isInd(s)?pkgCardS(s):payCardS(s)}
 ${achRO(s)}
@@ -503,7 +503,7 @@ function dpTick(){if(ROLE!=='coach'||!READY||!RDY.offers||!RDY.picks||planDay!==
     dpSave({d:today(),at:Date.now(),sk:[],h,p:dpPick({h},SF_MAX-ag.length,[].concat(...ag.map(c=>[c.from,c.to])))}).then(()=>{DPB=false})}
   ofList().forEach(o=>{if(o.st==='sent'&&o.ra==='y'&&o.rb==='y'&&!o.cr&&!OFRC[o.id]){OFRC[o.id]=1;setTimeout(()=>{const x=ofList().find(y=>y.id===o.id);if(!x||x.cr)return;const ops=[['upd','offers/'+o.id,{cr:1}]];
     if(!(DOCS.chal||{})['of_'+o.id])ops.unshift(['set','challenges/of_'+o.id,{from:o.a,to:o.b,st:'approved',d:o.d,at:Date.now(),f:o.f,fd:o.d,of:o.id}]);BK.batch(ops).catch(e=>{OFRC[o.id]=0;console.error(e)})},6000)}})}
-const ofWho=id=>{const s=fgt(id);return s?[s.w?s.w+' '+t('kg'):'',s.belt?beltN(s.belt):''].filter(Boolean).join(' · '):''};
+const ofWho=id=>{const s=fgt(id);return s?[s.w?wT(s.w)+' '+t('kg'):'',s.belt?beltN(s.belt):''].filter(Boolean).join(' · '):''};
 /* вне времени подбора: когда будет следующий */
 function dpNext(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),POLL_H);while(!GRP_DAYS.includes(d.getDay())||d<=n)d.setDate(d.getDate()+1);const now=dkey(d)===today();
   return `<div class="card" id="daycard"><h2>${t('dp_t')}</h2>${now?'':`<div class="mu">${t('dp_nod')}</div>`}<p style="margin:8px 0 0"><b>${now?t('dp_nx0'):t('dp_nx',d.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}))}</b></p><p class="mu" style="margin:6px 0 0">${t('dp_how')}</p></div>`}
@@ -597,7 +597,7 @@ function vChats(){const gu=gUnread(),cu=chatCountS();
 /* ---------- рекомендации для вызова: 5 самых близких по весу, возрасту и поясу ----------
    Считает приложение тренера (возраст учеников видит только тренер), ученики получают только готовый список. */
 const recDist=(a,o)=>{const bi=b=>{const i=BELTS.indexOf(b);return i<0?null:i};let s=0;
-  const wa=+a.w,wo=+o.w;s+=(wa>0&&wo>0)?Math.abs(wa-wo)/5:1.5;const aa=+a.age,ao=+o.age;s+=(aa>0&&ao>0)?Math.abs(aa-ao)/5:1.5;
+  const wa=wCat(a.w),wo=wCat(o.w);s+=(wa>=0&&wo>=0)?Math.abs(wa-wo)*1.5:1.5;const aa=+a.age,ao=+o.age;s+=(aa>0&&ao>0)?Math.abs(aa-ao)/5:1.5;
   const ba=bi(a.belt),bo=bi(o.belt);s+=(ba!==null&&bo!==null)?Math.abs(ba-bo):1;return s};
 function recCalc(){const L=fighters(),out={};L.forEach(a=>{if(a.coach)return;out[a.id]=L.filter(o=>o.id!==a.id).map(o=>[o.id,recDist(a,o)]).sort((x,y)=>x[1]-y[1]||String(x[0]).localeCompare(String(y[0]))).slice(0,5).map(x=>x[0])});return out}
 let recT=0;function updRec(){if(ROLE!=='coach'||!READY)return;clearTimeout(recT);recT=setTimeout(()=>{if(ROLE!=='coach'||!READY)return;const r=recCalc(),F=FG();if(JSON.stringify(r)!==JSON.stringify(F.rec||{})){F.rec=r;sync()}},800)}
@@ -625,7 +625,7 @@ ${sw(P.ph,'gp_ph','',t('gp_ph'))}<div class="mu">${t('gp_ph_n')}</div>
 <button class="lnk" data-act="gp_list">${gpOpen?t('collapse'):t('gp_who',n,L.length)}</button>${gpOpen?`<div class="mu">${t('gp_18')}</div>${L.map(s=>sw(pubOn(s),'gp_on',esc(s.id),esc(s.name))).join('')}`:''}</div>`}
 function vPeer(){const s=fgt(PEER);if(!s){PEER='';return vRank()}const pub=s.id===MYPID||hpOf(s.id);
   return `<div class="row" style="margin-bottom:10px"><button class="g" data-act="peer_back">${t('pv_back')}</button></div>
-<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}${ctagH(s.id)}</div><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+s.w+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${recBig(s)}</div></div>${s.id===MYPID?'':(x=>x?`<div class="f" style="margin-top:14px">${x}</div>`:'')(callBtn(s))}</div>
+<div class="card"><div class="row" style="gap:14px">${av(s,84)}<div class="sp"><div class="big">${esc(s.name)}${vt(s)}${ctagH(s.id)}</div><div class="mu">${t('beltOf',beltN(s.belt))}${s.w?' · '+wT(s.w)+' '+t('kg'):''}</div><div class="mu">${rtxt(s)}</div>${recBig(s)}</div></div>${s.id===MYPID?'':(x=>x?`<div class="f" style="margin-top:14px">${x}</div>`:'')(callBtn(s))}</div>
 ${pub?bCard(s):`<div class="card"><h2>${t('fights')}</h2><div class="big" style="margin:10px 0 4px">${t('hp_hidden')}</div><p class="mu" style="margin:0">${t('hp_hidden2')}</p></div>`}`}
 /* вызовы ученика над рейтингом: меня вызвали, договорились, жду ответа. Пустых карточек нет */
 function duelTop(){
@@ -665,7 +665,7 @@ const waNum=x=>{let d=String(x||'').replace(/\D/g,'').replace(/^00/,'');if(/^05\
 const waUrl=(x,m)=>'https://wa.me/'+waNum(x)+(m?'?text='+encodeURIComponent(m):'');
 let leadDel='';const leadPh=l=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(l.ph||'')?l.ph:'';
 const leadCard=L=>L.length?`<div class="card" id="leads"><h2>${t('ld_t')}</h2>${L.map(l=>{const nm=((l.first||'')+' '+(l.last||'')).trim(),id=esc(l.id),p=leadPh(l),ini=nm.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
-  return `<div class="li itm"><div class="row"><span class="av" style="width:64px;height:64px;font-size:22px">${p?`<img src="${p}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc(ini)}</span><div class="sp"><b>${esc(nm)}</b><div class="mu">${esc(t('join_line',l.w,l.age,beltN(l.belt)+(l.belt==='Белый'?' ('+t('ld_nov')+')':''),t(l.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc(l.tel)} · ${new Date(l.at||0).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div></div></div>
+  return `<div class="li itm"><div class="row"><span class="av" style="width:64px;height:64px;font-size:22px">${p?`<img src="${p}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc(ini)}</span><div class="sp"><b>${esc(nm)}</b><div class="mu">${esc(t('join_line',wT(l.w),l.age,beltN(l.belt)+(l.belt==='Белый'?' ('+t('ld_nov')+')':''),t(l.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc(l.tel)} · ${new Date(l.at||0).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div></div></div>
 <div class="f">${l.prog==='ind'?'':`<select id="lg_${id}" style="flex:1 1 100%"><option value="">${t('join_g')}</option>${gOpts('')}</select>`}<button class="p" data-act="ld_ok" data-id="${id}">${t('join_add')}</button><a class="g" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(waUrl(l.tel,(D[l.lg]||D.ru).ld_msg(l.first||'',CO().name)))}">WhatsApp</a>${leadDel===l.id?`<button class="bad" data-act="ld_no" data-id="${id}">${t('ld_del2')}</button>`:`<button class="g" data-act="ld_no" data-id="${id}">${t('reject')}</button>`}</div></div>`}).join('')}</div>`:'';
 
 /* ---------- входящие тренера ---------- */
@@ -700,7 +700,7 @@ ${I.n||I.waitc.length||I.wds.length||PS?'':`<div class="card"><p class="mu" styl
 ${leadCard(I.leads)}
 ${`<div class="card"><h2>${t('in_chats')}</h2>${gRow()}${bcRow()}${TH.map(x=>`<div class="si" data-act="chat_open" data-id="${esc(x.pid)}">${av(fgt(x.pid)||{name:pname(x.pid)},36)}<div class="sp"><b>${esc(pname(x.pid))}</b>${vt(fgt(x.pid))}<div class="mu">${isTyping(x.pid)?`<span class="typl">${t('typing')}</span>`:esc(String(x.last.tx).slice(0,60))}</div></div>${x.unread?`<span class="pill r">${t('new_msgs',x.unread)}</span>`:''}</div>`).join('')}</div>`}
 ${I.marks.length?`<div class="card"><h2>${t('in_marks')}</h2>${I.marks.map(a=>{const n=notes[a.id];return `<div class="li itm"><div><b>${nm(a.pid)}</b> · ${fmt(a.d)}<div class="mu">${t(a.s?'mark_was':'mark_wasnt')}${a.t?' · '+(a.t==='gi'?'Gi':'No-Gi'):''}${n&&n.r?' · '+esc(n.r):''}</div></div><div class="f"><button class="p" data-act="apr" data-id="${a.id}" data-v="ok">${t('confirm')}</button><button class="g" data-act="apr" data-id="${a.id}" data-v="rejected">${t('reject')}</button></div></div>`}).join('')}</div>`:''}
-${I.joins.length?`<div class="card"><h2>${t('in_joins')}</h2>${I.joins.map(u=>`<div class="li itm"><div><b>${esc(((u.first||'')+' '+(u.last||'')).trim())}</b><div class="mu">${esc(t('join_line',u.w,u.age,beltN(u.belt),t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc((u.un?'@'+u.un+' · ':'')+(u.email||''))}</div></div>
+${I.joins.length?`<div class="card"><h2>${t('in_joins')}</h2>${I.joins.map(u=>`<div class="li itm"><div><b>${esc(((u.first||'')+' '+(u.last||'')).trim())}</b><div class="mu">${esc(t('join_line',wT(u.w),u.age,beltN(u.belt),t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="mu">${esc((u.un?'@'+u.un+' · ':'')+(u.email||''))}</div></div>
 <div class="f">${u.prog==='ind'?'':`<select id="jg_${esc(u.uid)}" style="flex:1 1 100%"><option value="">${t('join_g')}</option>${gOpts('')}</select>`}<button class="p" data-act="join_ok" data-id="${esc(u.uid)}">${t('join_add')}</button><button class="g" data-act="join_no" data-id="${esc(u.uid)}">${t('reject')}</button></div></div>`).join('')}</div>`:''}
 ${I.reqs.length?`<div class="card"><h2>${t('in_reqs')}</h2>${I.reqs.map(r=>`<div class="li itm"><div>${esc(t('req_line',pname(r.pid)))}<div class="mu">${t('ind_sched')} · ${t('pkg_price_s')}</div></div><div class="f"><button class="p" data-act="req_ok" data-id="${esc(r.pid)}">${t('req_ok')}</button><button class="g" data-act="req_no" data-id="${esc(r.pid)}">${t('reject')}</button><button class="g" data-act="chat_open" data-id="${esc(r.pid)}">${t('write')}</button></div></div>`).join('')}</div>`:''}
 ${I.links.length?`<div class="card"><h2>${t('in_links')}</h2>${I.links.map(u=>`<div class="li itm"><div>${esc(t('link_line',(u.first||'')+' '+(u.last||''),u.un||'',u.email||'',pname(u.pid))+t('link_prog',t(u.prog==='ind'?'prog_ind_s':'prog_grp_s')))}</div><div class="f"><button class="p" data-act="lnk_ok" data-id="${u.uid}">${t('confirm')}</button><button class="g" data-act="lnk_no" data-id="${u.uid}">${t('reject')}</button></div></div>`).join('')}</div>`:''}
@@ -918,7 +918,7 @@ function fieldSel(a){if(!a||!a.getAttribute)return null;if(a.id)return '#'+CSS.e
 function autoSaveS(){if(ROLE!=='student'||!ME||!MYPID)return;const s=meS()||{},u=UDOC||{},U={},P={};
   const f=val('ac_f'),l=val('ac_l'),un=val('ac_u').replace(/^@/,''),wv=val('ac_w'),b=$('#ac_b')?$('#ac_b').value:'';
   if($('#ac_f')&&f&&f!==u.first)U.first=f;if($('#ac_l')&&l&&l!==u.last)U.last=l;if($('#ac_u')&&un&&un!==u.un){U.un=un;P.un=un}
-  if($('#ac_w')){const w=wv===''?'':+wv;if((wv===''||(w>=20&&w<=300))&&w!==s.w)P.w=w}
+  if(wv&&wCat(wv)!==wCat(s.w))P.w=+wv; // прежний точный вес не трогаем, пока не выбрана другая категория
   if(b&&BELTS.includes(b)&&b!==s.belt)P.belt=b;
   const ops=[];if(Object.keys(U).length)ops.push(['upd','users/'+ME.uid,U]);if(Object.keys(P).length)ops.push(['upd','people/'+MYPID,P]);if(!ops.length)return;
   SAVEST=t('saving');const st=$('#savest');if(st)st.textContent=SAVEST;
@@ -935,7 +935,7 @@ function vSettings(){const s=meS()||{},u=UDOC||{};
 <div class="f"><label class="lb">${t('first')}<input id="ac_f" value="${esc(u.first||'')}"></label><label class="lb">${t('last')}<input id="ac_l" value="${esc(u.last||'')}"></label></div>
 <label class="lb" style="margin-top:8px">${t('uname')}<input id="ac_u" value="${esc(u.un||'')}" autocapitalize="off"></label>
 <div class="mu" style="margin-top:6px">${esc(ME?ME.email:'')}</div><p class="mu" style="margin:6px 0 0">${t('auto_note')}</p></div>
-<div class="card"><h2>${t('sport_t')}</h2><div class="f"><label class="lb">${t('weight')}<input type="number" id="ac_w" value="${esc(s.w===undefined?'':s.w)}" step="any" inputmode="decimal"></label><label class="lb">${t('belt_l')}<select id="ac_b">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></label></div>
+<div class="card"><h2>${t('sport_t')}</h2><div class="f"><label class="lb">${t('weight')}<select id="ac_w">${wOpts(s.w)}</select></label><label class="lb">${t('belt_l')}<select id="ac_b">${BELTS.map(x=>`<option value="${x}" ${x===s.belt?'selected':''}>${beltN(x)}</option>`).join('')}</select></label></div>
 <p class="mu" style="margin:8px 0 0">${t('auto_note')} <span id="savest">${esc(SAVEST)}</span></p><p class="mu" style="margin:4px 0 0">${t('set_note')}</p></div>
 ${achEdit(s)}`}
 function photoData(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();
