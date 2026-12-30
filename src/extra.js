@@ -260,6 +260,9 @@ function calRO(s){
 /* отметиться «был / не был» можно только в день тренировки с 20:00 (по времени Турции) */
 const MARK_H=20;let markWas=new Date().getHours()>=MARK_H;
 setInterval(()=>{const o=new Date().getHours()>=MARK_H;if(o!==markWas){markWas=o;if(READY)render()}},30000);
+/* новый месяц: рейтинг посещаемости (и календарь ученика) сам переходит на него, даже если приложение открыто всю ночь; прошлые месяцы остаются по стрелкам */
+(()=>{let was=today().slice(0,7);const tick=()=>{const m=today().slice(0,7);if(m===was)return;if(topM===was){topM=m;topOpen=false}if(ROLE==='student'&&cm===was)cm=m;was=m;if(READY)render()};
+setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})})();
 /* отметка и календарь посещаемости: только в «Событиях», только в день тренировки с 20:00 до 23:59 */
 const markOpen=s=>!!s&&new Date().getHours()>=MARK_H&&daysOf(s).includes(new Date().getDay());
 const markNeed=s=>markOpen(s)&&!s.att.some(a=>a.d===today());
