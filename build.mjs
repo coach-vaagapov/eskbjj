@@ -5,5 +5,6 @@ fs.writeFileSync('src/app-core.js','/* сгенерировано build.mjs, н�
 const common={bundle:true,format:'iife',target:['es2020'],legalComments:'none',logLevel:'warning'};
 await build({...common,entryPoints:['src/entry-fb.js'],outfile:'docs/app.js',minify:true});
 await build({...common,entryPoints:['src/entry-mock.js'],outfile:'test/app.js',minify:false});
-for(const f of ['index.html','icon.png','icon-192.png','apple-touch-icon.png','manifest.webmanifest'])if(fs.existsSync('docs/'+f))fs.copyFileSync('docs/'+f,'test/'+f);
+for(const f of ['index.html','icon.png','icon-192.png','apple-touch-icon.png','manifest.webmanifest','rules.js'])if(fs.existsSync('docs/'+f))fs.copyFileSync('docs/'+f,'test/'+f);
+fs.cpSync('docs/rules','test/rules',{recursive:true});
 console.log('built',fs.statSync('docs/app.js').size,'bytes');
