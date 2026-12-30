@@ -845,7 +845,7 @@ export function boot(make){
   try{if(!LG)LG='ru';document.documentElement.lang=LG}catch(e){}
   const fc=CFG.firebase||{};
   if(!fc.apiKey||/PASTE|ВСТАВ/.test(String(fc.apiKey))){AUTHV='nocfg';render();return}
-  BK=make(fc);wrapNotify();
+  BK=make(fc);wrapNotify();updCheck();
   BK.onAuth(u=>{ME=u;enterAs(u)});
 }
 /* результат схватки по вызову закрывает вызов */
@@ -1115,9 +1115,34 @@ const NK={msgs:'msg',bcast:'bcast',challenges:'chal',att:'att',users:'user',payr
 function autoNotify(path,data){const u=CFG.pushUrl;if(!u||!BK)return;const P=String(path).split('/'),kind=NK[P[0]],id=P[1];if(!kind||!id||P.length!==2)return;
   if(kind==='att'){const d=data||{},recent=d.ct&&Date.now()-d.ct<120000;if(!(d.st==='pending'||((d.st==='ok'||d.st==='rejected')&&recent)))return}
   BK.idToken().then(tok=>{if(!tok)return;return fetch(u.replace(/\/$/,'')+'/notify',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({kind,id}),keepalive:true})}).catch(()=>{})}
+/* ===================== приложение обновляется само =====================
+   Рядом с app.js лежит version.json с номером сборки (его пишет сборщик, загружать их вместе).
+   Если там номер новее — скачиваем новую версию и перезагружаемся, но только когда это никому не мешает. */
+const VER=typeof __ESKVER==='string'?+__ESKVER:0;let UPW=0,UPD=0,UPB=false,UPC=0,UPT=0,UPS=Date.now();
+['pointerdown','keydown','input','wheel','touchmove'].forEach(n=>addEventListener(n,()=>{UPT=Date.now()},{capture:true,passive:true}));
+function updSafe(){
+  if(UPW||navigator.onLine===false)return false;            // идёт сохранение или нет интернета
+  if(!UPT)return true;                                       // только что открыли, ещё ничего не нажимали
+  if(bout||tm.run||SENDING||BSENDING||authBusy||PENDING_PROFILE)return false; // табло, отправка, регистрация
+  if(!(READY&&!AUTHV)&&AUTHV!=='login')return false;
+  const sh=$('#sheet');if((sh&&sh.innerHTML.trim())||$('#rlv'))return false;  // открыто окно или правила
+  const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;
+  return ![...document.querySelectorAll('input,textarea')].some(e=>e.type==='file'?e.files&&e.files.length:!/^(checkbox|radio|hidden)$/.test(e.type)&&e.value!==e.defaultValue)}
+function updApply(){if(!UPD||!updSafe())return;const n=Date.now();if(UPT&&n-UPT<(n-UPS<30000?2000:60000))return;  // не посреди работы
+  const k=UPD+'|'+n+'|'+page;lsSet('eskupd',k);if(lsGet('eskupd')!==k)return;UPD=0;location.reload()}
+async function updCheck(){const n=Date.now();if(!VER||UPD||UPB||n-UPC<20000||navigator.onLine===false)return;UPB=true;UPC=n;
+  try{const r=await fetch('version.json?t='+n,{cache:'no-store'}),v=r.ok?+(await r.json()).v:0;
+    if(v>VER){const g=lsGet('eskupd').split('|');if(!(+g[0]===v&&n-g[1]<6e5)){                                  // одну версию не чаще раза в 10 минут
+      const a=await fetch('app.js',{cache:'reload'}),x=a.ok?await a.text():'';
+      if(x.includes(String(v))){await Promise.all(['./','config.js','rules.js'].map(u=>fetch(u,{cache:'reload'}).then(q=>q.text()).catch(()=>{})));UPD=v}}}}
+  catch(e){}UPB=false;updApply()}
+const updSeen=()=>{if(document.hidden)return;UPS=Date.now();updCheck();updApply()};
+document.addEventListener('visibilitychange',updSeen);['focus','pageshow','online'].forEach(n=>addEventListener(n,updSeen));
+setInterval(updCheck,9e5);
+setInterval(()=>{updApply();if(splashGone&&VER&&(READY||AUTHV==='login')&&+lsGet('eskupd').split('|')[0]===VER){const pg=lsGet('eskupd').split('|')[2],b=!UPT&&READY&&pg&&pg!==page&&$('.bt[data-v="'+pg+'"]');lsSet('eskupd','');if(b)b.click();toast(t('upd_ok'))}},2000);
 function wrapNotify(){const B0=BK.batch,U0=BK.update;
-  BK.batch=async ops=>{const r=await B0(ops);try{ops.forEach(o=>{if(o[0]!=='del')autoNotify(o[1],o[2])})}catch(e){}return r};
-  BK.update=async(p,d)=>{const r=await U0(p,d);try{autoNotify(p,d)}catch(e){}return r}}
+  BK.batch=async ops=>{UPW++;let r;try{r=await B0(ops)}finally{UPW--}try{ops.forEach(o=>{if(o[0]!=='del')autoNotify(o[1],o[2])})}catch(e){}return r};
+  BK.update=async(p,d)=>{UPW++;let r;try{r=await U0(p,d)}finally{UPW--}try{autoNotify(p,d)}catch(e){}return r}}
 /* в 9:00 опрос появляется сам, даже если приложение уже открыто */
 let pollWas=new Date().getHours()>=POLL_H;
 setInterval(()=>{const o=new Date().getHours()>=POLL_H;if(o!==pollWas){pollWas=o;if(READY)render()}if(READY&&ROLE)ensureOffers();dpTick()},60000);
