@@ -89,7 +89,7 @@ await run('2026-12-31T20:59:00Z'); ok(fcm.length === 0, 'month: no repeat'); }
 // автоподбор: чт 31.12.2026 9:00 = 6:00 UTC
 { const cron = async (c, at) => { Date.now = () => new Date(at).getTime(); fcm.length = 0; let p = null; await W.default.scheduled({ cron: c, scheduledTime: new Date(at).getTime() }, env, { waitUntil: x => { p = x; } }); if (p) await p; Date.now = realNow; };
 const sent = () => fcm.map(m => m.token + ':' + m.webpush.notification.title).sort().join(','), PK = '0 6 * * TUE,THU,SAT';
-Object.assign(DB['people/a'], { w: 80, belt: 'Синий' }); Object.assign(DB['people/b'], { w: 82, belt: 'Синий' }); DB['people/coach'] = { name: 'Тренер К', w: 85, belt: 'Коричневый' }; DB['fights/state'] = { v: JSON.stringify({ fmt: 'nogi', ex: ['e', 'coach'] }) }; delete DB['challenges/c1'];
+Object.assign(DB['people/a'], { w: 80, belt: 'Синий' }); Object.assign(DB['people/b'], { w: 82, belt: 'Синий' }); DB['people/coach'] = { name: 'Тренер К', w: 85, belt: 'Коричневый' }; DB['fights/state'] = { v: JSON.stringify({ fmt: 'nogi', ex: ['a', 'b'] }) }; delete DB['challenges/c1']; delete DB['people/e'];
 await cron(PK, '2026-12-30T06:00:00Z'); ok(!DB['coach/picks'] && !fcm.length, 'picks: Wednesday, nothing');
 await cron(PK, '2026-12-31T06:00:00Z'); const pk = DB['coach/picks']; ok(pk.d === '2026-12-31' && JSON.stringify(pk.p) === '[{"a":"a","b":"b","f":"nogi"}]' && sent() === 'TC:Суперсхватки на сегодня' && /^Али — Бек\n/.test(fcm[0].webpush.notification.body), 'picks: pair saved, only coach told ' + JSON.stringify(fcm.map(m => m.webpush.notification.body)));
 await cron(PK, '2026-12-31T06:00:30Z'); ok(!fcm.length, 'picks: no repeat');

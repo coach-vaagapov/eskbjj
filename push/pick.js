@@ -23,11 +23,12 @@ function freeFrom(id, chal, resById) {
   });
   return m;
 }
-/* I: people [{id,w,belt,ach,prog,g,uid}], coach, fs {grp,ex,cs}, res, chal, date, max,
+/* I: people [{id,w,belt,ach,prog,g,uid}], coach, fs {grp,cs}, res, chal, date, max,
+   (отметки «Участники подбора» fs.ex не учитываются: это выбор пришедших для ручного подбора на конкретный вечер)
    no — кто сегодня не сможет, busy — кто уже занят, skip — пары, которые тренер сегодня отклонил, hist — пары прошлых подборов.
    Возвращает [[a,b],…]: до max пар. Если в паре тренер, он всегда первый. */
 function pick(I) {
-  const f = I.fs || {}, ex = new Set([].concat(f.ex || [], I.no || [], I.busy || [])), grp = f.grp || GRP, cs = f.cs || '', byId = {}; I.res.forEach(r => { byId[r.id] = r; });
+  const f = I.fs || {}, ex = new Set([].concat(I.no || [], I.busy || [])), grp = f.grp || GRP, cs = f.cs || '', byId = {}; I.res.forEach(r => { byId[r.id] = r; });
   // подтвердить схватку может только тот, у кого есть аккаунт
   const all = I.people.filter(s => s.uid && s.prog !== 'ind' && grp.includes(s.g || 'o')).concat(I.coach ? [Object.assign({}, I.coach, { id: COACH })] : [])
     .filter(s => !ex.has(s.id) && freeFrom(s.id, I.chal, byId) <= I.date);
