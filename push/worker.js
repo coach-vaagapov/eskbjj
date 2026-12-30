@@ -2,9 +2,11 @@
 // 1) Приложение после действия (сообщение, вызов, отметка, оплата…) вызывает POST /notify {kind, id}
 //    с токеном входа Firebase. Отправщик сам читает документ из базы и решает, кому и что отправить.
 //    Повторный вызов ничего не дублирует: что уже отправлено, помечается в ntf/{kind}_{id}.
-// 2) По расписанию: 09:00 в день тренировки — опрос «Будешь сегодня?», 12:00 — напоминание об оплате,
+// 2) По расписанию: 09:00 в день тренировки — подбор суперсхваток тренеру, 09:01 — опрос «Будешь сегодня?»,
+//    17:00 — тренеру, кто не ответил на предложенную схватку, 12:00 — напоминание об оплате,
 //    23:59 в последний день месяца — тренеру первые два места рейтинга посещаемости.
 import L from './logic.js';
+import P from './pick.js';
 
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -77,6 +79,10 @@ function fs(env) {
       return (await r.json()).filter(x => x.document).map(x => Object.assign({ _id: x.document.name.split('/').pop() }, decF(x.document.fields)));
     },
     async set(path, obj) { const r = await call(base + '/' + path, { method: 'PATCH', body: JSON.stringify({ fields: encF(obj) }) }); if (!r.ok) throw new Error('set ' + path + ' ' + r.status); },
+    /* только новый документ: если такой уже есть, ничего не меняем */
+    async create(path, obj) { const r = await call(base + '/' + path + '?currentDocument.exists=false', { method: 'PATCH', body: JSON.stringify({ fields: encF(obj) }) }); return r.ok; },
+    /* меняет только указанные поля, остальные не трогает */
+    async upd(path, obj) { const r = await call(base + '/' + path + '?currentDocument.exists=true&' + Object.keys(obj).map(k => 'updateMask.fieldPaths=' + k).join('&'), { method: 'PATCH', body: JSON.stringify({ fields: encF(obj) }) }); return r.ok; },
     async del(path) { await call(base + '/' + path, { method: 'DELETE' }); },
   };
 }
@@ -117,7 +123,7 @@ const toCoach = async (env, db, key, ...a) => send(env, db, await devices(db, 'c
 async function nameOf(db, pid, cache) { if (cache[pid]) return cache[pid]; if (pid === 'coach') { const c = await db.get('people/coach'); return (cache[pid] = (c && c.name) || 'Тренер'); } const p = await db.get('people/' + pid); return (cache[pid] = (p && p.name) || '—'); }
 
 /* что отправить по документу: kind — какой это документ, id — его номер */
-const KINDS = { msg: 'msgs', bcast: 'bcast', chal: 'challenges', att: 'att', user: 'users', pay: 'payreq', req: 'reqs', gone: 'gone', gmsg: 'gmsg' };
+const KINDS = { msg: 'msgs', bcast: 'bcast', chal: 'challenges', att: 'att', user: 'users', pay: 'payreq', req: 'reqs', gone: 'gone', gmsg: 'gmsg', offer: 'offers' };
 async function handle(env, kind, id) {
   const col = KINDS[kind]; if (!col || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return { err: 'bad request' };
   const db = fs(env), doc = await db.get(col + '/' + id); if (!doc) return { err: 'no doc' };
@@ -149,11 +155,25 @@ async function handle(env, kind, id) {
     }
     return { sent: n };
   }
+  if (kind === 'offer') {
+    const st = L.offerState(doc); if (mark.st === st) return { sent: 0, dup: true };
+    await db.set(mk, { st, at: Date.now() });
+    // оба согласились: схватка сразу становится подтверждённой, как обычный вызов
+    if (doc.st === 'sent' && doc.ra === 'y' && doc.rb === 'y' && !doc.cr) {
+      await db.set('ntf/chal_of_' + id, { st: 'approved', at: Date.now() });
+      await db.create('challenges/of_' + id, { from: doc.a, to: doc.b, st: 'approved', d: doc.d, at: Date.now(), f: doc.f, fd: doc.d, of: id });
+      await db.upd('offers/' + id, { cr: 1 });
+    }
+    const nm = {}; for (const p of [doc.a, doc.b]) nm[p] = await nameOf(db, p, cache);
+    for (const e of L.offerEvents(mark.st, doc, p => nm[p] || '—')) n += e.to === 'coach' ? await toCoach(env, db, ...e.c) : await toStudent(env, db, e.to, ...e.s);
+    return { sent: n };
+  }
   // документы с состоянием: отправляем только при новом состоянии
   const st = kind === 'att' ? doc.st + ':' + doc.s : doc.st;
   if (mark.st === st) return { sent: 0, dup: true };
   await db.set(mk, { st, at: Date.now() });
   const prev = mark.st ? { st: String(mark.st).split(':')[0], s: +String(mark.st).split(':')[1] } : null;
+  if (kind === 'chal' && doc.of && st === 'approved' && !prev) return { sent: 0 }; // о ней уже сообщили по согласию обоих
   if (kind === 'chal') {
     const nm = {}; for (const p of [doc.from, doc.to, doc.by].filter(Boolean)) nm[p] = await nameOf(db, p, cache);
     for (const e of L.chalEvents(prev, doc, p => nm[p] || '—')) n += e.to === 'coach' ? await toCoach(env, db, ...e.c) : await toStudent(env, db, e.to, ...e.s);
@@ -186,6 +206,29 @@ async function morningPoll(env) {
     n += await send(env, db, toks.filter(t => t.pid === p._id).map(t => ({ token: t._id, lang: t.lang || 'ru' })), lang => [...L.tr(lang, 'poll', p.prog === 'ind' ? '20:00' : '18:30'), 'poll']);
   }
   return n;
+}
+/* 9:00 в день тренировки: до 2 суперсхваток на сегодня. Видит только тренер (coach/picks), спортсменам он отправляет сам */
+async function dayPicks(env) {
+  const now = L.nowIst(); if (!P.GRP_DAYS.includes(now.wd)) return 0;
+  const db = fs(env), old = (await db.get('coach/picks')) || {}; if (old.d === now.date) return 0;
+  const ppl = (await db.where('people')).map(p => Object.assign(p, { id: p._id })), co = ppl.find(p => p.id === 'coach') || {}, st = ppl.filter(p => p.id !== 'coach');
+  const pr = await db.getMany(st.map(p => 'private/' + p.id)); st.forEach(p => { p.g = (pr['private/' + p.id] || {}).g || 'o'; });
+  let f = {}; try { f = JSON.parse(((await db.get('fights/state')) || {}).v || '{}'); } catch (e) {}
+  const res = (await db.where('results')).map(r => Object.assign(r, { id: r.id || r._id })), chal = await db.where('challenges'), no = (await db.where('plan', 'd', now.date)).filter(x => x.a === 'no').map(x => x.pid);
+  const ag = P.agreed(chal, now.date), busy = [].concat(...ag.map(c => [c.from, c.to])), hist = (old.h || []).concat((old.p || []).map(x => P.pk(x.a, x.b))).slice(-6);
+  const got = P.pick({ people: st, coach: { w: co.w === undefined ? 85 : co.w, belt: co.belt || 'Коричневый', ach: co.ach || [] }, fs: f, res, chal, date: now.date, max: P.MAX - ag.length, no, busy, hist });
+  await db.set('coach/picks', { d: now.date, at: Date.now(), p: got.map(x => ({ a: x[0], b: x[1], f: f.fmt === 'nogi' ? 'nogi' : 'gi' })), sk: [], h: hist });
+  const by = {}; ppl.forEach(p => { by[p.id] = p; }); const nm = id => (by[id] && by[id].name) || (id === 'coach' ? 'Тренер' : '—');
+  const m = L.tr('ru', 'c_pick', got.map(x => nm(x[0]) + ' — ' + nm(x[1])), ag.map(c => nm(c.from) + ' — ' + nm(c.to)));
+  return send(env, db, await devices(db, 'coach'), () => [m[0], m[1], 'picks', 300]);
+}
+/* 17:00: тренеру — кто ещё не ответил на предложенную схватку */
+async function lateOffers(env) {
+  const now = L.nowIst(), db = fs(env), mk = 'ntf/late_' + now.date;
+  const wait = (await db.where('offers', 'd', now.date)).filter(o => o.st === 'sent' && o.ra !== 'n' && o.rb !== 'n' && !(o.ra === 'y' && o.rb === 'y')); if (!wait.length || await db.get(mk)) return 0;
+  const cache = {}, l = []; for (const o of wait) for (const [me, op, r] of [[o.a, o.b, o.ra], [o.b, o.a, o.rb]]) if (!r) l.push((await nameOf(db, me, cache)) + ' (схватка с ' + (await nameOf(db, op, cache)) + ')');
+  await db.set(mk, { done: 1, at: Date.now() });
+  return toCoach(env, db, 'c_late', l);
 }
 async function payReminder(env) {
   const db = fs(env), now = L.nowIst(), ppl = (await db.where('people')).filter(p => p._id !== 'coach' && p.uid);
@@ -250,7 +293,9 @@ export default {
     }
   },
   async scheduled(ev, env, ctx) {
-    ctx.waitUntil((ev.cron === '0 6 * * 2,4,6' ? morningPoll(env) : ev.cron === '59 20 28-31 * *' ? monthResult(env, ev.scheduledTime) : payReminder(env)).then(n => console.log(ev.cron, 'sent', n)));
+    // узнаём задание по минуте и часу (UTC): дни недели в расписании могут записываться по-разному
+    const job = { '0 6': dayPicks, '1 6': morningPoll, '0 14': lateOffers, '0 9': payReminder, '59 20': e => monthResult(e, ev.scheduledTime) }[String(ev.cron).split(' ').slice(0, 2).join(' ')];
+    if (job) ctx.waitUntil(job(env).then(n => console.log(ev.cron, 'sent', n)));
   },
 };
-export const _test = { handle, morningPoll, payReminder, monthResult, verifyIdToken, gToken, fs, encF, decF };
+export const _test = { handle, dayPicks, lateOffers, morningPoll, payReminder, monthResult, verifyIdToken, gToken, fs, encF, decF };

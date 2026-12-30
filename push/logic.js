@@ -66,6 +66,11 @@ const T = {
     c_wd: (a, b, r) => ['Отказ от схватки', a + ' отказался от схватки с ' + b + (r ? '. Причина: ' + r : '')], c_att: (n, s) => ['Отметка ученика', n + (s ? ': был на тренировке' : ': не был на тренировке')],
     c_link: n => ['Новый аккаунт', n + ' выбрал свой профиль. Нужно подтвердить'], c_join: n => ['Новая анкета', n + ' хочет записаться на тренировки'],
     c_month: (ym, R) => ['Итоги ' + MON[+ym.slice(5) - 1] + ': кому скидка', (R.top.length ? R.top.map(r => r.place + '. ' + r.name + ' (' + r.ok + ' из ' + R.M + ')').join('\n') : 'Подтверждённых посещений за месяц нет') + (R.pend ? '\nЖдут подтверждения отметок: ' + R.pend + ', места могут измениться' : '')],
+    of_in: (n, f) => ['Сегодня суперсхватка', 'Соперник: ' + n + ', ' + f + '. Придёшь и будешь бороться? Ответь в приложении'],
+    of_ok: n => ['Схватка подтверждена', 'Сегодня ты борешься с ' + n + '. Оба согласились'], of_no: n => ['Схватки сегодня не будет', n + ' не сможет сегодня бороться'], of_off: n => ['Схватка отменена', 'Тренер отменил сегодняшнюю схватку с ' + n],
+    c_pick: (P, A) => ['Суперсхватки на сегодня', P.length ? P.join('\n') + '\nОткройте «Схватки» и отправьте спортсменам' + (A.length ? '. Уже договорились: ' + A.join('; ') : '') : A.length >= 2 ? 'Подбор не нужен, уже договорились: ' + A.join('; ') : 'Сегодня не удалось составить пару: нет свободных спортсменов'],
+    c_of_y: (a, b) => ['Есть согласие', a + ' придёт и будет бороться. Ждём ответ: ' + b], c_of_no: (a, b) => ['Отказ от схватки', a + ' не сможет сегодня бороться с ' + b + '. Можно выбрать другую пару'],
+    c_of_ok: (a, b) => ['Схватка подтверждена', a + ' — ' + b + '. Оба придут и будут бороться'], c_late: l => ['Ещё не ответили', l.join('\n')],
     c_pay: n => ['Отметка об оплате', n + ' отметил, что оплатил. Нужно подтвердить'], c_req: n => ['Заявка на индивидуальные', n + ' хочет перейти на индивидуальные'],
   },
   en: {
@@ -78,6 +83,8 @@ const T = {
     pay_ok: ['Payment confirmed', 'The coach confirmed your payment'], pay_rej: ['Payment not confirmed', 'The coach did not confirm your payment. Write to him in the chat'],
     req_ok: ['Individual sessions', 'The coach moved you to individual sessions'], req_rej: ['Individual sessions', 'The coach declined your request'],
     poll: h => ['Training today at ' + h, 'Are you coming today? Gi or No-Gi? Answer in the app'],
+    of_in: (n, f) => ['Superfight today', 'Opponent: ' + n + ', ' + f + '. Will you come and fight? Answer in the app'],
+    of_ok: n => ['Fight confirmed', 'Today you fight ' + n + '. You both agreed'], of_no: n => ['No fight today', n + ' cannot fight today'], of_off: n => ['Fight cancelled', "The coach cancelled today's fight with " + n],
     due: D => ['Membership payment', D.kind === 'ind' ? (D.n > 0 ? 'Sessions left in your package: ' + D.n + '. Please pay for a new package' : 'Your package is used up. Please pay for a new package') : D.kind === 'none' ? 'No payment yet. Please pay for your membership' : D.n > 0 ? 'Your membership ends in ' + D.n + ' day' + (D.n === 1 ? '' : 's') + ' (' + fmt(D.until) + '). Please pay' : D.n === 0 ? 'Your membership ends today. Please pay' : 'Your membership ended ' + (-D.n) + ' day' + (D.n === -1 ? '' : 's') + ' ago. Please pay'],
   },
   tr: {
@@ -90,6 +97,8 @@ const T = {
     pay_ok: ['Ödeme onaylandı', 'Antrenör ödemeni onayladı'], pay_rej: ['Ödeme onaylanmadı', 'Antrenör ödemeyi onaylamadı. Sohbetten ona yaz'],
     req_ok: ['Bireysel dersler', 'Antrenör seni bireysel derslere geçirdi'], req_rej: ['Bireysel dersler', 'Antrenör isteğini reddetti'],
     poll: h => ['Bugün antrenman saat ' + h, 'Bugün gelecek misin? Gi mi No-Gi mi? Uygulamada cevapla'],
+    of_in: (n, f) => ['Bugün süper maç', 'Rakip: ' + n + ', ' + f + '. Gelip maç yapacak mısın? Uygulamada cevapla'],
+    of_ok: n => ['Maç onaylandı', 'Bugünkü rakibin: ' + n + '. İkiniz de kabul ettiniz'], of_no: n => ['Bugün maç yok', n + ' bugün maç yapamıyor'], of_off: n => ['Maç iptal edildi', 'Antrenör bugünkü maçı iptal etti. Rakip: ' + n],
     due: D => ['Üyelik ödemesi', D.kind === 'ind' ? (D.n > 0 ? 'Paketinde kalan ders: ' + D.n + '. Yeni paket için ödeme yap' : 'Ders paketin bitti. Yeni paket için ödeme yap') : D.kind === 'none' ? 'Henüz ödeme yok. Üyelik ödemesi yap' : D.n > 0 ? 'Üyeliğin ' + D.n + ' gün sonra bitiyor (' + fmt(D.until) + '). Ödeme yap' : D.n === 0 ? 'Üyeliğin bugün bitiyor. Ödeme yap' : 'Üyeliğin ' + (-D.n) + ' gün önce bitti. Ödeme yap'],
   },
 };
@@ -110,4 +119,19 @@ function chalEvents(b, a, name) {
   else if (st === 'withdrawn' && a.by) { const op = a.from === a.by ? a.to : a.from; out.push({ to: op, s: ['ch_wd', name(a.by)] }); out.push({ to: 'coach', c: ['c_wd', name(a.by), name(op), cut(a.why, 80)] }); }
   return out.filter(x => x.c || !coachIs(x.to));
 }
-module.exports = { lastOfMonth, monthTop, nowIst, addMonth, days, pkgLeft, payDue, isTrainDay, tr, cut, chalEvents, T, GRP_DAYS, IND_DAYS };
+/* предложенная тренером схватка на сегодня: что изменилось и кому сказать.
+   Состояние — «st.ra.rb»: ra и rb — ответы двоих ('' — ждём, y — придёт, n — не сможет) */
+const offerState = o => [o.st, o.ra || '', o.rb || ''].join('.');
+function offerEvents(prev, o, name) {
+  const out = [], q = String(prev || '..').split('.'), f = o.f === 'nogi' ? 'No-Gi' : 'Gi', S = [[o.a, o.b, o.ra, q[1], o.rb], [o.b, o.a, o.rb, q[2], o.ra]], both = o.ra === 'y' && o.rb === 'y';
+  if (o.st === 'off') { if (q[0] === 'sent') S.forEach(x => { if (x[2] !== 'n' && x[4] !== 'n') out.push({ to: x[0], s: ['of_off', name(x[1])] }); }); }
+  else if (both) { if (!(q[1] === 'y' && q[2] === 'y')) { S.forEach(x => out.push({ to: x[0], s: ['of_ok', name(x[1])] })); out.push({ to: 'coach', c: ['c_of_ok', name(o.a), name(o.b)] }); } }
+  else S.forEach(([me, op, ans, was, opAns]) => {
+    if (!prev && !ans) out.push({ to: me, s: ['of_in', name(op), f] });
+    if (me === 'coach' || !ans || ans === was) return;
+    if (ans === 'n') { out.push({ to: 'coach', c: ['c_of_no', name(me), name(op)] }); if (opAns !== 'n') out.push({ to: op, s: ['of_no', name(me)] }); }
+    else if (opAns !== 'n') out.push({ to: 'coach', c: ['c_of_y', name(me), name(op)] });
+  });
+  return out.filter(x => x.c || x.to !== 'coach');
+}
+module.exports = { offerState, offerEvents,  lastOfMonth, monthTop, nowIst, addMonth, days, pkgLeft, payDue, isTrainDay, tr, cut, chalEvents, T, GRP_DAYS, IND_DAYS };

@@ -35,4 +35,29 @@ R=L.monthTop(P,G,[...mk('a',5,0),...mk('b',5,0),...mk('v',4,0)],'2026-12');ok(R.
 R=L.monthTop(P,G,[...mk('a',2,0),...mk('b',3,0,'pending'),...mk('v',3,0,'rejected'),{pid:'a',d:'2026-12-02',s:1,st:'ok'},{pid:'a',d:'2026-11-03',s:1}],'2026-12');ok(R.top.map(r=>r.id+r.ok).join()==='a2'&&R.pend===3,'pending, rejected, other days and months do not count');
 const m=L.tr('ru','c_month','2026-12',R);ok(m[0]==='Итоги декабря: кому скидка'&&m[1]==='1. Али (2 из 14)\nЖдут подтверждения отметок: 3, места могут измениться','month text '+m[1]);
 ok(L.tr('ru','c_month','2026-02',L.monthTop(P,G,[],'2026-02'))[1]==='Подтверждённых посещений за месяц нет','empty month')}
+// ---------- автоподбор суперсхваток ----------
+{ const P = require('./pick.js'), A = (id, w, belt, o) => Object.assign({ id, w, belt: belt || 'Белый', uid: 'u' + id, g: 'o', ach: [] }, o), J = x => JSON.stringify(x);
+const D = '2026-12-31', base = { people: [A('a', 70), A('b', 72), A('c', 85), A('d', 90), A('e', 71, 'Синий')], fs: {}, res: [], chal: [], date: D, max: 2 };
+const go = o => P.pick(Object.assign({}, base, o)), S = r => J(r.map(x => P.pk(x[0], x[1])).sort());
+ok(S(go({})) === J(['a|b', 'c|d']), 'подбор: вес, потом пояс ' + S(go({})));
+ok(S(go({ max: 1 })) === J(['a|b']), 'подбор: одна схватка'); ok(go({ max: 0 }).length === 0, 'подбор: мест нет');
+ok(S(go({ max: 1, skip: ['a|b'] })) === J(['c|d']), 'другая пара: отклонённая не повторяется');
+ok(!J(go({ people: base.people.map(x => x.id === 'a' ? Object.assign({}, x, { uid: null }) : x) })).includes('"a"'), 'без аккаунта не попадает');
+ok(!J(go({ no: ['b'] })).includes('"b"'), 'кто ответил «Не приду», не попадает'); ok(!J(go({ fs: { ex: ['c'] } })).includes('"c"'), 'исключённый тренером не попадает');
+ok(!J(go({ people: base.people.map(x => x.id === 'd' ? Object.assign({}, x, { prog: 'ind' }) : x) })).includes('"d"'), 'индивидуальные не попадают');
+ok(S(go({ hist: ['a|b'], max: 1 })) === J(['c|d']), 'пара прошлого подбора не повторяется');
+const r1 = { id: 'r1', d: '2026-12-29', a: 'a', b: 'b', w: 'a', m: 'pts' }, c1 = { from: 'a', to: 'b', st: 'done', rid: 'r1', fd: '2026-12-29' };
+ok(S(go({ res: [r1], chal: [c1] })) === J(['c|d']) || !/"[ab]"/.test(J(go({ res: [r1], chal: [c1] }))), 'после схватки отдых 2 тренировки');
+ok(P.tdAdd('2026-12-24', 3) === '2026-12-31', 'отдых: чт 24 → сб, вт, снова можно чт 31');
+ok(!/"[ab]"/.test(J(go({ chal: [{ from: 'a', to: 'b', st: 'approved', fd: '2027-01-02' }] }))), 'у кого назначена схватка, не попадает');
+ok(S(go({ res: [{ id: 'q', d: '2026-12-26', a: 'c', b: 'd', w: 'c', m: 'sub' }] })) === J(['a|b']), 'круг: кто боролся, ждёт остальных');
+ok(go({ res: [{ id: 'q', d: '2026-12-26', a: 'a', b: 'c', w: 'c', m: 'sub' }, { id: 'q2', d: '2026-12-19', a: 'b', b: 'd', w: 'b', m: 'pts' }], max: 1 }).some(x => x.includes('e')), 'круг: последний, кто не боролся, попадает первым');
+const co = go({ people: [A('x', 84, 'Коричневый')], coach: { w: 85, belt: 'Коричневый', ach: [] } }); ok(J(co) === J([['coach', 'x']]), 'тренер в подборе и стоит первым');
+ok(go({ people: [A('x', 80)] }).length === 0, 'один человек: пары нет');
+const big = Array.from({ length: 40 }, (_, i) => A('p' + i, 60 + i % 30, i % 3 ? 'Белый' : 'Синий')); const t0 = process.hrtime.bigint(); ok(go({ people: big }).length === 2, '40 человек: ' + Number(process.hrtime.bigint() - t0) / 1e6 + ' мс');
+const E = (p, o) => J(L.offerEvents(p, Object.assign({ a: 'a', b: 'b', f: 'gi', st: 'sent', ra: '', rb: '' }, o), x => x.toUpperCase()).map(e => e.to + ':' + (e.s || e.c)[0]));
+ok(E('', {}) === J(['a:of_in', 'b:of_in']), 'схватка отправлена: обоим'); ok(E('sent..', { ra: 'y' }) === J(['coach:c_of_y']), 'один согласен: тренеру');
+ok(E('sent.y.', { ra: 'y', rb: 'y' }) === J(['a:of_ok', 'b:of_ok', 'coach:c_of_ok']), 'оба согласны: всем троим'); ok(E('sent.y.', { ra: 'y', rb: 'n' }) === J(['coach:c_of_no', 'a:of_no']), 'отказ: тренеру и сопернику');
+ok(E('', { a: 'coach', ra: 'y' }) === J(['b:of_in']), 'пара с тренером: вопрос только ученику'); ok(E('sent.y.', { st: 'off', ra: 'y' }) === J(['a:of_off', 'b:of_off']), 'тренер отменил: обоим');
+ok(/Соперник: Б, No-Gi/.test(L.tr('ru', 'of_in', 'Б', 'No-Gi')[1]) && /Gi/.test(L.tr('tr', 'of_in', 'Б', 'Gi')[1]) && /Opponent/.test(L.tr('en', 'of_in', 'Б', 'Gi')[1]), 'тексты на трёх языках'); }
 process.exit(bad?1:0);

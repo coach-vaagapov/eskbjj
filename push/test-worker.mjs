@@ -41,7 +41,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.startsWith(base + ':runQuery')) { const q = JSON.parse(init.body).structuredQuery, col = q.from[0].collectionId, w = q.where && q.where.fieldFilter, cf = ((q.where && q.where.compositeFilter) || {}).filters || [];
     const inR = k => cf.every(x => { const y = x.fieldFilter, a = DB[k][y.field.fieldPath], b = decF({ v: y.value }).v; return y.op === 'GREATER_THAN_OR_EQUAL' ? a >= b : y.op === 'LESS_THAN_OR_EQUAL' ? a <= b : false; });
     return J(Object.keys(DB).filter(k => k.startsWith(col + '/') && k.split('/').length === 2 && (!w || DB[k][w.field.fieldPath] === decF({ v: w.value }).v) && inR(k)).map(k => ({ document: { name: root + '/' + k, fields: encF(DB[k]) } }))); }
-  if (url.startsWith(base + '/')) { const p = url.slice(base.length + 1); if (init.method === 'PATCH') { DB[p] = decF(JSON.parse(init.body).fields); return J({}); } if (init.method === 'DELETE') { delete DB[p]; return J({}); } return DB[p] ? J({ name: root + '/' + p, fields: encF(DB[p]) }) : J({ error: { code: 404 } }, 404); }
+  if (url.startsWith(base + '/')) { const [p, qs] = url.slice(base.length + 1).split('?'), Q = new URLSearchParams(qs || ''), ex = Q.get('currentDocument.exists'); if (init.method === 'PATCH') { if (ex && String(!!DB[p]) !== ex) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400); const v = decF(JSON.parse(init.body).fields); DB[p] = Q.has('updateMask.fieldPaths') ? Object.assign({}, DB[p], v) : v; return J({}); } if (init.method === 'DELETE') { delete DB[p]; return J({}); } return DB[p] ? J({ name: root + '/' + p, fields: encF(DB[p]) }) : J({ error: { code: 404 } }, 404); }
   throw new Error('unexpected fetch ' + url);
 };
 const call = (kind, id, tok) => W.default.fetch(new Request('https://w.dev/notify', { method: 'POST', headers: { Authorization: 'Bearer ' + (tok || good), 'Content-Type': 'application/json', Origin: 'https://coach-vaagapov.github.io' }, body: JSON.stringify({ kind, id }) }), env);
@@ -86,6 +86,25 @@ DB['att/b_2026-11-05'] = { pid: 'b', d: '2026-11-05', s: 1, st: 'ok' }; DB['att/
 await run('2026-12-30T20:59:00Z'); ok(fcm.length === 0, 'month: 30 December, nothing');
 await run('2026-12-31T20:59:00Z'); const x = fcm[0] && fcm[0].webpush.notification; ok(fcm.length === 1 && fcm[0].token === 'TC' && x.title === 'Итоги декабря: кому скидка' && x.body === '1. Без аккаунта (3 из 14)\n2. Али (2 из 14)\nЖдут подтверждения отметок: 1, места могут измениться', 'month: only the coach ' + JSON.stringify(x));
 await run('2026-12-31T20:59:00Z'); ok(fcm.length === 0, 'month: no repeat'); }
+// автоподбор: чт 31.12.2026 9:00 = 6:00 UTC
+{ const cron = async (c, at) => { Date.now = () => new Date(at).getTime(); fcm.length = 0; let p = null; await W.default.scheduled({ cron: c, scheduledTime: new Date(at).getTime() }, env, { waitUntil: x => { p = x; } }); if (p) await p; Date.now = realNow; };
+const sent = () => fcm.map(m => m.token + ':' + m.webpush.notification.title).sort().join(','), PK = '0 6 * * TUE,THU,SAT';
+Object.assign(DB['people/a'], { w: 80, belt: 'Синий' }); Object.assign(DB['people/b'], { w: 82, belt: 'Синий' }); DB['people/coach'] = { name: 'Тренер К', w: 85, belt: 'Коричневый' }; DB['fights/state'] = { v: JSON.stringify({ fmt: 'nogi', ex: ['e', 'coach'] }) }; delete DB['challenges/c1'];
+await cron(PK, '2026-12-30T06:00:00Z'); ok(!DB['coach/picks'] && !fcm.length, 'picks: Wednesday, nothing');
+await cron(PK, '2026-12-31T06:00:00Z'); const pk = DB['coach/picks']; ok(pk.d === '2026-12-31' && JSON.stringify(pk.p) === '[{"a":"a","b":"b","f":"nogi"}]' && sent() === 'TC:Суперсхватки на сегодня' && /^Али — Бек\n/.test(fcm[0].webpush.notification.body), 'picks: pair saved, only coach told ' + JSON.stringify(fcm.map(m => m.webpush.notification.body)));
+await cron(PK, '2026-12-31T06:00:30Z'); ok(!fcm.length, 'picks: no repeat');
+await cron('1 6 * * TUE,THU,SAT', '2026-12-31T06:01:00Z'); ok(fcm.some(m => m.token === 'T1' && /Сегодня тренировка/.test(m.webpush.notification.title)), 'poll runs from the new schedule');
+const o = '2026-12-31_a_b', K = 'offers/' + o; DB[K] = { d: '2026-12-31', a: 'a', b: 'b', f: 'nogi', st: 'sent', ra: '', rb: '', at: 1, till: 2 };
+fcm.length = 0; await call('offer', o); ok(sent() === 'T1:Сегодня суперсхватка,T2:Bugün süper maç', 'offer → both in their language ' + sent());
+fcm.length = 0; await call('offer', o); ok(!fcm.length, 'offer: no repeat');
+await cron('0 14 * * TUE,THU,SAT', '2026-12-31T14:00:00Z'); ok(sent() === 'TC:Ещё не ответили' && /Али \(схватка с Бек\)\nБек/.test(fcm[0].webpush.notification.body), '17:00: who is silent');
+DB[K].ra = 'y'; fcm.length = 0; await call('offer', o); ok(sent() === 'TC:Есть согласие' && !DB['challenges/of_' + o], 'one yes: coach only, no fight yet');
+DB[K].rb = 'y'; fcm.length = 0; await call('offer', o); const c = DB['challenges/of_' + o]; ok(sent() === 'T1:Схватка подтверждена,T2:Maç onaylandı,TC:Схватка подтверждена' && c.st === 'approved' && c.fd === '2026-12-31' && c.f === 'nogi' && DB[K].cr === 1 && DB[K].ra === 'y' && DB[K].d === '2026-12-31', 'both yes: fight confirmed ' + sent());
+fcm.length = 0; await call('chal', 'of_' + o); ok(!fcm.length, 'no second message about the same fight');
+Object.assign(c, { st: 'withdrawn', by: 'b', why: 'травма', wst: 'approved' }); fcm.length = 0; await call('chal', 'of_' + o); ok(sent() === 'T1:Соперник отказался,TC:Отказ от схватки', 'withdrawal after confirmation works as before');
+DB[K].cr = 0; DB['ntf/offer_' + o] = { st: 'sent.y.' }; await call('offer', o); ok(DB['challenges/of_' + o].st === 'withdrawn', 'withdrawn fight is never re-created');
+const o2 = '2026-12-31_coach_a', K2 = 'offers/' + o2; DB[K2] = { d: '2026-12-31', a: 'coach', b: 'a', f: 'gi', st: 'sent', ra: 'y', rb: '' }; fcm.length = 0; await call('offer', o2); ok(sent() === 'T1:Сегодня суперсхватка', 'pair with coach: only the student is asked');
+DB[K2].rb = 'n'; fcm.length = 0; await call('offer', o2); ok(sent() === 'TC:Отказ от схватки', 'refusal → coach'); }
 Date.now = realNow;
 r = await W.default.fetch(new Request('https://w.dev/notify', { method: 'OPTIONS', headers: { Origin: 'https://coach-vaagapov.github.io' } }), env); ok(r.status === 204 && r.headers.get('Access-Control-Allow-Headers').includes('Authorization'), 'preflight');
 process.exit(bad ? 1 : 0);
