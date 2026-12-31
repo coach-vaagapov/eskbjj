@@ -1,0 +1,21 @@
+{
+  "enabledPlugins": {
+    "superpowers@synced": false,
+    "model-and-chat-check@synced": false,
+    "creative-claw@synced": false,
+    "codesign@synced": false,
+    "design-skills@synced": false,
+    "design@synced": false,
+    "marketing@synced": false,
+    "productivity@synced": false,
+    "video-creation-skills@synced": false,
+    "automation-recommender@synced": false,
+    "color-motion@synced": false,
+    "animation-studio@synced": false,
+    "motion-reel@synced": false,
+    "superdesign@synced": false,
+    "image-generation@synced": false,
+    "video-generator-megascenesapp@synced": false,
+    "grapplemaps@synced": false
+  }
+}
